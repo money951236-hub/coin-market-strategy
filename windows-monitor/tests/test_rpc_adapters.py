@@ -512,6 +512,11 @@ class MultiNetworkAssetResolutionTests(unittest.TestCase):
             "ZK_ETH": "zksync_era",
             "TAIKO_ETH": "taiko",
             "MANTA_ETH": "manta_pacific",
+            "BERA": "berachain",
+            "S": "sonic",
+            "HYPE": "hyperevm",
+            "FRAX": "fraxtal",
+            "RON": "ronin",
         }
         for net_type, expected in cases.items():
             with self.subTest(net_type=net_type):
