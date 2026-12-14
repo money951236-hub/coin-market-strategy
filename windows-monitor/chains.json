@@ -669,6 +669,86 @@
       "tickers_affected": [],
       "stall_multiplier": 3,
       "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "berachain",
+      "name": "Berachain",
+      "ticker": "BERA",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://rpc.berachain.com",
+        "https://berachain-rpc.publicnode.com"
+      ],
+      "avg_block_time": 2,
+      "tickers_affected": [
+        "BERA"
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "sonic",
+      "name": "Sonic",
+      "ticker": "S",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://rpc.soniclabs.com",
+        "https://sonic-rpc.publicnode.com"
+      ],
+      "avg_block_time": 2,
+      "tickers_affected": [
+        "S"
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "hyperevm",
+      "name": "HyperEVM",
+      "ticker": "HYPE",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://rpc.hyperliquid.xyz/evm",
+        "https://hyperevm-rpc.blockreq.com/v1/rpc/public"
+      ],
+      "avg_block_time": 1,
+      "tickers_affected": [
+        "HYPE"
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "fraxtal",
+      "name": "Fraxtal",
+      "ticker": "FRAX",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://rpc.frax.com",
+        "https://fraxtal-rpc.publicnode.com"
+      ],
+      "avg_block_time": 2,
+      "tickers_affected": [
+        "FRAX"
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "ronin",
+      "name": "Ronin",
+      "ticker": "RON",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://api.roninchain.com/rpc",
+        "https://ronin.drpc.org"
+      ],
+      "avg_block_time": 3,
+      "tickers_affected": [
+        "RON"
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
     }
   ]
 }
