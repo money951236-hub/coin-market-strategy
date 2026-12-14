@@ -62,6 +62,17 @@ class RpcAdapterTests(unittest.TestCase):
         self.assertEqual(app.rpc_height(client, "vechain_rest", "https://mainnet.vechain.org"), 4660)
         self.assertEqual(client.last_get_args[0], "https://mainnet.vechain.org/blocks/best")
 
+    def test_qtum_info_api_height(self):
+        client = FakeClient(get_response=FakeResponse({"height": 6391346}))
+        self.assertEqual(app.rpc_height(client, "qtum_info", "https://qtum.info/api/info"), 6391346)
+        self.assertEqual(client.last_get_args[0], "https://qtum.info/api/info")
+
+    def test_qtum_exact_network_mapping(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        resolved = app.resolve_exchange_network({"currency":"QTUM","net_type":"QTUM"}, chains)
+        self.assertEqual(resolved["chain_id"], "qtum")
+
     def test_dogecoin_jsonrpc_height(self):
         client = FakeClient(post_response=FakeResponse({"result": 5000000, "error": None}))
         self.assertEqual(app.rpc_height(client, "dogecoin_jsonrpc", "https://doge.example"), 5000000)
@@ -424,7 +435,7 @@ class ChainConfigTests(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         supported = {"evm", "tendermint", "solana", "sui_graphql", "aptos", "tezos",
                      "algorand", "cardano", "substrate", "bitcoin_esplora",
-                     "tron", "xrpl", "near", "stellar_horizon", "stellar_soroban", "hedera_mirror", "vechain_rest", "dogecoin_jsonrpc", "dogecoin_blockcypher", "bch_bitcore", "bch_biggestfan", "bch_blockchair"}
+                     "tron", "xrpl", "near", "stellar_horizon", "stellar_soroban", "hedera_mirror", "vechain_rest", "dogecoin_jsonrpc", "dogecoin_blockcypher", "bch_bitcore", "bch_biggestfan", "bch_blockchair", "qtum_info"}
         self.assertTrue(all(chain["rpc_type"] in supported for chain in chains))
         self.assertTrue(all(chain.get("rpc_endpoints") for chain in chains))
         self.assertTrue(all(float(chain.get("stall_multiplier", 0)) > 0 for chain in chains))
