@@ -19,6 +19,8 @@
 
 - 빗썸 API 키도 앱의 '빗썸 API 설정'에서 선택적으로 저장할 수 있습니다. 키는 Windows 자격 증명 관리자에 저장합니다. 빗썸 공식 `/v1/status/wallet`은 JWT 인증을 요구하고, 응답에 `currency`, `net_type`, `wallet_state`, `block_state`, `block_height`, `block_updated_at`, `block_elapsed_minutes`, `network_name`을 포함합니다. 단, 실제 사용자 키로 API 호출 성공 여부는 사용자가 키를 등록한 후 확인해야 합니다.
 
+- 업비트 응답의 실제 필드명 `block_elapsed_minute`를 읽으며, 네트워크 매핑은 `net_type`/`network_name` 별칭만 사용합니다. 코인 티커만으로 체인을 추정하지 않습니다.
+
 ## 중요한 커버리지 한계
 이 초기 버전은 업비트·빗썸의 모든 상장 코인/모든 입출금 네트워크를 완전히 매핑한 버전이 아닙니다. 현재 JSON에 등록된 네트워크만 감시합니다. ERC-20 등 토큰은 토큰별로 별도 블록이 생성되지 않으므로 기반 체인(예: Ethereum)을 매핑해야 합니다. 같은 티커가 여러 네트워크에 존재하는 경우 네트워크별 등록이 필요합니다. 거래소의 상장 목록과 입출금 네트워크를 자동 수집·매핑하는 후속 작업이 필요합니다.
 
