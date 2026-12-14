@@ -236,6 +236,8 @@ NETWORK_ALIASES = {
     "BSC": "bnb_smart_chain", "BASEETH": "base",
     "KAIA": "kaia", "ETC": "ethereum_classic", "FLR": "flare",
     "SGB": "songbird", "CFX": "conflux_espace", "CORE": "core_dao",
+    "LINEA": "linea", "SCROLLETH": "scroll", "ZKETH": "zksync_era",
+    "TAIKOETH": "taiko", "MANTAETH": "manta_pacific",
     "TRX": "tron", "TRON": "tron", "TRC20": "tron",
     "XRP": "xrpl", "XRPL": "xrpl", "XRPLEDGER": "xrpl",
     "SOL": "solana", "SOLANA": "solana",
