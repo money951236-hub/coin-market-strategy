@@ -465,8 +465,6 @@ class Monitor(threading.Thread):
                      "name":f"{item['currency']} · {item['network_name']}","ticker":item["currency"]}
                 matched=resolve_exchange_network(item,self.chains)
                 mapping=(f"RPC 감시 연결: {matched['name']}" if matched else "RPC 감시 미연결: 등록된 체인 설정 없음")
-                with self.tip_lock:
-                    rpc_tip=self.latest_rpc_tips.get(matched["chain_id"]) if matched else None
                 # Bithumb's current public API reference confirms that this endpoint
                 # reports wallet and block status, but does not expose a field-level
                 # response schema. Do not compare speculative height fields with RPC
