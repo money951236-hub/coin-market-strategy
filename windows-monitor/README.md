@@ -164,6 +164,6 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - Kusama는 Polkadot Asset Hub와 다른 relay-chain이며, Astar의 EVM 블록 높이는 Astar 메인넷 실행 계층을 기준으로 감시합니다.
 
 ## 추가 네트워크
-- MEVerse(`MEV`): MEVerse 메인넷 EVM RPC와 두 공개 대체 RPC를 등록했습니다.
+- MEVerse(`MEV`): MEVerse 메인넷 EVM RPC와 Thirdweb RPC를 등록했습니다. RouteMe 공개 주소는 실시간 검사에서 429 rate limit을 반환해 제외했습니다.
 - eCash(`XEC`): eCash Chronik/Esplora 호환 공개 API를 이용해 블록 높이를 감시합니다.
 - 두 네트워크 모두 실제 CI 응답과 블록 높이 검사에 통과하기 전까지 최종 지원으로 간주하지 않습니다.
