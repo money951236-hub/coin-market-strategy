@@ -1649,6 +1649,83 @@
       ],
       "stall_multiplier": 5,
       "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "monad",
+      "name": "Monad Mainnet",
+      "ticker": "MON",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://rpc.monad.xyz",
+        "https://rpc1.monad.xyz",
+        "https://rpc2.monad.xyz"
+      ],
+      "avg_block_time": 0.3,
+      "tickers_affected": [
+        "MON"
+      ],
+      "stall_multiplier": 10,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "somnia",
+      "name": "Somnia Global L1 Mainnet",
+      "ticker": "SOMI",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://api.infra.mainnet.somnia.network/"
+      ],
+      "avg_block_time": 0.5,
+      "tickers_affected": [
+        "SOMI"
+      ],
+      "stall_multiplier": 10,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "plasma",
+      "name": "Plasma Mainnet",
+      "ticker": "XPL",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://rpc.plasma.to"
+      ],
+      "avg_block_time": 1,
+      "tickers_affected": [
+        "XPL"
+      ],
+      "stall_multiplier": 10,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "zero_g",
+      "name": "0G Mainnet Aristotle",
+      "ticker": "0G",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://evmrpc.0g.ai"
+      ],
+      "avg_block_time": 1,
+      "tickers_affected": [
+        "0G"
+      ],
+      "stall_multiplier": 10,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "merlin",
+      "name": "Merlin Chain Mainnet",
+      "ticker": "MERL",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://rpc.merlinchain.io"
+      ],
+      "avg_block_time": 3,
+      "tickers_affected": [
+        "MERL_BTC"
+      ],
+      "stall_multiplier": 10,
+      "minimum_stall_seconds": 90
     }
   ]
 }
