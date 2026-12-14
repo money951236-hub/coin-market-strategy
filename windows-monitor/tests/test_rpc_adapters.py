@@ -57,6 +57,33 @@ class SuiAnkrConfigTests(unittest.TestCase):
 
 
 class RpcAdapterTests(unittest.TestCase):
+    def test_rpc_endpoint_height_summary_requires_close_tips_for_quorum(self):
+        result = app.summarize_rpc_endpoint_heights([
+            {"ok": True, "height": "100"},
+            {"ok": True, "height": "101"},
+            {"ok": False, "height": None},
+        ])
+        self.assertEqual(result["status"], "quorum")
+        self.assertEqual(result["agreeing"], 2)
+        self.assertEqual(result["height_spread"], 1)
+
+    def test_rpc_endpoint_height_summary_flags_stale_provider(self):
+        result = app.summarize_rpc_endpoint_heights([
+            {"ok": True, "height": "55459914"},
+            {"ok": True, "height": "53533080"},
+        ])
+        self.assertEqual(result["status"], "divergent")
+        self.assertEqual(result["agreeing"], 1)
+        self.assertGreater(result["height_spread"], 100000)
+
+    def test_rpc_endpoint_height_summary_marks_single_provider(self):
+        result = app.summarize_rpc_endpoint_heights([
+            {"ok": True, "height": "100"},
+            {"ok": False, "height": None},
+        ])
+        self.assertEqual(result["status"], "single")
+        self.assertEqual(result["responding"], 1)
+
     def test_evm_hex_block_height(self):
         client = FakeClient(post_response=FakeResponse({"result": "0x10"}))
         self.assertEqual(app.rpc_height(client, "evm", "https://rpc.example"), 16)
