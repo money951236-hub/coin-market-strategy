@@ -1377,7 +1377,9 @@
         "ZIL"
       ],
       "stall_multiplier": 8,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "terminal_height": 42940800,
+      "terminal_note": "Official Zilliqa migration plan: Zilliqa 2 freezes at block 42,940,800, expected 2026-12-18 UTC. Treat this as planned terminal state, not a halt."
     }
   ]
 }
