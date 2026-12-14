@@ -423,14 +423,18 @@
       "ticker": "XLM",
       "rpc_type": "stellar_horizon",
       "rpc_endpoints": [
-        "https://horizon.stellar.org"
+        "https://horizon.stellar.org",
+        "https://soroban-rpc.mainnet.stellar.gateway.fm"
       ],
       "avg_block_time": 5,
       "tickers_affected": [
         "XLM"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "rpc_type_by_endpoint": {
+        "https://soroban-rpc.mainnet.stellar.gateway.fm": "stellar_soroban"
+      }
     },
     {
       "chain_id": "hedera",
