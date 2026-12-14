@@ -428,3 +428,8 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - ICP Dashboard 응답은 `block_height`의 [시각, 높이] 시계열 쌍으로 제공되므로, 각 쌍의 두 번째 값을 읽도록 파서를 보완했습니다.
 
 - Astar의 라이브 검사에서 1RPC가 시간 초과되어, Astar 공식 문서에 안내된 OnFinality 공개 RPC로 교체했습니다.
+
+## Canton CC public progress monitoring
+- 빗썸의 정확한 `net_type=CC`는 Canton Nodes가 공개 제공하는 Scan API `GET /v0/round-of-latest-data`를 사용합니다.
+- 반환값 `round`를 최신 데이터 라운드 진행 지표로 저장합니다. 이는 일반적인 블록 높이가 아니며, 단일 공개 제공자 기반이므로 quorum 신뢰도가 아닌 단일 제공자 신뢰도로 표시해야 합니다.
+- 무료 공개 API는 요청 제한이 있을 수 있으므로 HTTP 오류는 체인 정지로 판정하지 않습니다. 공개 API가 실패하면 별도 RPC 접근이 확보될 때까지 상태는 연결 오류로 분리합니다.
