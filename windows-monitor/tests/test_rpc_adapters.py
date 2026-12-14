@@ -29,6 +29,8 @@ class FakeClient:
         return self.get_response
 
     def post(self, *args, **kwargs):
+        self.last_post_args = args
+        self.last_post_kwargs = kwargs
         return self.post_response
 
 
@@ -315,6 +317,8 @@ class StellarSorobanAdapterTests(unittest.TestCase):
     def test_stellar_soroban_latest_ledger(self):
         client = FakeClient(post_response=FakeResponse({"result": {"sequence": 987654}}))
         self.assertEqual(app.rpc_height(client, "stellar_soroban", "https://soroban.example"), 987654)
+        self.assertEqual(client.last_post_kwargs["json"]["method"], "getLatestLedger")
+        self.assertEqual(client.last_post_kwargs["json"]["params"], {})
 
     def test_stellar_soroban_rpc_error_is_reported(self):
         client = FakeClient(post_response=FakeResponse({"error": {"message": "Unavailable"}}))
