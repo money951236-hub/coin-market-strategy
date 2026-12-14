@@ -990,7 +990,7 @@
       "rpc_type": "evm",
       "rpc_endpoints": [
         "https://evm.astar.network",
-        "https://public.1rpc.io/astr"
+        "https://astar.api.onfinality.io/public"
       ],
       "avg_block_time": 12,
       "tickers_affected": [
