@@ -194,42 +194,51 @@ class ExchangeNetworkResolutionTests(unittest.TestCase):
         self.assertIsNone(result)
 
 
-class BithumbWalletStatusTests(unittest.TestCase):
-    def test_bithumb_jwt_uses_hs256_and_timestamp(self):
-        token = app.create_bithumb_token("access", "secret")
-        header = app.jwt.get_unverified_header(token)
-        payload = app.jwt.decode(token, options={"verify_signature": False})
-        self.assertEqual(header["alg"], "HS256")
-        self.assertEqual(payload["access_key"], "access")
-        self.assertTrue(payload["nonce"])
-        self.assertIsInstance(payload["timestamp"], int)
+class BithumbPublicMultichainStatusTests(unittest.TestCase):
+    def test_parses_live_public_multichain_response(self):
+        entries = app.parse_bithumb_public_multichain_status({
+            "status": "0000",
+            "data": [
+                {"currency": "BTC", "net_type": "BTC", "deposit_status": 1, "withdrawal_status": 1},
+                {"currency": "ETH", "net_type": "ARB_ETH", "deposit_status": 1, "withdrawal_status": 0},
+                {"currency": "USDT", "net_type": "TRX", "deposit_status": 0, "withdrawal_status": 1},
+                {"currency": "XRP", "net_type": "XRP", "deposit_status": 0, "withdrawal_status": 0},
+            ],
+        })
+        self.assertEqual(len(entries), 4)
+        self.assertEqual(entries[0]["wallet_state"], "working")
+        self.assertEqual(entries[1]["wallet_state"], "deposit_only")
+        self.assertEqual(entries[2]["wallet_state"], "withdraw_only")
+        self.assertEqual(entries[3]["wallet_state"], "paused")
+        self.assertEqual(entries[1]["net_type"], "ARB_ETH")
 
-    def test_bithumb_wallet_status_parser(self):
-        result = app.parse_bithumb_wallet_status([{
-            "currency": "XRP", "net_type": "XRP", "network_name": "XRP Ledger",
-            "wallet_state": "working", "block_state": "normal", "block_height": 100,
-        }])
-        self.assertEqual(result[0]["currency"], "XRP")
-        self.assertEqual(result[0]["net_type"], "XRP")
-        self.assertEqual(result[0]["block_height"], 100)
+    def test_deduplicates_currency_and_network_pair(self):
+        entries = app.parse_bithumb_public_multichain_status({
+            "status": "0000",
+            "data": [
+                {"currency": "ETH", "net_type": "ETH", "deposit_status": 1, "withdrawal_status": 1},
+                {"currency": "eth", "net_type": "ETH", "deposit_status": 1, "withdrawal_status": 1},
+            ],
+        })
+        self.assertEqual(len(entries), 1)
 
-    def test_bithumb_wallet_status_accepts_data_envelope(self):
-        result = app.parse_bithumb_wallet_status({"data": [{
-            "currency": "XRP", "net_type": "XRP", "network_name": "XRP Ledger",
-            "wallet_state": "working", "block_state": "normal", "block_height": 101,
-        }]})
-        self.assertEqual(result[0]["currency"], "XRP")
-        self.assertEqual(result[0]["block_height"], 101)
+    def test_skips_malformed_rows_and_keeps_unknown_flags_unknown(self):
+        entries = app.parse_bithumb_public_multichain_status({
+            "status": "0000",
+            "data": [
+                None, "bad",
+                {"currency": "ETH", "net_type": "ETH", "deposit_status": "x", "withdrawal_status": 1},
+            ],
+        })
+        self.assertEqual(len(entries), 1)
+        self.assertIsNone(entries[0]["wallet_state"])
+        self.assertIsNone(entries[0]["deposit_status"])
 
-    def test_bithumb_wallet_status_accepts_result_envelope(self):
-        result = app.parse_bithumb_wallet_status({"result": [{
-            "currency": "ETH", "net_type": "ETH", "block_state": "normal",
-        }]})
-        self.assertEqual(result[0]["net_type"], "ETH")
-
-    def test_bithumb_wallet_status_parser_rejects_bad_shape(self):
+    def test_rejects_unexpected_api_status_or_shape(self):
         with self.assertRaises(ValueError):
-            app.parse_bithumb_wallet_status({"error": "bad"})
+            app.parse_bithumb_public_multichain_status({"status": "5600", "data": []})
+        with self.assertRaises(ValueError):
+            app.parse_bithumb_public_multichain_status({"status": "0000", "data": {}})
 
 
 class UpbitWalletStatusTests(unittest.TestCase):
@@ -480,16 +489,6 @@ class ExchangeWalletStatusParsingTests(unittest.TestCase):
         self.assertEqual(entries[0]["net_type"], "TRX")
         self.assertEqual(entries[0]["block_elapsed_minutes"], 2)
 
-    def test_bithumb_wallet_status_parses_authenticated_response_shape(self):
-        entries = app.parse_bithumb_wallet_status([{
-            "currency": "USDT", "net_type": "ETH", "network_name": "Ethereum",
-            "wallet_state": "working", "block_state": "normal",
-            "block_height": 456, "block_elapsed_minutes": 1,
-        }])
-        self.assertEqual(len(entries), 1)
-        self.assertEqual(entries[0]["net_type"], "ETH")
-        self.assertEqual(entries[0]["block_height"], 456)
-
     def test_exchange_mapping_does_not_guess_from_display_name(self):
         chains = json.loads((Path(__file__).resolve().parents[1] / "chains.json").read_text(encoding="utf-8"))["chains"]
         resolved = app.resolve_exchange_network(
@@ -537,9 +536,12 @@ class WalletNetworkCoverageTests(unittest.TestCase):
         upbit = app.parse_upbit_wallet_status([None, "bad", {
             "currency": "ETH", "net_type": "ETH"
         }])
-        bithumb = app.parse_bithumb_wallet_status([None, "bad", {
-            "currency": "ETH", "net_type": "ETH"
-        }])
+        bithumb = app.parse_bithumb_public_multichain_status({
+            "status": "0000", "data": [None, "bad", {
+                "currency": "ETH", "net_type": "ETH",
+                "deposit_status": 1, "withdrawal_status": 1
+            }]
+        })
         self.assertEqual(len(upbit), 1)
         self.assertEqual(len(bithumb), 1)
 
@@ -594,28 +596,3 @@ class ExchangeRpcHeightComparisonTests(unittest.TestCase):
             {"block_height": 1000, "block_elapsed_minutes": 20},
             {"height": 1008, "agreeing": 2, "observed_at": time.monotonic() - 180}
         ))
-
-
-class BithumbWalletHeightFieldTests(unittest.TestCase):
-    def test_bithumb_parser_preserves_optional_fields_without_assuming_schema(self):
-        entries = app.parse_bithumb_wallet_status([{
-            "currency": "ETH",
-            "net_type": "ETH",
-            "wallet_state": "working",
-            "block_state": "normal",
-            "block_height": 23000000,
-            "block_updated_at": "2026-12-14T12:00:00+00:00",
-            "block_elapsed_minutes": 7,
-        }])
-        self.assertEqual(len(entries), 1)
-        self.assertEqual(entries[0]["block_height"], 23000000)
-        self.assertEqual(entries[0]["block_updated_at"], "2026-12-14T12:00:00+00:00")
-        self.assertEqual(entries[0]["block_elapsed_minutes"], 7)
-
-    def test_bithumb_parser_keeps_missing_optional_fields_empty(self):
-        entries = app.parse_bithumb_wallet_status([{
-            "currency": "ETH", "net_type": "ETH", "wallet_state": "working"
-        }])
-        self.assertEqual(len(entries), 1)
-        self.assertIsNone(entries[0]["block_height"])
-        self.assertIsNone(entries[0]["block_elapsed_minutes"])
