@@ -265,3 +265,11 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - CI rebuild trigger: NEO N3 and MultiversX adapters added; verify the latest live RPC report before treating them as available.
 
 - Adapter registry test includes NEO N3 and MultiversX RPC types.
+
+
+## Arweave·Filecoin·Stacks 추가 (2026-12-14)
+- Arweave: 공식 노드 HTTP API `/info`의 `height`를 조회합니다. 단일 공개 게이트웨이이므로 단일 제공자 신뢰도로 표시합니다.
+- Filecoin: Glif 공개 Lotus JSON-RPC의 `Filecoin.ChainHead` 응답 `Height`를 조회합니다. 단일 공개 RPC이므로 단일 제공자 신뢰도로 표시합니다.
+- Stacks: Hiro 메인넷 노드의 `/v2/info` 응답 `stacks_tip_height`를 조회합니다. 단일 공개 API이므로 단일 제공자 신뢰도로 표시합니다.
+- 빗썸의 정확한 `AR`, `FIL`, `STX` 네트워크 식별자만 각 체인에 연결합니다. 티커·표시명으로 네트워크를 추측하지 않습니다.
+- CI에서 단위 테스트와 실제 공개 RPC 응답을 검증한 뒤 실행 파일을 배포합니다.

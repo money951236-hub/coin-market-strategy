@@ -521,7 +521,7 @@ class ChainConfigTests(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         supported = {"evm", "tendermint", "solana", "sui_graphql", "aptos", "tezos",
                      "algorand", "cardano", "substrate", "bitcoin_esplora",
-                     "tron", "xrpl", "near", "stellar_horizon", "stellar_soroban", "hedera_mirror", "vechain_rest", "dogecoin_jsonrpc", "dogecoin_blockcypher", "bch_bitcore", "bch_biggestfan", "bch_blockchair", "qtum_info", "wax_get_info", "steem_dynamic_properties", "waves_height", "iost_chain_info", "aelf_block_height", "ckb_tip", "hive_dynamic_properties", "ontology", "neo_jsonrpc", "multiversx_status"}
+                     "tron", "xrpl", "near", "stellar_horizon", "stellar_soroban", "hedera_mirror", "vechain_rest", "dogecoin_jsonrpc", "dogecoin_blockcypher", "bch_bitcore", "bch_biggestfan", "bch_blockchair", "qtum_info", "wax_get_info", "steem_dynamic_properties", "waves_height", "iost_chain_info", "aelf_block_height", "ckb_tip", "hive_dynamic_properties", "ontology", "neo_jsonrpc", "multiversx_status", "arweave_info", "filecoin_chain_head", "stacks_info"}
         self.assertTrue(all(chain["rpc_type"] in supported for chain in chains))
         self.assertTrue(all(chain.get("rpc_endpoints") for chain in chains))
         self.assertTrue(all(float(chain.get("stall_multiplier", 0)) > 0 for chain in chains))
@@ -842,6 +842,31 @@ class ExchangeRpcHeightComparisonTests(unittest.TestCase):
             {"block_height": 1000, "block_elapsed_minutes": 20},
             {"height": 1008, "agreeing": 2, "observed_at": time.monotonic() - 180}
         ))
+
+
+
+class ArweaveFilecoinStacksAdapterTests(unittest.TestCase):
+    def test_arweave_info_height(self):
+        client = FakeClient(get_response=FakeResponse({"height": 1700000}))
+        self.assertEqual(app.rpc_height(client, "arweave_info", "https://arweave.net"), 1700000)
+        self.assertEqual(client.last_get_args[0], "https://arweave.net/info")
+
+    def test_filecoin_chain_head_height(self):
+        client = FakeClient(post_response=FakeResponse({"result":{"Height": 4900000, "Cids":[]}}))
+        self.assertEqual(app.rpc_height(client, "filecoin_chain_head", "https://api.node.glif.io"), 4900000)
+        self.assertEqual(client.last_post_kwargs["json"]["method"], "Filecoin.ChainHead")
+
+    def test_stacks_info_height(self):
+        client = FakeClient(get_response=FakeResponse({"stacks_tip_height": 1234567}))
+        self.assertEqual(app.rpc_height(client, "stacks_info", "https://api.mainnet.hiro.so"), 1234567)
+        self.assertEqual(client.last_get_args[0], "https://api.mainnet.hiro.so/v2/info")
+
+    def test_arweave_filecoin_stacks_exact_network_mappings(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        for net_type, expected in (("AR","arweave"),("FIL","filecoin"),("STX","stacks")):
+            resolved = app.resolve_exchange_network({"currency":"unrelated-token","net_type":net_type}, chains)
+            self.assertEqual(resolved["chain_id"], expected)
 
 
 class NeoAndMultiversXAdapterTests(unittest.TestCase):

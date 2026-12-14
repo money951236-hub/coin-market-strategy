@@ -114,6 +114,31 @@ def rpc_height(client, kind, url, headers=None):
         if not isinstance(payload, dict) or payload.get("error") not in (None, 0) or payload.get("result") is None:
             raise ValueError(f"NEO RPC response missing successful block count: {str(payload)[:180]}")
         return int(payload["result"])
+    if kind == "arweave_info":
+        r = client.get(url.rstrip("/") + "/info", headers=headers or {})
+        r.raise_for_status()
+        payload = r.json()
+        height = payload.get("height") if isinstance(payload, dict) else None
+        if height is None:
+            raise ValueError(f"Arweave /info response missing height: {str(payload)[:180]}")
+        return int(height)
+    if kind == "filecoin_chain_head":
+        r = client.post(url, json={"jsonrpc":"2.0","method":"Filecoin.ChainHead","params":[],"id":1}, headers=headers or {})
+        r.raise_for_status()
+        payload = r.json()
+        result = payload.get("result") if isinstance(payload, dict) else None
+        height = result.get("Height") if isinstance(result, dict) else None
+        if height is None or (isinstance(payload, dict) and payload.get("error")):
+            raise ValueError(f"Filecoin ChainHead response missing result.Height: {str(payload)[:180]}")
+        return int(height)
+    if kind == "stacks_info":
+        r = client.get(url.rstrip("/") + "/v2/info", headers=headers or {})
+        r.raise_for_status()
+        payload = r.json()
+        height = payload.get("stacks_tip_height") if isinstance(payload, dict) else None
+        if height is None:
+            raise ValueError(f"Stacks /v2/info response missing stacks_tip_height: {str(payload)[:180]}")
+        return int(height)
     if kind == "multiversx_status":
         r = client.get(url); r.raise_for_status()
         payload = r.json()
@@ -400,7 +425,7 @@ NETWORK_ALIASES = {
     "ASTR": "astar", "KSM": "kusama", "AVAIL": "avail", "POLYX": "polymesh",
     "MEV": "meverse", "XEC": "ecash", "VET": "vechain",
     "DYDX": "dydx", "POKT": "pocket", "XPLA": "xpla",
-    "DOGE": "dogecoin", "BCH": "bitcoincash", "QTUM": "qtum", "WAXP": "wax", "THETA": "theta", "STEEM": "steem", "WAVES": "waves", "IOST": "iost", "ELF": "aelf", "CKB": "ckb", "HIVE": "hive", "ONT": "ontology", "ZIL": "zilliqa", "NEO": "neo", "EGLD": "multiversx",
+    "DOGE": "dogecoin", "BCH": "bitcoincash", "QTUM": "qtum", "WAXP": "wax", "THETA": "theta", "STEEM": "steem", "WAVES": "waves", "IOST": "iost", "ELF": "aelf", "CKB": "ckb", "HIVE": "hive", "ONT": "ontology", "ZIL": "zilliqa", "NEO": "neo", "EGLD": "multiversx", "AR": "arweave", "FIL": "filecoin", "STX": "stacks",
     "TRX": "tron", "TRON": "tron", "TRC20": "tron",
     "XRP": "xrpl", "XRPL": "xrpl", "XRPLEDGER": "xrpl",
     "SOL": "solana", "SOLANA": "solana",

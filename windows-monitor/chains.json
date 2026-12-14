@@ -1413,6 +1413,51 @@
       ],
       "stall_multiplier": 4,
       "minimum_stall_seconds": 90
+    },
+    {
+      "chain_id": "arweave",
+      "name": "Arweave Mainnet",
+      "ticker": "AR",
+      "rpc_type": "arweave_info",
+      "rpc_endpoints": [
+        "https://arweave.net"
+      ],
+      "avg_block_time": 1200,
+      "tickers_affected": [
+        "AR"
+      ],
+      "stall_multiplier": 4,
+      "minimum_stall_seconds": 3600
+    },
+    {
+      "chain_id": "filecoin",
+      "name": "Filecoin Mainnet",
+      "ticker": "FIL",
+      "rpc_type": "filecoin_chain_head",
+      "rpc_endpoints": [
+        "https://api.node.glif.io"
+      ],
+      "avg_block_time": 30,
+      "tickers_affected": [
+        "FIL"
+      ],
+      "stall_multiplier": 5,
+      "minimum_stall_seconds": 180
+    },
+    {
+      "chain_id": "stacks",
+      "name": "Stacks Mainnet",
+      "ticker": "STX",
+      "rpc_type": "stacks_info",
+      "rpc_endpoints": [
+        "https://api.mainnet.hiro.so"
+      ],
+      "avg_block_time": 10,
+      "tickers_affected": [
+        "STX"
+      ],
+      "stall_multiplier": 6,
+      "minimum_stall_seconds": 180
     }
   ]
 }
