@@ -524,6 +524,9 @@ class Monitor(threading.Thread):
                     if len(good) >= 2 and agreeing >= 2:
                         with self.tip_lock:
                             self.latest_rpc_tips[key]={"height":height,"agreeing":agreeing,"observed_at":now}
+                    else:
+                        with self.tip_lock:
+                            self.latest_rpc_tips.pop(key, None)
                     s=self.state.setdefault(key,{"height":height,"changed":now,"stalls":0,"halt":False})
                     if height>s["height"]:
                         was=s["halt"]; downtime=now-s["changed"]
