@@ -204,3 +204,10 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - Qtum 공식 문서가 안내하는 qtum.info Mainnet API의 `/info` 응답에서 `height`를 읽는 전용 어댑터를 추가했습니다.
 - 현재 공개 문서에서 확인된 무인증 높이 조회처는 qtum.info 1곳뿐이므로, 이 설정은 단일 RPC 상태로 표시됩니다. RPC 1곳만으로 중단을 확정하지 않습니다.
 - NOWNodes의 Qtum RPC/Blockbook API는 API 키 인증이 요구되므로 기본 공개 RPC 목록에는 포함하지 않았습니다.
+
+
+## 추가 네트워크 (2026-12-14)
+- WAXP: WAX Antelope 메인넷의 `/v1/chain/get_info` 응답에서 `head_block_num`을 읽으며, Greymass·EOSUSA·WAX Sweden 공개 RPC 3곳을 사용합니다.
+- STEEM: Steem 공식 `condenser_api.get_dynamic_global_properties` 응답의 `head_block_number`를 읽습니다. 공개 RPC 1곳만 등록했으므로 단일 제공자 상태입니다.
+- THETA: Theta 공식 문서에 안내된 Ethereum 호환 메인넷 RPC의 `eth_blockNumber`를 사용합니다. 공개 호스팅 RPC 1곳이므로 단일 제공자 상태입니다.
+- 빗썸의 정확한 `net_type` 식별자만 매핑하며 티커를 근거로 네트워크를 추측하지 않습니다.
