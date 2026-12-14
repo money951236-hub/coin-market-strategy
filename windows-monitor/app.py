@@ -134,7 +134,7 @@ def create_bithumb_token(access_key, secret_key):
 
 
 def parse_bithumb_wallet_status(payload):
-    # Bithumb wallet-status is a public endpoint. Accept the documented
+    # Bithumb wallet-status requires JWT authentication. Accept the documented
     # top-level array and common enveloped array responses defensively.
     entries = payload
     if isinstance(payload, dict):
@@ -311,7 +311,7 @@ class Monitor(threading.Thread):
             response.raise_for_status()
             entries=parse_bithumb_wallet_status(response.json())
             if not entries:
-                self.events.put(("info",None,"빗썸 공개 상태 API 응답에서 네트워크 목록을 읽지 못했습니다. 응답 형식 확인이 필요하며 외부 RPC 감시는 계속됩니다."))
+                self.events.put(("info",None,"빗썸 인증 상태 API 응답에서 네트워크 목록을 읽지 못했습니다. 응답 형식 확인이 필요하며 외부 RPC 감시는 계속됩니다."))
             for item in entries:
                 row={"chain_id":f"bithumb-{item['currency']}-{item['net_type']}",
                      "name":f"{item['currency']} · {item['network_name']}","ticker":item["currency"]}
@@ -324,7 +324,7 @@ class Monitor(threading.Thread):
                     self.events.put(("exchange_warning",row,detail+" · 거래소 측 경고이며 실제 체인 중단 확정은 아님"))
                 else:
                     self.events.put(("exchange_status",row,detail))
-            self.events.put(("info",None,f"빗썸 공개 입출금 상태 {len(entries)}개 네트워크 갱신 완료"))
+            self.events.put(("info",None,f"빗썸 공식 입출금 상태 {len(entries)}개 네트워크 갱신 완료"))
         except Exception as exc:
             self.events.put(("info",None,f"빗썸 공개 상태 조회 실패: {str(exc)[:180]} · 외부 RPC 감시는 계속"))
 
