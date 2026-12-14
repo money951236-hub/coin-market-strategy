@@ -749,6 +749,66 @@
       ],
       "stall_multiplier": 3,
       "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "rei",
+      "name": "REI Network",
+      "ticker": "REI",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://rpc.rei.network"
+      ],
+      "avg_block_time": 5,
+      "tickers_affected": [
+        "REI"
+      ],
+      "stall_multiplier": 4,
+      "minimum_stall_seconds": 90
+    },
+    {
+      "chain_id": "ethereum_pow",
+      "name": "EthereumPoW",
+      "ticker": "ETHW",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://mainnet.ethereumpow.org"
+      ],
+      "avg_block_time": 13,
+      "tickers_affected": [
+        "ETHW"
+      ],
+      "stall_multiplier": 4,
+      "minimum_stall_seconds": 120
+    },
+    {
+      "chain_id": "metadium",
+      "name": "Metadium",
+      "ticker": "META",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://api.metadium.com/prod"
+      ],
+      "avg_block_time": 5,
+      "tickers_affected": [
+        "META"
+      ],
+      "stall_multiplier": 4,
+      "minimum_stall_seconds": 120
+    },
+    {
+      "chain_id": "metal_l2",
+      "name": "Metal L2",
+      "ticker": "MTL",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://metall2.drpc.org"
+      ],
+      "avg_block_time": 2,
+      "tickers_affected": [
+        "MTL"
+      ],
+      "stall_multiplier": 4,
+      "minimum_stall_seconds": 90
     }
   ]
 }
