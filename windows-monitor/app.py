@@ -915,6 +915,7 @@ class Monitor(threading.Thread):
                         self.events.put(("error",c,"RPC 응답 실패: "+(errors[0] if errors else "알 수 없는 오류")+" · 연결 복구 후 다시 판정"))
                         continue
                     height, agreeing = rpc_consensus(good)
+                    metric_label = c.get("progress_label", "높이")
                     now=time.monotonic(); key=c["chain_id"]
                     if len(good) >= 2 and agreeing < 2:
                         with self.tip_lock:
@@ -925,7 +926,7 @@ class Monitor(threading.Thread):
                             previous["changed"]=now
                             previous["stalls"]=0
                             previous["halt"]=False
-                        self.events.put(("warn",c,f"RPC 블록 높이 불일치 · 응답 {good} · 중단 판정 보류"))
+                        self.events.put(("warn",c,f"RPC {metric_label} 불일치 · 응답 {good} · 중단 판정 보류"))
                         continue
                     if len(good) >= 2 and agreeing >= 2:
                         with self.tip_lock:
@@ -941,23 +942,23 @@ class Monitor(threading.Thread):
                     if height>s["height"]:
                         was=s["halt"]; downtime=now-s["changed"]
                         s.update(height=height,changed=now,stalls=0,halt=False)
-                        if was: self.emit("복구",c,f"새 블록 확인: {height:,} / 관측 중단 {downtime:.0f}초")
-                        self.events.put(("ok",c,f"정상 · 높이 {height:,} · RPC {len(good)}/{len(c.get('rpc_endpoints',[]))}"))
+                        if was: self.emit("복구",c,f"{metric_label} 갱신: {height:,} / 관측 중단 {downtime:.0f}초")
+                        self.events.put(("ok",c,f"정상 · {metric_label} {height:,} · RPC {len(good)}/{len(c.get('rpc_endpoints',[]))}"))
                     elif height<s["height"]:
                         s.update(height=height,changed=now,stalls=0,halt=False)
-                        self.events.put(("warn",c,f"높이 역행 감지 · 재확인 필요 ({height:,})"))
+                        self.events.put(("warn",c,f"{metric_label} 역행 감지 · 재확인 필요 ({height:,})"))
                     else:
                         s["stalls"]+=1; elapsed=now-s["changed"]
                         threshold=max(float(c.get("avg_block_time",5))*float(c.get("stall_multiplier",3)),float(c.get("minimum_stall_seconds",60)))
                         if elapsed>=threshold and s["stalls"]>=3 and not s["halt"]:
                             s["halt"]=True
                             confidence="복수 RPC 높이 일치" if len(good)>=2 and agreeing>=2 else "단일 RPC만 응답 — 체인 중단 미확정, 공급자 장애 가능성 있음"
-                            self.emit("중단 의심",c,f"높이 {height:,} 변화 없음 {elapsed:.0f}초 · {confidence}")
+                            self.emit("중단 의심",c,f"{metric_label} {height:,} 변화 없음 {elapsed:.0f}초 · {confidence}")
                             self.events.put(("halt",c,f"중단 의심 · {elapsed:.0f}초 · {confidence}"))
                         elif s["halt"]:
-                            self.events.put(("halt",c,f"중단 의심 지속 · {elapsed:.0f}초 · 높이 {height:,}"))
+                            self.events.put(("halt",c,f"중단 의심 지속 · {elapsed:.0f}초 · {metric_label} {height:,}"))
                         else:
-                            self.events.put(("warn",c,f"새 블록 대기 · {elapsed:.0f}초 · 높이 {height:,}"))
+                            self.events.put(("warn",c,f"새 진행 지표 대기 · {elapsed:.0f}초 · {metric_label} {height:,}"))
                 self.stop.wait(max(1,POLL_SECONDS-(time.monotonic()-started)))
         self.client.close()
         self.events.put(("info",None,"감시가 중지되었습니다."))
