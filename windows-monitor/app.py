@@ -222,7 +222,7 @@ class Monitor(threading.Thread):
                 detail=(f"업비트 공식 상태 · 네트워크 {item['net_type']} · 입출금 {item['wallet_state']} · "
                         f"블록 {item['block_state'] or '정보 없음'} · 높이 {item['block_height'] if item['block_height'] is not None else '정보 없음'} · "
                         f"마지막 갱신 {item['block_updated_at'] or '정보 없음'}")
-                if item.get("block_state") in ("delayed","inactive"):
+                if item.get("block_state") in ("delayed","inactive") or item.get("wallet_state") == "paused":
                     self.events.put(("exchange_warning",row,detail+" · 거래소 측 경고이며 실제 체인 중단 확정은 아님"))
                 else:
                     self.events.put(("exchange_status",row,detail))
@@ -244,7 +244,10 @@ class Monitor(threading.Thread):
                 timeout=12.0,
             )
             response.raise_for_status()
-            entries=parse_bithumb_wallet_status(response.json())
+            payload=response.json()
+            entries=parse_bithumb_wallet_status(payload)
+            if not entries:
+                self.events.put(("info",None,"빗썸 API 연결은 성공했지만 응답 필드에서 네트워크 목록을 읽지 못했습니다. 해당 연동은 확인 대기 상태이며 외부 RPC 감시는 계속됩니다."))
             for item in entries:
                 row={"chain_id":f"bithumb-{item['currency']}-{item['net_type']}",
                      "name":f"{item['currency']} · {item['network_name']}","ticker":item["currency"]}
