@@ -1603,6 +1603,36 @@
       ],
       "stall_multiplier": 5,
       "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "casper",
+      "name": "Casper Mainnet",
+      "ticker": "CSPR",
+      "rpc_type": "casper_jsonrpc",
+      "rpc_endpoints": [
+        "https://node.mainnet.casper.network/rpc"
+      ],
+      "avg_block_time": 16,
+      "tickers_affected": [
+        "CSPR"
+      ],
+      "stall_multiplier": 5,
+      "minimum_stall_seconds": 180
+    },
+    {
+      "chain_id": "mina",
+      "name": "Mina Mainnet",
+      "ticker": "MINA",
+      "rpc_type": "mina_graphql",
+      "rpc_endpoints": [
+        "https://api.minascan.io/node/mainnet/v1/graphql"
+      ],
+      "avg_block_time": 180,
+      "tickers_affected": [
+        "MINA"
+      ],
+      "stall_multiplier": 5,
+      "minimum_stall_seconds": 900
     }
   ]
 }
