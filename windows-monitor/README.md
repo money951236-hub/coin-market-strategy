@@ -172,3 +172,7 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - dYdX Chain(`DYDX`): PublicNode 및 Polkachu CometBFT RPC를 등록했습니다.
 - Pocket Network(`POKT`): Pocket 공식 문서의 Sauron RPC 한 곳을 등록했습니다. Blockval 주소는 TLS 인증서의 호스트명 불일치가 확인되어 제외했으며, 현재 단일 공급자입니다.
 - XPLA(`XPLA`): XPLA 공식 문서의 dimension mainnet CometBFT RPC를 등록했습니다. 현재 단일 공급자입니다.
+
+## RPC 상태 기반 엔드포인트 정리
+- Tezos의 SmartPy RPC는 CI에서 503을 반환해 제거하고, Tezos 문서에 등재된 Octez mainnet RPC(`https://tezos-mainnet.octez.io`)로 교체했습니다.
+- Pocket의 보조 RPC는 TLS 호스트명 불일치로 제거했습니다. 단일 RPC만 남은 네트워크는 quorum으로 간주하지 않습니다.
