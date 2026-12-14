@@ -809,6 +809,70 @@
       ],
       "stall_multiplier": 4,
       "minimum_stall_seconds": 90
+    },
+    {
+      "chain_id": "osmosis",
+      "name": "Osmosis",
+      "ticker": "OSMO",
+      "rpc_type": "tendermint",
+      "rpc_endpoints": [
+        "https://rpc.osmosis.zone",
+        "https://osmosis-rpc.publicnode.com"
+      ],
+      "avg_block_time": 6,
+      "tickers_affected": [
+        "OSMO"
+      ],
+      "stall_multiplier": 4,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "iotex",
+      "name": "IoTeX",
+      "ticker": "IOTX",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://babel-api.mainnet.iotex.io",
+        "https://rpc.ankr.com/iotex"
+      ],
+      "avg_block_time": 5,
+      "tickers_affected": [
+        "IOTX"
+      ],
+      "stall_multiplier": 4,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "zircuit",
+      "name": "Zircuit",
+      "ticker": "ZRC",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://mainnet.zircuit.com",
+        "https://zircuit-mainnet.drpc.org"
+      ],
+      "avg_block_time": 2,
+      "tickers_affected": [
+        "ZRC"
+      ],
+      "stall_multiplier": 4,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "megaeth",
+      "name": "MegaETH",
+      "ticker": "MEGA",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://mainnet.megaeth.com/rpc",
+        "https://megaeth.drpc.org"
+      ],
+      "avg_block_time": 1,
+      "tickers_affected": [
+        "MEGA"
+      ],
+      "stall_multiplier": 5,
+      "minimum_stall_seconds": 60
     }
   ]
 }
