@@ -261,7 +261,7 @@ NETWORK_ALIASES = {
     "BERA": "berachain", "S": "sonic", "HYPE": "hyperevm",
     "FRAX": "fraxtal", "RON": "ronin",
     "REI": "rei", "ETHW": "ethereum_pow", "META": "metadium",
-    "MTLETH": "metal_l2", "OSMO": "osmosis", "IOTX": "iotex",
+    "MTLETH": "metal_l2", "OSMO": "osmosis", "CTK": "shentu", "IOTX": "iotex",
     "ZRCETH": "zircuit", "MEGAETH": "megaeth",
     "SEIEVM": "sei_evm", "WLDETH": "world_chain", "BOB": "bob",
     "CHZ": "chiliz", "MANTRA": "mantra", "ALLO": "allora", "BABY": "babylon",
