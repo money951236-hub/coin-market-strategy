@@ -1,5 +1,6 @@
 from __future__ import annotations
 import csv, json, os, queue, threading, time, logging
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
 import tkinter as tk
@@ -12,7 +13,8 @@ BASE = Path(getattr(__import__("sys"), "_MEIPASS", Path(__file__).parent))
 CONFIG = BASE / "chains.json"
 LOGFILE = APP_DIR / "events.csv"
 POLL_SECONDS = 10
-TIMEOUT = 8.0
+MARKET_REFRESH_SECONDS = 900
+TIMEOUT = 4.5
 
 def rpc_height(client, kind, url):
     url = url.rstrip("/")
@@ -39,7 +41,7 @@ def rpc_height(client, kind, url):
         r = client.get(url + "/v2/status"); r.raise_for_status()
         return int(r.json()["last-round"])
     if kind == "cardano":
-        r = client.get(url + "/tip"); r.raise_for_status()
+        r = client.post(url + "/tip", json={}); r.raise_for_status()
         d = r.json(); d = d[0] if isinstance(d, list) else d
         return int(d["block_no"])
     if kind == "substrate":
@@ -47,12 +49,36 @@ def rpc_height(client, kind, url):
         r.raise_for_status(); return int(r.json()["result"]["number"], 16)
     raise ValueError("지원하지 않는 RPC 방식: " + kind)
 
+def read_chain(client, chain):
+    values=[]; errors=[]
+    for endpoint in chain.get("rpc_endpoints", []):
+        try: values.append(rpc_height(client, chain["rpc_type"], endpoint))
+        except Exception as exc: errors.append(str(exc)[:100])
+    return chain, values, errors
+
+def load_exchange_markets(client):
+    sources = {
+        "업비트":"https://api.upbit.com/v1/market/all?isDetails=true",
+        "빗썸":"https://api.bithumb.com/v1/market/all?isDetails=true",
+    }
+    all_markets=[]
+    for exchange, url in sources.items():
+        response=client.get(url); response.raise_for_status()
+        for item in response.json():
+            pair=item.get("market","")
+            ticker=pair.split("-")[-1].upper()
+            if ticker and ticker not in ("KRW","BTC","USDT"):
+                all_markets.append({"exchange":exchange,"ticker":ticker,"pair":pair,
+                    "name":item.get("korean_name") or item.get("english_name") or ticker})
+    return all_markets
+
 class Monitor(threading.Thread):
     def __init__(self, events, stop):
         super().__init__(daemon=True); self.events=events; self.stop=stop
         self.state={}
         self.chains=json.loads(CONFIG.read_text(encoding="utf-8"))["chains"]
-        self.client=httpx.Client(timeout=TIMEOUT, headers={"User-Agent":"ChainPulse-Windows/0.1"})
+        self.client=httpx.Client(timeout=TIMEOUT, headers={"User-Agent":"ChainPulse-Windows/0.2"})
+        self.last_market_sync=0
     def emit(self, kind, chain, detail):
         self.events.put((kind, chain, detail))
         try:
@@ -62,66 +88,82 @@ class Monitor(threading.Thread):
                 if new: w.writerow(["time_utc","event","chain","ticker","detail"])
                 w.writerow([datetime.now(timezone.utc).isoformat(),kind,chain["name"],chain["ticker"],detail])
         except Exception: logging.exception("event log write failed")
+    def sync_markets(self):
+        try:
+            markets=load_exchange_markets(self.client)
+            known={str(t).upper() for c in self.chains for t in c.get("tickers_affected",[c["ticker"]])}
+            unique={}
+            for m in markets:
+                unique.setdefault(m["ticker"],m)
+            unknown=[m for t,m in unique.items() if t not in known]
+            self.events.put(("info",None,f"거래소 목록 갱신: 업비트·빗썸 {len(markets)}개 거래 페어 / {len(unique)}개 티커 · 네트워크 미매핑 {len(unknown)}개"))
+            for m in unknown:
+                row={"chain_id":"unmapped-"+m["ticker"],"name":m["name"],"ticker":m["ticker"]}
+                self.events.put(("unmapped",row,f"{m['exchange']} {m['pair']} · 네트워크 연결 정보가 없어 블록 감시 불가"))
+            self.last_market_sync=time.monotonic()
+        except Exception as exc:
+            self.events.put(("info",None,f"거래소 상장목록 조회 실패: {str(exc)[:160]}"))
     def run(self):
-        self.events.put(("info",None,f"{len(self.chains)}개 체인 감시 시작"))
-        while not self.stop.is_set():
-            started=time.monotonic()
-            for c in self.chains:
-                if self.stop.is_set(): break
-                key=c["chain_id"]; urls=c.get("rpc_endpoints",[])
-                good=[]; errors=[]
-                for url in urls:
-                    try: good.append(rpc_height(self.client,c["rpc_type"],url))
-                    except Exception as e: errors.append(str(e)[:120])
-                if not good:
-                    self.events.put(("error",c,"RPC 응답 실패: " + (errors[0] if errors else "알 수 없는 오류")))
-                    continue
-                # Use the median height across configured independent endpoints.
-                heights=sorted(good); height=heights[len(heights)//2]
-                now=time.monotonic(); s=self.state.setdefault(key,{"height":height,"changed":now,"stalls":0,"halt":False})
-                if height > s["height"]:
-                    was=s["halt"]; downtime=now-s["changed"]
-                    s.update(height=height,changed=now,stalls=0,halt=False)
-                    if was: self.emit("복구",c,f"새 블록 확인: {height:,} / 관측 중단 {downtime:.0f}초")
-                    self.events.put(("ok",c,f"정상 · 높이 {height:,} · RPC {len(good)}/{len(urls)}"))
-                elif height < s["height"]:
-                    s.update(height=height,changed=now,stalls=0,halt=False)
-                    self.events.put(("warn",c,f"높이 역행 감지 · RPC 응답 재확인 필요 ({height:,})"))
-                else:
-                    s["stalls"] += 1
-                    elapsed=now-s["changed"]
-                    threshold=max(float(c.get("avg_block_time",5))*10,60)
-                    enough_sources=len(good)>=2
-                    if elapsed>=threshold and s["stalls"]>=3 and not s["halt"]:
-                        s["halt"]=True
-                        confidence="복수 RPC 확인" if enough_sources else "단일 RPC만 설정됨 — 체인 중단 확정 아님"
-                        self.emit("중단 의심",c,f"높이 {height:,} 변화 없음 {elapsed:.0f}초 · {confidence}")
-                        self.events.put(("halt",c,f"중단 의심 · {elapsed:.0f}초 · {confidence}"))
-                    elif s["halt"]:
-                        self.events.put(("halt",c,f"중단 의심 지속 · {elapsed:.0f}초 · 높이 {height:,}"))
+        self.events.put(("info",None,f"등록된 {len(self.chains)}개 네트워크 감시 시작"))
+        with ThreadPoolExecutor(max_workers=12) as pool:
+            while not self.stop.is_set():
+                started=time.monotonic()
+                if time.monotonic()-self.last_market_sync >= MARKET_REFRESH_SECONDS:
+                    self.sync_markets()
+                futures=[pool.submit(read_chain,self.client,c) for c in self.chains]
+                for future in as_completed(futures):
+                    if self.stop.is_set(): break
+                    try: c,good,errors=future.result()
+                    except Exception as exc:
+                        self.events.put(("info",None,f"감시 작업 오류: {str(exc)[:120]}")); continue
+                    if not good:
+                        self.events.put(("error",c,"RPC 응답 실패: "+(errors[0] if errors else "알 수 없는 오류")))
+                        continue
+                    heights=sorted(good); height=heights[len(heights)//2]
+                    now=time.monotonic(); key=c["chain_id"]
+                    s=self.state.setdefault(key,{"height":height,"changed":now,"stalls":0,"halt":False})
+                    if height>s["height"]:
+                        was=s["halt"]; downtime=now-s["changed"]
+                        s.update(height=height,changed=now,stalls=0,halt=False)
+                        if was: self.emit("복구",c,f"새 블록 확인: {height:,} / 관측 중단 {downtime:.0f}초")
+                        self.events.put(("ok",c,f"정상 · 높이 {height:,} · RPC {len(good)}/{len(c.get('rpc_endpoints',[]))}"))
+                    elif height<s["height"]:
+                        s.update(height=height,changed=now,stalls=0,halt=False)
+                        self.events.put(("warn",c,f"높이 역행 감지 · 재확인 필요 ({height:,})"))
                     else:
-                        self.events.put(("warn",c,f"블록 높이 변화 대기 · {elapsed:.0f}초 · 높이 {height:,}"))
-            self.stop.wait(max(1, POLL_SECONDS-(time.monotonic()-started)))
+                        s["stalls"]+=1; elapsed=now-s["changed"]
+                        threshold=max(float(c.get("avg_block_time",5))*10,60)
+                        if elapsed>=threshold and s["stalls"]>=3 and not s["halt"]:
+                            s["halt"]=True
+                            confidence="복수 RPC 확인" if len(good)>=2 else "단일 RPC만 응답 — 공급자 장애 가능성 있음"
+                            self.emit("중단 의심",c,f"높이 {height:,} 변화 없음 {elapsed:.0f}초 · {confidence}")
+                            self.events.put(("halt",c,f"중단 의심 · {elapsed:.0f}초 · {confidence}"))
+                        elif s["halt"]:
+                            self.events.put(("halt",c,f"중단 의심 지속 · {elapsed:.0f}초 · 높이 {height:,}"))
+                        else:
+                            self.events.put(("warn",c,f"새 블록 대기 · {elapsed:.0f}초 · 높이 {height:,}"))
+                self.stop.wait(max(1,POLL_SECONDS-(time.monotonic()-started)))
         self.client.close()
         self.events.put(("info",None,"감시가 중지되었습니다."))
 
 class App:
     def __init__(self, root):
-        self.root=root; root.title("ChainPulse · 블록 생성 감시"); root.geometry("1000x620")
+        self.root=root; root.title("ChainPulse · 블록 생성 감시"); root.geometry("1080x660")
         self.events=queue.Queue(); self.stop=threading.Event(); self.monitor=None
-        self.rows={}; self.alerting=False; self.last_alert={}
+        self.rows={}; self.last_alert={}
         top=ttk.Frame(root,padding=10); top.pack(fill="x")
-        ttk.Label(top,text="업비트·빗썸 상장 코인 기반 메인넷 블록 감시",font=("맑은 고딕",14,"bold")).pack(side="left")
+        ttk.Label(top,text="업비트·빗썸 상장 코인 블록 생성 감시",font=("맑은 고딕",14,"bold")).pack(side="left")
         self.start_btn=ttk.Button(top,text="감시 시작",command=self.start); self.start_btn.pack(side="right",padx=4)
         self.stop_btn=ttk.Button(top,text="감시 중지",command=self.pause,state="disabled"); self.stop_btn.pack(side="right",padx=4)
-        self.summary=ttk.Label(root,text="시작을 누르면 등록된 체인 감시를 시작합니다.",padding=(10,0)); self.summary.pack(anchor="w")
+        self.summary=ttk.Label(root,text="시작을 누르면 감시를 시작합니다.",padding=(10,0)); self.summary.pack(anchor="w")
         cols=("chain","ticker","status","detail")
-        self.tree=ttk.Treeview(root,columns=cols,show="headings",height=22)
-        for col,title,width in [("chain","네트워크",220),("ticker","대표 티커",100),("status","상태",130),("detail","상세 정보",520)]:
+        self.tree=ttk.Treeview(root,columns=cols,show="headings",height=24)
+        for col,title,width in [("chain","네트워크 / 자산",230),("ticker","티커",100),("status","상태",130),("detail","상세 정보",590)]:
             self.tree.heading(col,text=title); self.tree.column(col,width=width,anchor="w")
         self.tree.pack(fill="both",expand=True,padx=10,pady=10)
         self.tree.tag_configure("halt",foreground="#b00020"); self.tree.tag_configure("ok",foreground="#167c3a")
-        bottom=ttk.Label(root,text=f"감시 간격 {POLL_SECONDS}초 · 기록 위치: {LOGFILE}",padding=8); bottom.pack(anchor="w")
+        self.tree.tag_configure("unmapped",foreground="#9a5b00")
+        ttk.Label(root,text=f"10초 간격 조회 · 거래소 목록 15분마다 갱신 · 기록: {LOGFILE}",padding=8).pack(anchor="w")
         self.root.after(300,self.drain); self.root.protocol("WM_DELETE_WINDOW",self.close)
     def start(self):
         if self.monitor and self.monitor.is_alive(): return
@@ -134,19 +176,20 @@ class App:
             while True:
                 kind,c,detail=self.events.get_nowait()
                 if c:
-                    key=c["chain_id"]; values=(c["name"],c["ticker"],{"ok":"정상","halt":"중단 의심","error":"연결 오류","warn":"확인 중"}.get(kind,kind),detail)
-                    if key in self.rows: self.tree.item(self.rows[key],values=values,tags=(kind if kind in ("ok","halt") else "",))
-                    else: self.rows[key]=self.tree.insert("", "end",values=values,tags=(kind if kind in ("ok","halt") else "",))
+                    key=c["chain_id"]
+                    status={"ok":"정상","halt":"중단 의심","error":"연결 오류","warn":"확인 중","unmapped":"네트워크 미매핑"}.get(kind,kind)
+                    values=(c["name"],c["ticker"],status,detail)
+                    tag=kind if kind in ("ok","halt","unmapped") else ""
+                    if key in self.rows: self.tree.item(self.rows[key],values=values,tags=(tag,))
+                    else: self.rows[key]=self.tree.insert("","end",values=values,tags=(tag,))
                 else: self.summary.configure(text=detail)
                 if kind=="halt" and c:
                     now=time.time()
                     if now-self.last_alert.get(c["chain_id"],0)>=30:
-                        self.last_alert[c["chain_id"]]=now
-                        self.root.bell()
-                        messagebox.showwarning("블록 생성 중단 의심",f"{c['name']} ({c['ticker']})\\n{detail}\\n\\nRPC 장애일 수도 있으므로 체인 중단 확정으로 단정하지 마세요.")
+                        self.last_alert[c["chain_id"]]=now; self.root.bell()
+                        messagebox.showwarning("블록 생성 중단 의심",f"{c['name']} ({c['ticker']})\n{detail}\n\nRPC 장애 가능성이 있으므로 체인 중단 확정으로 단정하지 마세요.")
                 elif kind=="복구" and c:
-                    self.root.bell()
-                    messagebox.showinfo("블록 생성 복구",f"{c['name']} ({c['ticker']})\\n{detail}")
+                    self.root.bell(); messagebox.showinfo("블록 생성 복구",f"{c['name']} ({c['ticker']})\n{detail}")
         except queue.Empty: pass
         self.root.after(300,self.drain)
     def close(self):
