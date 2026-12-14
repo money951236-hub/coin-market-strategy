@@ -160,12 +160,31 @@ def parse_upbit_wallet_status(payload):
     return parsed
 
 
-def parse_bithumb_public_multichain_status(payload):
+def parse_bithumb_public_network_catalog(payload):
+    """Return exact Bithumb net_type -> net_name labels from its public catalog."""
+    if not isinstance(payload, dict) or str(payload.get("status")) != "0000":
+        raise ValueError("빗썸 공개 네트워크 정보 API 상태 코드가 정상이 아닙니다.")
+    entries = payload.get("data")
+    if not isinstance(entries, list):
+        raise ValueError("빗썸 공개 네트워크 정보 API data가 배열이 아닙니다.")
+    catalog = {}
+    for item in entries:
+        if not isinstance(item, dict):
+            continue
+        net_type = str(item.get("net_type") or "").strip()
+        net_name = str(item.get("net_name") or "").strip()
+        if net_type and net_name:
+            catalog[net_type] = net_name
+    return catalog
+
+
+def parse_bithumb_public_multichain_status(payload, network_catalog=None):
     """Parse Bithumb's public network-by-network assetsstatus response.
 
     The live endpoint returns {"status":"0000","data":[{"currency":...,
     "net_type":...,"deposit_status":0|1,"withdrawal_status":0|1}, ...]}.
     """
+    network_catalog = network_catalog or {}
     if not isinstance(payload, dict) or str(payload.get("status")) != "0000":
         raise ValueError("빗썸 공개 멀티체인 API 상태 코드가 정상이 아닙니다.")
     entries = payload.get("data")
@@ -197,7 +216,7 @@ def parse_bithumb_public_multichain_status(payload):
         parsed[key] = {
             "currency": key[0],
             "net_type": key[1],
-            "network_name": key[1],
+            "network_name": network_catalog.get(key[1], key[1]),
             "deposit_status": deposit,
             "withdrawal_status": withdrawal,
             "wallet_state": state_by_flags.get((deposit, withdrawal)),
@@ -311,6 +330,7 @@ def summarize_wallet_network_coverage(entries, chains):
     for (currency, net_type), item in unique.items():
         chain = resolve_exchange_network(item, chains)
         record = {"currency": currency, "net_type": net_type,
+                  "network_name": item.get("network_name") or net_type,
                   "chain_id": chain["chain_id"] if chain else None,
                   "chain_name": chain["name"] if chain else None}
         (mapped if chain else unmapped).append(record)
@@ -448,19 +468,30 @@ class Monitor(threading.Thread):
 
     def sync_bithumb_wallet_status(self):
         try:
+            network_catalog={}
+            try:
+                catalog_response=self.client.get(
+                    "https://api.bithumb.com/public/network-info",
+                    headers={"Accept":"application/json"},
+                    timeout=10.0,
+                )
+                catalog_response.raise_for_status()
+                network_catalog=parse_bithumb_public_network_catalog(catalog_response.json())
+            except Exception as catalog_exc:
+                self.events.put(("info",None,f"빗썸 네트워크 이름 목록 조회 실패: {str(catalog_exc)[:120]} · 식별자 원문으로 계속 표시"))
             response=self.client.get(
                 "https://api.bithumb.com/public/assetsstatus/multichain/ALL",
                 headers={"Accept":"application/json"},
                 timeout=12.0,
             )
             response.raise_for_status()
-            entries=parse_bithumb_public_multichain_status(response.json())
+            entries=parse_bithumb_public_multichain_status(response.json(),network_catalog)
             coverage=summarize_wallet_network_coverage(entries,self.chains)
             self.events.put(("info",None,f"빗썸 공개 멀티체인 상태 {coverage['total']}개 자산·네트워크 조합 · RPC 연결 {len(coverage['mapped'])}개 · 미연결 {len(coverage['unmapped'])}개"))
             for item in coverage["unmapped"]:
                 row={"chain_id":f"bithumb-unmapped-{item['currency']}-{item['net_type']}",
-                     "name":f"{item['currency']} · {item['net_type']}","ticker":item["currency"]}
-                self.events.put(("unmapped",row,"빗썸 공개 API 네트워크 식별자는 확인됐지만 ChainPulse RPC 설정에 연결되지 않음 · 자동 추정 금지"))
+                     "name":f"{item['currency']} · {item['network_name']}","ticker":item["currency"]}
+                self.events.put(("unmapped",row,f"빗썸 공개 API 네트워크 {item['network_name']}({item['net_type']})는 확인됐지만 ChainPulse RPC 설정에 연결되지 않음 · 자동 추정 금지"))
             for item in entries:
                 row={"chain_id":f"bithumb-{item['currency']}-{item['net_type']}",
                      "name":f"{item['currency']} · {item['network_name']}","ticker":item["currency"]}
@@ -468,7 +499,7 @@ class Monitor(threading.Thread):
                 mapping=(f"RPC 감시 연결: {matched['name']}" if matched else "RPC 감시 미연결: 등록된 체인 설정 없음")
                 deposit={1:"가능",0:"중단"}.get(item["deposit_status"],"정보 없음")
                 withdrawal={1:"가능",0:"중단"}.get(item["withdrawal_status"],"정보 없음")
-                detail=(f"빗썸 공개 멀티체인 API · 네트워크 {item['net_type']} · 입금 {deposit} · 출금 {withdrawal} · {mapping}")
+                detail=(f"빗썸 공개 멀티체인 API · 네트워크 {item['network_name']}({item['net_type']}) · 입금 {deposit} · 출금 {withdrawal} · {mapping}")
                 if is_exchange_status_warning(item):
                     self.events.put(("exchange_warning",row,detail+" · 거래소 입출금 경고이며 실제 체인 중단 확정은 아님"))
                 else:
