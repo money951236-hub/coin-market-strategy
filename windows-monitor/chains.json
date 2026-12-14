@@ -9,7 +9,9 @@
         "https://cosmos-rpc.publicnode.com"
       ],
       "avg_block_time": 6.5,
-      "tickers_affected": ["ATOM"]
+      "tickers_affected": [
+        "ATOM"
+      ]
     },
     {
       "chain_id": "sei",
@@ -19,8 +21,10 @@
       "rpc_endpoints": [
         "https://sei-rpc.publicnode.com"
       ],
-      "avg_block_time": 1.0,
-      "tickers_affected": ["SEI"]
+      "avg_block_time": 1,
+      "tickers_affected": [
+        "SEI"
+      ]
     },
     {
       "chain_id": "injective",
@@ -31,7 +35,9 @@
         "https://injective-rpc.publicnode.com"
       ],
       "avg_block_time": 1.5,
-      "tickers_affected": ["INJ"]
+      "tickers_affected": [
+        "INJ"
+      ]
     },
     {
       "chain_id": "kava",
@@ -42,7 +48,9 @@
         "https://kava-rpc.publicnode.com"
       ],
       "avg_block_time": 6.5,
-      "tickers_affected": ["KAVA"]
+      "tickers_affected": [
+        "KAVA"
+      ]
     },
     {
       "chain_id": "akash",
@@ -53,7 +61,9 @@
         "https://akash-rpc.publicnode.com"
       ],
       "avg_block_time": 6.5,
-      "tickers_affected": ["AKT"]
+      "tickers_affected": [
+        "AKT"
+      ]
     },
     {
       "chain_id": "axelar",
@@ -64,7 +74,9 @@
         "https://axelar-rpc.publicnode.com"
       ],
       "avg_block_time": 6.5,
-      "tickers_affected": ["AXL"]
+      "tickers_affected": [
+        "AXL"
+      ]
     },
     {
       "chain_id": "celestia",
@@ -74,8 +86,10 @@
       "rpc_endpoints": [
         "https://celestia-rpc.publicnode.com"
       ],
-      "avg_block_time": 12.0,
-      "tickers_affected": ["TIA"]
+      "avg_block_time": 12,
+      "tickers_affected": [
+        "TIA"
+      ]
     },
     {
       "chain_id": "cronos_pos",
@@ -85,8 +99,10 @@
       "rpc_endpoints": [
         "https://cronos-pos-rpc.publicnode.com"
       ],
-      "avg_block_time": 6.0,
-      "tickers_affected": ["CRO"]
+      "avg_block_time": 6,
+      "tickers_affected": [
+        "CRO"
+      ]
     },
     {
       "chain_id": "medibloc",
@@ -96,8 +112,10 @@
       "rpc_endpoints": [
         "https://rpc.gopanacea.org"
       ],
-      "avg_block_time": 5.0,
-      "tickers_affected": ["MED"]
+      "avg_block_time": 5,
+      "tickers_affected": [
+        "MED"
+      ]
     },
     {
       "chain_id": "polygon",
@@ -107,8 +125,11 @@
       "rpc_endpoints": [
         "https://polygon-bor-rpc.publicnode.com"
       ],
-      "avg_block_time": 2.0,
-      "tickers_affected": ["POL", "GMT"]
+      "avg_block_time": 2,
+      "tickers_affected": [
+        "POL",
+        "GMT"
+      ]
     },
     {
       "chain_id": "arbitrum",
@@ -118,8 +139,10 @@
       "rpc_endpoints": [
         "https://arbitrum-one-rpc.publicnode.com"
       ],
-      "avg_block_time": 1.0,
-      "tickers_affected": ["ARB"]
+      "avg_block_time": 1,
+      "tickers_affected": [
+        "ARB"
+      ]
     },
     {
       "chain_id": "optimism",
@@ -129,8 +152,10 @@
       "rpc_endpoints": [
         "https://optimism-rpc.publicnode.com"
       ],
-      "avg_block_time": 2.0,
-      "tickers_affected": ["OP"]
+      "avg_block_time": 2,
+      "tickers_affected": [
+        "OP"
+      ]
     },
     {
       "chain_id": "avalanche",
@@ -140,8 +165,10 @@
       "rpc_endpoints": [
         "https://avalanche-c-chain-rpc.publicnode.com"
       ],
-      "avg_block_time": 2.0,
-      "tickers_affected": ["AVAX"]
+      "avg_block_time": 2,
+      "tickers_affected": [
+        "AVAX"
+      ]
     },
     {
       "chain_id": "celo",
@@ -151,8 +178,10 @@
       "rpc_endpoints": [
         "https://celo-rpc.publicnode.com"
       ],
-      "avg_block_time": 5.0,
-      "tickers_affected": ["CELO"]
+      "avg_block_time": 5,
+      "tickers_affected": [
+        "CELO"
+      ]
     },
     {
       "chain_id": "solana",
@@ -162,8 +191,10 @@
       "rpc_endpoints": [
         "https://solana-rpc.publicnode.com"
       ],
-      "avg_block_time": 5.0,
-      "tickers_affected": ["SOL"]
+      "avg_block_time": 5,
+      "tickers_affected": [
+        "SOL"
+      ]
     },
     {
       "chain_id": "sui",
@@ -174,7 +205,9 @@
         "https://sui-rpc.publicnode.com"
       ],
       "avg_block_time": 0.5,
-      "tickers_affected": ["SUI"]
+      "tickers_affected": [
+        "SUI"
+      ]
     },
     {
       "chain_id": "aptos",
@@ -185,7 +218,9 @@
         "https://fullnode.mainnet.aptoslabs.com"
       ],
       "avg_block_time": 0.5,
-      "tickers_affected": ["APT"]
+      "tickers_affected": [
+        "APT"
+      ]
     },
     {
       "chain_id": "algorand",
@@ -196,7 +231,9 @@
         "https://mainnet-api.algonode.cloud"
       ],
       "avg_block_time": 3.3,
-      "tickers_affected": ["ALGO"]
+      "tickers_affected": [
+        "ALGO"
+      ]
     },
     {
       "chain_id": "cardano",
@@ -206,8 +243,10 @@
       "rpc_endpoints": [
         "https://api.koios.rest/api/v1"
       ],
-      "avg_block_time": 20.0,
-      "tickers_affected": ["ADA"]
+      "avg_block_time": 20,
+      "tickers_affected": [
+        "ADA"
+      ]
     },
     {
       "chain_id": "polkadot",
@@ -217,8 +256,10 @@
       "rpc_endpoints": [
         "https://polkadot-rpc.publicnode.com"
       ],
-      "avg_block_time": 6.0,
-      "tickers_affected": ["DOT"]
+      "avg_block_time": 6,
+      "tickers_affected": [
+        "DOT"
+      ]
     },
     {
       "chain_id": "tezos",
@@ -228,8 +269,62 @@
       "rpc_endpoints": [
         "https://mainnet.api.tez.ie"
       ],
-      "avg_block_time": 10.0,
-      "tickers_affected": ["XTZ"]
+      "avg_block_time": 10,
+      "tickers_affected": [
+        "XTZ"
+      ]
+    },
+    {
+      "chain_id": "bitcoin",
+      "name": "Bitcoin",
+      "ticker": "BTC",
+      "rpc_type": "bitcoin_esplora",
+      "rpc_endpoints": [
+        "https://blockstream.info/api"
+      ],
+      "avg_block_time": 600,
+      "tickers_affected": [
+        "BTC"
+      ]
+    },
+    {
+      "chain_id": "ethereum",
+      "name": "Ethereum",
+      "ticker": "ETH",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://ethereum-rpc.publicnode.com"
+      ],
+      "avg_block_time": 12,
+      "tickers_affected": [
+        "ETH"
+      ]
+    },
+    {
+      "chain_id": "tron",
+      "name": "TRON",
+      "ticker": "TRX",
+      "rpc_type": "tron",
+      "rpc_endpoints": [
+        "https://api.trongrid.io"
+      ],
+      "avg_block_time": 3,
+      "tickers_affected": [
+        "TRX"
+      ]
+    },
+    {
+      "chain_id": "xrpl",
+      "name": "XRP Ledger",
+      "ticker": "XRP",
+      "rpc_type": "xrpl",
+      "rpc_endpoints": [
+        "https://xrplcluster.com"
+      ],
+      "avg_block_time": 4,
+      "tickers_affected": [
+        "XRP"
+      ]
     }
   ]
 }
