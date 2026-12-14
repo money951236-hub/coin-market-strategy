@@ -355,3 +355,9 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - 빗썸의 정확한 `INIT`, `VANA`, `MAPO`, `VERONA` 식별자를 각각 Initia Mainnet, Vana Mainnet, MAP Protocol Mainnet, Verona Mainnet(XION)으로 연결했습니다.
 - Initia와 Verona는 CometBFT/Tendermint `/status`, Vana와 MAP Protocol은 EVM `eth_blockNumber`를 조회합니다.
 - 각 체인은 2~3개 공개 RPC를 등록했으며, 실제 높이 응답과 일치 여부는 CI 보고서로 확인합니다.
+
+
+## Enjin Relaychain 및 ARK 추가 후보 (2026-12-14)
+- 빗썸의 정확한 `ENJ` 식별자는 ENJ가 네이티브 토큰인 Enjin Relaychain Mainnet으로 연결했습니다. Enjin 공식 문서의 Relaychain RPC를 사용합니다.
+- 빗썸의 `ARK` 식별자는 ARK Mainnet으로 연결했습니다. ARK 공개 API `/blockchain` 응답의 `data.block.height`를 읽습니다.
+- Enjin은 공식 RPC 1곳, ARK는 공개 API 1곳이므로 단일 공급자 신호로 취급합니다. 실제 응답 검증은 CI 보고서에서 확인합니다.
