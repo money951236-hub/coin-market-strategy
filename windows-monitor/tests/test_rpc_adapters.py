@@ -521,7 +521,7 @@ class ChainConfigTests(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         supported = {"evm", "tendermint", "solana", "sui_graphql", "aptos", "tezos",
                      "algorand", "cardano", "substrate", "bitcoin_esplora",
-                     "tron", "xrpl", "near", "stellar_horizon", "stellar_soroban", "hedera_mirror", "vechain_rest", "dogecoin_jsonrpc", "dogecoin_blockcypher", "bch_bitcore", "bch_biggestfan", "bch_blockchair", "qtum_info", "wax_get_info", "steem_dynamic_properties", "waves_height", "iost_chain_info", "aelf_block_height", "ckb_tip", "hive_dynamic_properties", "ontology", "neo_jsonrpc", "multiversx_status", "arweave_info", "filecoin_chain_head", "stacks_info", "iota_checkpoint", "starknet_block", "ton_masterchain"}
+                     "tron", "xrpl", "near", "stellar_horizon", "stellar_soroban", "hedera_mirror", "vechain_rest", "dogecoin_jsonrpc", "dogecoin_blockcypher", "bch_bitcore", "bch_biggestfan", "bch_blockchair", "qtum_info", "wax_get_info", "steem_dynamic_properties", "waves_height", "iost_chain_info", "aelf_block_height", "ckb_tip", "hive_dynamic_properties", "ontology", "neo_jsonrpc", "multiversx_status", "arweave_info", "filecoin_chain_head", "stacks_info", "iota_checkpoint", "starknet_block", "ton_masterchain", "antelope_info", "bitcoin_jsonrpc"}
         self.assertTrue(all(chain["rpc_type"] in supported for chain in chains))
         self.assertTrue(all(chain.get("rpc_endpoints") for chain in chains))
         self.assertTrue(all(float(chain.get("stall_multiplier", 0)) > 0 for chain in chains))
@@ -624,6 +624,25 @@ class StellarMixedEndpointConfigTests(unittest.TestCase):
         self.assertIn(soroban, stellar["rpc_endpoints"])
         self.assertEqual(stellar["rpc_type_by_endpoint"][soroban], "stellar_soroban")
         self.assertEqual(len(stellar["rpc_endpoints"]), len(set(stellar["rpc_endpoints"])))
+
+
+class NewExchangeNetworkAdapterTests(unittest.TestCase):
+    def test_antelope_get_info_head_block(self):
+        client = FakeClient(get_response=FakeResponse({"head_block_num": 535770179, "chain_id": "aca376f206b8fc25a6ed44dbdc66547c36c6c33e3a119ffbeaef943642f0e906"}))
+        self.assertEqual(app.rpc_height(client, "antelope_info", "https://api.eossupport.io"), 535770179)
+        self.assertEqual(client.last_get_args[0], "https://api.eossupport.io/v1/chain/get_info")
+
+    def test_bitcoin_sv_getblockcount(self):
+        client = FakeClient(post_response=FakeResponse({"jsonrpc":"2.0","result":978111,"id":1}))
+        self.assertEqual(app.rpc_height(client, "bitcoin_jsonrpc", "https://bsv-rpc.publicnode.com"), 978111)
+        self.assertEqual(client.last_post_kwargs["json"]["method"], "getblockcount")
+
+    def test_new_exact_bithumb_network_mappings(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        for net_type, expected in (("FCT2","firmachain"),("BSV","bsv"),("XPR","xpr"),("VAULTA","vaulta")):
+            resolved = app.resolve_exchange_network({"currency":"unrelated-token","net_type":net_type}, chains)
+            self.assertEqual(resolved["chain_id"], expected)
 
 
 if __name__ == "__main__":
