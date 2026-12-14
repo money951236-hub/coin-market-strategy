@@ -106,6 +106,28 @@ def rpc_height(client, kind, url, headers=None):
         if number is None:
             raise ValueError(f"VeChain response missing block number: {str(payload)[:180]}")
         return int(number, 16) if isinstance(number, str) and number.startswith("0x") else int(number)
+    if kind == "canton_latest_round":
+        r = client.get(url.rstrip("/") + "/v0/round-of-latest-data")
+        r.raise_for_status()
+        payload = r.json()
+        round_values = []
+        def collect_rounds(node):
+            if isinstance(node, dict):
+                for key, value in node.items():
+                    if key in {"round", "round_number", "roundNumber", "round_num"}:
+                        try:
+                            round_values.append(int(value))
+                        except (TypeError, ValueError):
+                            pass
+                    else:
+                        collect_rounds(value)
+            elif isinstance(node, list):
+                for item in node:
+                    collect_rounds(item)
+        collect_rounds(payload)
+        if not round_values:
+            raise ValueError(f"Canton Scan response missing latest data round: {str(payload)[:180]}")
+        return max(round_values)
     if kind == "icp_subnet_blocks":
         r = client.get(url)
         r.raise_for_status()
