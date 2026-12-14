@@ -1633,6 +1633,22 @@
       ],
       "stall_multiplier": 5,
       "minimum_stall_seconds": 900
+    },
+    {
+      "chain_id": "bifrost_network",
+      "name": "Bifrost Network Mainnet",
+      "ticker": "BFC",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://public-01.mainnet.bifrostnetwork.com/rpc",
+        "https://public-02.mainnet.bifrostnetwork.com/rpc"
+      ],
+      "avg_block_time": 2,
+      "tickers_affected": [
+        "BFC"
+      ],
+      "stall_multiplier": 5,
+      "minimum_stall_seconds": 60
     }
   ]
 }
