@@ -106,6 +106,28 @@ def rpc_height(client, kind, url, headers=None):
         if number is None:
             raise ValueError(f"VeChain response missing block number: {str(payload)[:180]}")
         return int(number, 16) if isinstance(number, str) and number.startswith("0x") else int(number)
+    if kind == "payprotocol_blockheight":
+        r = client.get(url)
+        r.raise_for_status()
+        body = r.text.strip()
+        try:
+            payload = r.json()
+        except Exception:
+            payload = None
+        if isinstance(payload, dict):
+            candidates = [payload.get(k) for k in ("blockHeight", "block_height", "height", "blockheight", "result", "data")]
+            value = next((v for v in candidates if v is not None), None)
+        elif isinstance(payload, (int, float, str)):
+            value = payload
+        else:
+            value = body
+        if isinstance(value, dict):
+            value = next((value.get(k) for k in ("blockHeight", "block_height", "height", "blockheight") if value.get(k) is not None), None)
+        if isinstance(value, str):
+            value = value.strip().strip("\\\"")
+        if value is None or not str(value).isdigit():
+            raise ValueError(f"PayProtocol explorer response has no numeric block height: {body[:180]}")
+        return int(value)
     if kind == "canton_latest_round":
         r = client.get(url.rstrip("/") + "/v0/round-of-latest-data")
         r.raise_for_status()
