@@ -982,6 +982,69 @@
       ],
       "stall_multiplier": 4,
       "minimum_stall_seconds": 90
+    },
+    {
+      "chain_id": "astar",
+      "name": "Astar Network",
+      "ticker": "ASTR",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://evm.astar.network",
+        "https://public.1rpc.io/astr"
+      ],
+      "avg_block_time": 12,
+      "tickers_affected": [
+        "ASTR"
+      ],
+      "stall_multiplier": 4,
+      "minimum_stall_seconds": 90
+    },
+    {
+      "chain_id": "kusama",
+      "name": "Kusama",
+      "ticker": "KSM",
+      "rpc_type": "substrate",
+      "rpc_endpoints": [
+        "https://kusama-rpc.publicnode.com",
+        "https://kusama-rpc.polkadot.io"
+      ],
+      "avg_block_time": 6,
+      "tickers_affected": [
+        "KSM"
+      ],
+      "stall_multiplier": 4,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "avail",
+      "name": "Avail DA",
+      "ticker": "AVAIL",
+      "rpc_type": "substrate",
+      "rpc_endpoints": [
+        "https://avail-rpc.publicnode.com",
+        "https://avail.api.onfinality.io/public"
+      ],
+      "avg_block_time": 20,
+      "tickers_affected": [
+        "AVAIL"
+      ],
+      "stall_multiplier": 4,
+      "minimum_stall_seconds": 120
+    },
+    {
+      "chain_id": "polymesh",
+      "name": "Polymesh",
+      "ticker": "POLYX",
+      "rpc_type": "substrate",
+      "rpc_endpoints": [
+        "https://mainnet-rpc.polymesh.network/http"
+      ],
+      "avg_block_time": 6,
+      "tickers_affected": [
+        "POLYX"
+      ],
+      "stall_multiplier": 4,
+      "minimum_stall_seconds": 90
     }
   ]
 }
