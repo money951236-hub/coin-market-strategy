@@ -833,7 +833,7 @@
       "rpc_type": "evm",
       "rpc_endpoints": [
         "https://babel-api.mainnet.iotex.io",
-        "https://iotex.api.onfinality.io/public"
+        "https://babel-api.fastblocks.io"
       ],
       "avg_block_time": 5,
       "tickers_affected": [
