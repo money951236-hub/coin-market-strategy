@@ -330,8 +330,7 @@
       "rpc_type": "tezos",
       "rpc_endpoints": [
         "https://rpc.tzbeta.net",
-        "https://rpc.tzkt.io/mainnet",
-        "https://tezos-mainnet.octez.io"
+        "https://rpc.tzkt.io/mainnet"
       ],
       "avg_block_time": 10,
       "tickers_affected": [
