@@ -1849,6 +1849,52 @@
       ],
       "stall_multiplier": 3,
       "minimum_stall_seconds": 1800
+    },
+    {
+      "chain_id": "robinhood",
+      "name": "Robinhood Chain Mainnet",
+      "ticker": "ROBINHOOD",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://rpc.mainnet.chain.robinhood.com",
+        "https://robinhood.api.onfinality.io/public"
+      ],
+      "avg_block_time": 0.1,
+      "tickers_affected": [
+        "ROBINHOOD"
+      ],
+      "stall_multiplier": 20,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "hpp",
+      "name": "HPP Mainnet",
+      "ticker": "HPP",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://mainnet.hpp.io"
+      ],
+      "avg_block_time": 2,
+      "tickers_affected": [
+        "HPP"
+      ],
+      "stall_multiplier": 10,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "lumiwave",
+      "name": "LumiWave Protocol Mainnet",
+      "ticker": "LWP",
+      "rpc_type": "tendermint",
+      "rpc_endpoints": [
+        "https://lwp-mainnet-rpc.lumiwavelab.com"
+      ],
+      "avg_block_time": 6,
+      "tickers_affected": [
+        "LWP"
+      ],
+      "stall_multiplier": 5,
+      "minimum_stall_seconds": 180
     }
   ]
 }
