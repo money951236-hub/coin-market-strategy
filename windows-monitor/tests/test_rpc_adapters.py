@@ -594,3 +594,34 @@ class ExchangeRpcHeightComparisonTests(unittest.TestCase):
             {"block_height": 1000, "block_elapsed_minutes": 20},
             {"height": 1008, "agreeing": 2, "observed_at": time.monotonic() - 180}
         ))
+
+
+class BithumbWalletHeightFieldTests(unittest.TestCase):
+    def test_bithumb_parser_preserves_optional_height_fields_for_comparison(self):
+        entries = app.parse_bithumb_wallet_status([{
+            "currency": "ETH",
+            "net_type": "ETH",
+            "wallet_state": "working",
+            "block_state": "normal",
+            "block_height": 23000000,
+            "block_updated_at": "2026-12-14T12:00:00+00:00",
+            "block_elapsed_minutes": 7,
+        }])
+        self.assertEqual(len(entries), 1)
+        self.assertEqual(entries[0]["block_height"], 23000000)
+        self.assertEqual(entries[0]["block_elapsed_minutes"], 7)
+        note = app.compare_exchange_rpc_height(
+            entries[0],
+            {"height": 23000008, "agreeing": 2, "observed_at": time.monotonic()}
+        )
+        self.assertIn("갱신 지연 후보", note)
+
+    def test_bithumb_parser_missing_height_fields_does_not_create_warning(self):
+        entries = app.parse_bithumb_wallet_status([{
+            "currency": "ETH", "net_type": "ETH", "wallet_state": "working"
+        }])
+        self.assertEqual(len(entries), 1)
+        self.assertIsNone(app.compare_exchange_rpc_height(
+            entries[0],
+            {"height": 23000008, "agreeing": 2, "observed_at": time.monotonic()}
+        ))
