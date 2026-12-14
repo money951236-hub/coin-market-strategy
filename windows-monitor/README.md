@@ -170,5 +170,5 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 
 ## 추가 Cosmos 계열 네트워크
 - dYdX Chain(`DYDX`): PublicNode 및 Polkachu CometBFT RPC를 등록했습니다.
-- Pocket Network(`POKT`): Pocket 공식 문서에 기재된 Sauron 및 Blockval RPC를 등록했습니다.
+- Pocket Network(`POKT`): Pocket 공식 문서의 Sauron RPC 한 곳을 등록했습니다. Blockval 주소는 TLS 인증서의 호스트명 불일치가 확인되어 제외했으며, 현재 단일 공급자입니다.
 - XPLA(`XPLA`): XPLA 공식 문서의 dimension mainnet CometBFT RPC를 등록했습니다. 현재 단일 공급자입니다.
