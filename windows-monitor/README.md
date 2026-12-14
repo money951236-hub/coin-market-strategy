@@ -302,3 +302,10 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - IOTA 메인넷은 블록이 아닌 실행된 체크포인트를 사용하므로 화면에서 체크포인트 진행으로 분류합니다. 공식 RPC 스펙은 `iota_getLatestCheckpointSequenceNumber`가 최신 실행 체크포인트 번호를 반환한다고 명시합니다.
 
 - CI trigger: rerun 94-network build after adding IOTA adapter to supported RPC types.
+
+
+## 95개 네트워크 후보: Starknet 및 Terra RPC 다중 제공자 (2026-12-14)
+- 빗썸의 정확한 `net_type=STRK`를 Starknet Mainnet에 매핑했습니다. `starknet_blockNumber` JSON-RPC 메서드로 L2 블록 번호를 읽습니다.
+- Starknet 공식 사이트는 공개 RPC 서비스 목록을 제공하고, Starknet.js 문서는 Zan과 Lava의 공개 Mainnet RPC를 안내합니다. PublicNode의 Starknet RPC 페이지는 실제 활성 노드와 최신 높이를 표시합니다.
+- Terra Phoenix는 공개 RPC 3곳(PublicNode, Polkachu, LavenderFive)을 설정했습니다. 이들 제공자는 별도 운영 주체이므로 높이 합의를 교차 확인할 수 있습니다. 제공자 높이 차이는 체인 중단이 아니라 지연/불일치로 취급합니다.
+- IOTA는 블록이 아닌 실행 체크포인트를 감시하며, 별도 `iota_checkpoint` 표시를 유지합니다.

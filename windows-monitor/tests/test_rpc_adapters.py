@@ -521,7 +521,7 @@ class ChainConfigTests(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         supported = {"evm", "tendermint", "solana", "sui_graphql", "aptos", "tezos",
                      "algorand", "cardano", "substrate", "bitcoin_esplora",
-                     "tron", "xrpl", "near", "stellar_horizon", "stellar_soroban", "hedera_mirror", "vechain_rest", "dogecoin_jsonrpc", "dogecoin_blockcypher", "bch_bitcore", "bch_biggestfan", "bch_blockchair", "qtum_info", "wax_get_info", "steem_dynamic_properties", "waves_height", "iost_chain_info", "aelf_block_height", "ckb_tip", "hive_dynamic_properties", "ontology", "neo_jsonrpc", "multiversx_status", "arweave_info", "filecoin_chain_head", "stacks_info", "iota_checkpoint"}
+                     "tron", "xrpl", "near", "stellar_horizon", "stellar_soroban", "hedera_mirror", "vechain_rest", "dogecoin_jsonrpc", "dogecoin_blockcypher", "bch_bitcore", "bch_biggestfan", "bch_blockchair", "qtum_info", "wax_get_info", "steem_dynamic_properties", "waves_height", "iost_chain_info", "aelf_block_height", "ckb_tip", "hive_dynamic_properties", "ontology", "neo_jsonrpc", "multiversx_status", "arweave_info", "filecoin_chain_head", "stacks_info", "iota_checkpoint", "starknet_block"}
         self.assertTrue(all(chain["rpc_type"] in supported for chain in chains))
         self.assertTrue(all(chain.get("rpc_endpoints") for chain in chains))
         self.assertTrue(all(float(chain.get("stall_multiplier", 0)) > 0 for chain in chains))
@@ -926,3 +926,16 @@ class IotaMainnetAdapterTests(unittest.TestCase):
         chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
         resolved = app.resolve_exchange_network({"currency":"unrelated-token","net_type":"IOTA"}, chains)
         self.assertEqual(resolved["chain_id"], "iota_mainnet")
+
+
+class StarknetAdapterTests(unittest.TestCase):
+    def test_starknet_block_number(self):
+        client = FakeClient(post_response=FakeResponse({"jsonrpc":"2.0","result":18402266,"id":1}))
+        self.assertEqual(app.rpc_height(client, "starknet_block", "https://starknet-rpc.publicnode.com"), 18402266)
+        self.assertEqual(client.last_post_kwargs["json"]["method"], "starknet_blockNumber")
+
+    def test_starknet_exact_strk_mapping(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        resolved = app.resolve_exchange_network({"currency":"unrelated-token","net_type":"STRK"}, chains)
+        self.assertEqual(resolved["chain_id"], "starknet")

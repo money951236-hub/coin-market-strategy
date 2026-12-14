@@ -1480,7 +1480,9 @@
       "ticker": "LUNA",
       "rpc_type": "tendermint",
       "rpc_endpoints": [
-        "https://terra-rpc.publicnode.com"
+        "https://terra-rpc.publicnode.com",
+        "https://terra-rpc.polkachu.com",
+        "https://rpc.lavenderfive.com/terra2"
       ],
       "avg_block_time": 6,
       "tickers_affected": [
@@ -1500,6 +1502,22 @@
       "avg_block_time": 2,
       "tickers_affected": [
         "IOTA"
+      ],
+      "stall_multiplier": 10,
+      "minimum_stall_seconds": 90
+    },
+    {
+      "chain_id": "starknet",
+      "name": "Starknet Mainnet",
+      "ticker": "STRK",
+      "rpc_type": "starknet_block",
+      "rpc_endpoints": [
+        "https://starknet-rpc.publicnode.com",
+        "https://api.zan.top/public/starknet-mainnet/rpc/v0_10"
+      ],
+      "avg_block_time": 2,
+      "tickers_affected": [
+        "STRK"
       ],
       "stall_multiplier": 10,
       "minimum_stall_seconds": 90
