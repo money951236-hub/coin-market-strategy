@@ -195,7 +195,7 @@ def parse_bithumb_wallet_status(payload):
             "block_state": item.get("block_state"),
             "block_height": item.get("block_height"),
             "block_updated_at": item.get("block_updated_at"),
-            "block_elapsed_minutes": item.get("block_elapsed_minute", item.get("block_elapsed_minutes")),
+            "block_elapsed_minutes": item.get("block_elapsed_minutes"),
         })
     return parsed
 
@@ -259,6 +259,27 @@ def resolve_exchange_network(item, chains):
     if chain_id and chain_id in by_id:
         return by_id[chain_id]
     return None
+
+def compare_exchange_rpc_height(item, rpc_tip):
+    """Return an advisory only when an exchange's block tip looks stale.
+
+    Require a two-provider RPC consensus, a newer RPC height, and at least
+    five minutes of exchange-reported age. This never declares a chain halted.
+    """
+    if not rpc_tip or rpc_tip.get("agreeing", 0) < 2:
+        return None
+    try:
+        exchange_height = int(item.get("block_height"))
+        rpc_height = int(rpc_tip.get("height"))
+        elapsed = float(item.get("block_elapsed_minutes"))
+    except (TypeError, ValueError):
+        return None
+    if elapsed < 5 or rpc_height <= exchange_height:
+        return None
+    return (f"거래소 블록높이 갱신 지연 후보 · 거래소 {exchange_height:,} / "
+            f"외부 RPC 합의 {rpc_height:,} · 거래소 갱신 경과 {elapsed:g}분 "
+            "· 참고 신호이며 체인 중단 판정 아님")
+
 
 def summarize_wallet_network_coverage(entries, chains):
     """Count exact exchange wallet networks resolved by explicit net_type.
@@ -336,6 +357,8 @@ class Monitor(threading.Thread):
     def __init__(self, events, stop):
         super().__init__(daemon=True); self.events=events; self.stop=stop
         self.state={}
+        self.latest_rpc_tips={}
+        self.tip_lock=threading.Lock()
         self.chains=json.loads(CONFIG.read_text(encoding="utf-8"))["chains"]
         self.client=httpx.Client(timeout=TIMEOUT, headers={"User-Agent":"ChainPulse-Windows/0.2"})
         self.last_market_sync=0
@@ -391,11 +414,16 @@ class Monitor(threading.Thread):
                 row={"chain_id":key,"name":f"{item['currency']} · {item['network_name']}","ticker":item["currency"]}
                 matched=resolve_exchange_network(item,self.chains)
                 mapping=(f"RPC 감시 연결: {matched['name']}" if matched else "RPC 감시 미연결: 등록된 체인 설정 없음")
+                with self.tip_lock:
+                    rpc_tip=self.latest_rpc_tips.get(matched["chain_id"]) if matched else None
+                height_note=compare_exchange_rpc_height(item,rpc_tip)
                 detail=(f"업비트 공식 상태 · 네트워크 {item['net_type']} · 입출금 {item['wallet_state']} · "
                         f"블록 {item['block_state'] or '정보 없음'} · 높이 {item['block_height'] if item['block_height'] is not None else '정보 없음'} · "
-                        f"마지막 갱신 {item['block_updated_at'] or '정보 없음'} · 경과 {item['block_elapsed_minutes'] if item['block_elapsed_minutes'] is not None else '정보 없음'}분 · {mapping}")
-                if is_exchange_status_warning(item):
-                    self.events.put(("exchange_warning",row,detail+" · 거래소 측 경고이며 실제 체인 중단 확정은 아님"))
+                        f"마지막 갱신 {item['block_updated_at'] or '정보 없음'} · 경과 {item['block_elapsed_minutes'] if item['block_elapsed_minutes'] is not None else '정보 없음'}분 · {mapping}" +
+                        (f" · {height_note}" if height_note else ""))
+                if is_exchange_status_warning(item) or height_note:
+                    reason=("거래소 측 경고이며 실제 체인 중단 확정은 아님" if is_exchange_status_warning(item) else "외부 RPC와의 비교 참고 경고")
+                    self.events.put(("exchange_warning",row,detail+" · "+reason))
                 else:
                     self.events.put(("exchange_status",row,detail))
             coverage=summarize_wallet_network_coverage(entries,self.chains)
@@ -486,6 +514,9 @@ class Monitor(threading.Thread):
                             previous["halt"]=False
                         self.events.put(("warn",c,f"RPC 블록 높이 불일치 · 응답 {good} · 중단 판정 보류"))
                         continue
+                    if len(good) >= 2 and agreeing >= 2:
+                        with self.tip_lock:
+                            self.latest_rpc_tips[key]={"height":height,"agreeing":agreeing,"observed_at":now}
                     s=self.state.setdefault(key,{"height":height,"changed":now,"stalls":0,"halt":False})
                     if height>s["height"]:
                         was=s["halt"]; downtime=now-s["changed"]
