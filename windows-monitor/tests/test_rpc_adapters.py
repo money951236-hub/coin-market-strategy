@@ -445,6 +445,51 @@ class UpbitWalletStatusTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             app.parse_upbit_wallet_status({"error": "bad response"})
 
+    def test_official_upbit_network_examples_resolve_to_exact_chains(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        expected = {
+            "BTC": "bitcoin",
+            "ETH": "ethereum",
+            "XRP": "xrpl",
+            "TRX": "tron",
+            "SOL": "solana",
+        }
+        for net_type, chain_id in expected.items():
+            with self.subTest(net_type=net_type):
+                result = app.resolve_exchange_network({
+                    "currency": "USDT",
+                    "net_type": net_type,
+                    "network_name": "display text is not an identifier",
+                }, chains)
+                self.assertIsNotNone(result)
+                self.assertEqual(result["chain_id"], chain_id)
+
+    def test_upbit_unknown_net_type_is_not_resolved_from_network_name_or_currency(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        result = app.resolve_exchange_network({
+            "currency": "ETH",
+            "net_type": "FUTURE_NET_2027",
+            "network_name": "Ethereum",
+        }, chains)
+        self.assertIsNone(result)
+
+    def test_upbit_coverage_counts_unique_currency_network_pairs(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        entries = [
+            {"currency": "USDT", "net_type": "ETH", "network_name": "Ethereum"},
+            {"currency": "USDT", "net_type": "ETH", "network_name": "Ethereum"},
+            {"currency": "USDT", "net_type": "TRX", "network_name": "Tron"},
+            {"currency": "ABC", "net_type": "FUTURE_NET", "network_name": "Known-looking label"},
+        ]
+        result = app.summarize_wallet_network_coverage(entries, chains)
+        self.assertEqual(result["total"], 3)
+        self.assertEqual({item["chain_id"] for item in result["mapped"]}, {"ethereum", "tron"})
+        self.assertEqual(len(result["unmapped"]), 1)
+        self.assertEqual(result["unmapped"][0]["net_type"], "FUTURE_NET")
+
 
 class ExchangeNetworkResolutionTests(unittest.TestCase):
     @classmethod
