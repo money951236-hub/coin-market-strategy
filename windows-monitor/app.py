@@ -812,6 +812,7 @@ class Monitor(threading.Thread):
         self.last_market_sync=0
         self.last_upbit_sync=0
         self.last_bithumb_sync=0
+        self.upbit_credentials_notice=False
     def emit(self, kind, chain, detail):
         self.events.put((kind, chain, detail))
         try:
@@ -847,7 +848,11 @@ class Monitor(threading.Thread):
         access_key=keyring.get_password("ChainPulse", "upbit_access_key")
         secret_key=keyring.get_password("ChainPulse", "upbit_secret_key")
         if not access_key or not secret_key:
+            if not self.upbit_credentials_notice:
+                self.events.put(("info",None,"업비트 전체 입출금 네트워크 대조는 아직 시작되지 않았습니다 · '업비트 API 설정'에서 읽기 전용 키를 등록하면 실제 네트워크 목록과 미연결 항목을 확인합니다 · 키가 없어도 외부 RPC 블록 감시는 계속됩니다"))
+                self.upbit_credentials_notice=True
             return
+        self.upbit_credentials_notice=False
         try:
             token=create_upbit_token(access_key, secret_key)
             response=self.client.get(
