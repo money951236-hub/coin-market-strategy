@@ -26,6 +26,8 @@ class FakeClient:
         self.post_response = post_response or FakeResponse()
 
     def get(self, *args, **kwargs):
+        self.last_get_args = args
+        self.last_get_kwargs = kwargs
         return self.get_response
 
     def post(self, *args, **kwargs):
@@ -99,6 +101,20 @@ class RpcAdapterTests(unittest.TestCase):
     def test_hedera_latest_block(self):
         payload = {"blocks": [{"number": 321}]}
         self.assertEqual(app.rpc_height(FakeClient(get_response=FakeResponse(payload)), "hedera_mirror", "https://mirror.example"), 321)
+
+    def test_hedera_hgraph_api_key_header_is_forwarded(self):
+        payload = {"blocks": [{"number": 654}]}
+        client = FakeClient(get_response=FakeResponse(payload))
+        self.assertEqual(app.rpc_height(client, "hedera_mirror", "https://hedera.hgraph.com", headers={"X-API-KEY":"test-key"}), 654)
+        self.assertEqual(client.last_get_kwargs["headers"], {"X-API-KEY":"test-key"})
+
+    def test_hedera_config_has_separate_public_and_hgraph_endpoints(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        hedera = next(chain for chain in chains if chain["chain_id"] == "hedera")
+        self.assertIn("https://mainnet-public.mirrornode.hedera.com", hedera["rpc_endpoints"])
+        self.assertIn("https://hedera.hgraph.com", hedera["rpc_endpoints"])
+        self.assertEqual(hedera["endpoint_auth"]["https://hedera.hgraph.com"], "hgraph_api_key")
 
 
 
