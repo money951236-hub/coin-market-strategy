@@ -719,7 +719,7 @@ class ArdorAndSiaAdapterTests(unittest.TestCase):
 class ICPSubnetBlockHeightTests(unittest.TestCase):
     def test_icp_ledger_nns_subnet_latest_height(self):
         client = FakeClient(get_response=FakeResponse({"block_height":[[1797261575,183338577],[1797261635,183338588]]}))
-        self.assertEqual(app.rpc_height(client, "icp_subnet_blocks", "https://ic-api.internetcomputer.org/api/v3/block-heights?subnet=tdb26-example"), 1234567)
+        self.assertEqual(app.rpc_height(client, "icp_subnet_blocks", "https://ic-api.internetcomputer.org/api/v3/block-heights?subnet=tdb26-example"), 183338588)
 
     def test_exact_icp_exchange_mapping(self):
         config_path = Path(__file__).resolve().parents[1] / "chains.json"
