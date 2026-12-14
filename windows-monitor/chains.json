@@ -895,7 +895,7 @@
       "rpc_type": "evm",
       "rpc_endpoints": [
         "https://worldchain-mainnet.g.alchemy.com/public",
-        "https://worldchain.drpc.org"
+        "https://evm.worldchain.org"
       ],
       "avg_block_time": 2,
       "tickers_affected": [
