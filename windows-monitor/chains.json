@@ -1726,6 +1726,71 @@
       ],
       "stall_multiplier": 10,
       "minimum_stall_seconds": 90
+    },
+    {
+      "chain_id": "initia",
+      "name": "Initia Mainnet",
+      "ticker": "INIT",
+      "rpc_type": "tendermint",
+      "rpc_endpoints": [
+        "https://rpc.initia.xyz",
+        "https://initia-rpc.polkachu.com"
+      ],
+      "avg_block_time": 1,
+      "tickers_affected": [
+        "INIT"
+      ],
+      "stall_multiplier": 10,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "vana",
+      "name": "Vana Mainnet",
+      "ticker": "VANA",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://rpc.vana.org",
+        "https://evm-rpc-vana.j-node.net",
+        "https://evm-rpc-vana.josephtran.xyz"
+      ],
+      "avg_block_time": 2,
+      "tickers_affected": [
+        "VANA"
+      ],
+      "stall_multiplier": 10,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "map_protocol",
+      "name": "MAP Protocol Mainnet",
+      "ticker": "MAPO",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://rpc.maplabs.io",
+        "https://22776.rpc.thirdweb.com"
+      ],
+      "avg_block_time": 3,
+      "tickers_affected": [
+        "MAPO"
+      ],
+      "stall_multiplier": 10,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "verona",
+      "name": "Verona Mainnet (XION)",
+      "ticker": "VERONA",
+      "rpc_type": "tendermint",
+      "rpc_endpoints": [
+        "https://rpc.xion-mainnet-1.burnt.com",
+        "https://verona-rpc.polkachu.com"
+      ],
+      "avg_block_time": 1.7,
+      "tickers_affected": [
+        "VERONA"
+      ],
+      "stall_multiplier": 10,
+      "minimum_stall_seconds": 60
     }
   ]
 }
