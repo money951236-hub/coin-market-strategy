@@ -22,7 +22,8 @@
       "ticker": "SEI",
       "rpc_type": "tendermint",
       "rpc_endpoints": [
-        "https://sei-rpc.publicnode.com"
+        "https://sei-rpc.publicnode.com",
+        "https://rpc.sei-apis.com"
       ],
       "avg_block_time": 1,
       "tickers_affected": [
@@ -37,7 +38,8 @@
       "ticker": "INJ",
       "rpc_type": "tendermint",
       "rpc_endpoints": [
-        "https://injective-rpc.publicnode.com"
+        "https://injective-rpc.publicnode.com",
+        "https://sentry.tm.mainnet.asia.injective.network"
       ],
       "avg_block_time": 1.5,
       "tickers_affected": [
@@ -82,7 +84,9 @@
       "ticker": "AXL",
       "rpc_type": "tendermint",
       "rpc_endpoints": [
-        "https://axelar-rpc.publicnode.com"
+        "https://axelar-rpc.publicnode.com",
+        "https://axelar-rpc.pops.one",
+        "https://axelar.publicnode.com"
       ],
       "avg_block_time": 6.5,
       "tickers_affected": [
