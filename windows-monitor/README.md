@@ -363,3 +363,10 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - Enjin은 공식 RPC 1곳, ARK는 공개 API 1곳이므로 단일 공급자 신호로 취급합니다. 실제 응답 검증은 CI 보고서에서 확인합니다.
 
 - Vana 공개 노드는 검증 과정에서 비공식 대체 주소 2곳의 응답이 불안정해 제외하고, 공식 공개 Mainnet RPC `https://rpc.vana.org`만 남겼습니다.
+
+
+## Ardor 및 Sia 추가 후보 (2026-12-14)
+- 빗썸의 정확한 `ARDR` 식별자는 Ardor Mainnet에, `SC`는 Sia Mainnet에 연결했습니다.
+- Ardor는 공개 노드의 `getBlockchainStatus`에서 `numberOfBlocks - 1`을 높이로 계산하고 Testnet 응답은 거부합니다.
+- Sia는 SiaScan의 공개 Explorer API `/explorer/tip`에서 최신 체인 높이를 조회합니다.
+- 두 네트워크의 실제 공개 API 응답 여부는 CI 라이브 점검에서 확인합니다. 응답이 없거나 응답 형식이 다르면 실행 파일에 포함하더라도 미응답으로 분리하고, 중단 경보로 오인하지 않습니다.
