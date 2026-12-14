@@ -392,9 +392,10 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - 샤드 구조는 변경될 수 있으므로 CI 라이브 RPC 결과를 확인하고, 공식 Explorer의 샤드 목록이 바뀌면 설정도 갱신해야 합니다.
 
 
-## Ardor 공개 API 후보 제외
-- Ardor 공개 API 후보는 CI 라이브 검사에서 응답하지 않아 기본 감시 설정에서 제외했습니다. Siacoin 및 나머지 네트워크 설정은 유지합니다.
-- 이에 맞춰 거래소 네트워크 매핑 테스트에서도 ARDR가 감시 대상으로 잘못 기대되지 않도록 수정했습니다.
+## Ardor 공개 API 검증 결과 갱신
+- 초기 후보 주소 `ardor.tools`는 CI에서 응답하지 않아 제외했습니다.
+- 이후 Jelurida 공식 공개 노드 `https://ardor.jelurida.com`의 `/nxt?requestType=getBlockchainStatus` 응답을 확인해 ARDR 감시를 다시 추가했습니다.
+- `numberOfBlocks - 1`을 최신 높이로 사용하며, 현재 CI 라이브 검사에서 응답이 확인된 경우에만 사용합니다.
 
 
 ## peaq, DATA Network, Hippo Protocol, Gensyn 추가 후보 (2026-12-14)
