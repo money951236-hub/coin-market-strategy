@@ -328,3 +328,11 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - 공개 엔드포인트는 공식 문서/운영자 안내에 근거해 등록했습니다. 실제 응답 여부와 높이 비교는 CI 라이브 점검 보고서로 확인해야 합니다.
 - Vaulta는 이번 후보 중 공개 RPC를 1곳만 등록했으므로 독립 공급자 합의가 아닌 단일 공급자 신호로 취급합니다.
 - QuarkChain은 여러 shard별 높이를 따로 확인해야 하므로 단일 높이로 잘못 단순화하지 않고 미매핑 상태로 유지합니다.
+
+
+## Casper 및 Mina 모니터링 후보 추가 (2026-12-14)
+- 빗썸의 정확한 `CSPR` 식별자는 Casper Mainnet에, `MINA`는 Mina Mainnet에 연결했습니다.
+- Casper는 공식 Mainnet JSON-RPC의 `chain_get_block` 응답에서 Version1/Version2 블록 헤더 높이를 읽습니다.
+- Mina는 Mainnet GraphQL의 `networkID`가 반드시 `mina:mainnet`인지 확인한 다음 `daemonStatus.blockchainLength`를 읽습니다. Devnet 응답은 거부합니다.
+- 두 체인 모두 공개 엔드포인트를 1곳만 등록했으므로 라이브 보고서에 단일 공급자 신호로 표시됩니다. 독립 노드 합의가 아닙니다.
+- 실제 응답 및 실행 파일 생성은 CI 라이브 RPC 검사와 빌드가 끝난 후에만 완료로 간주합니다.
