@@ -508,12 +508,13 @@ class MultiNetworkAssetResolutionTests(unittest.TestCase):
                 )
                 self.assertEqual(resolved["chain_id"], expected)
 
-    def test_poladot_asset_hub_is_not_misrouted_to_relay_chain(self):
+    def test_poladot_asset_hub_maps_separately_from_relay_chain(self):
         resolved = app.resolve_exchange_network(
             {"currency": "DOT", "net_type": "DOT", "network_name": "Polkadot Asset Hub"},
             self.chains,
         )
-        self.assertIsNone(resolved)
+        self.assertEqual(resolved["chain_id"], "polkadot_asset_hub")
+        self.assertNotEqual(resolved["chain_id"], "polkadot")
 
     def test_bnb_and_base_have_two_rpc_endpoints(self):
         by_id = {chain["chain_id"]: chain for chain in self.chains}
