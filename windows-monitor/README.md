@@ -435,3 +435,8 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - 무료 공개 API는 요청 제한이 있을 수 있으므로 HTTP 오류는 체인 정지로 판정하지 않습니다. 공개 API가 실패하면 별도 RPC 접근이 확보될 때까지 상태는 연결 오류로 분리합니다.
 
 - World Chain은 라이브 검사에서 dRPC가 HTTP 400을 반환해 제외하고, 공식 Alchemy 공개 Mainnet RPC 1곳만 유지합니다. 따라서 단일 공급자 신호로 표시합니다.
+
+## PayProtocol PCI mainnet
+- Bithumb exact `net_type=PCI` is mapped to PayProtocol Hyperledger Fabric mainnet, not to an EVM token network.
+- Candidate public explorer progress endpoint: `https://scan.payprotocol.io/blockheight`. The adapter accepts only a numeric block height response (plain text or recognized JSON field); HTML/error payloads remain endpoint errors and never count as healthy.
+- This is a single explorer data source. Its reachability and parseable height are not proof of block production; actual halt detection requires observing height changes over time.
