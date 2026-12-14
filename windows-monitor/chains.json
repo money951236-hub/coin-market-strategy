@@ -1380,6 +1380,39 @@
       "minimum_stall_seconds": 60,
       "terminal_height": 42940800,
       "terminal_note": "Official Zilliqa migration plan: Zilliqa 2 freezes at block 42,940,800, expected 2026-12-18 UTC. Treat this as planned terminal state, not a halt."
+    },
+    {
+      "chain_id": "neo",
+      "name": "Neo N3 Mainnet",
+      "ticker": "NEO",
+      "rpc_type": "neo_jsonrpc",
+      "rpc_endpoints": [
+        "https://rpc10.n3.nspcc.ru:10331",
+        "https://n3seed1.ngd.network:10332",
+        "https://n3seed2.ngd.network:10332"
+      ],
+      "avg_block_time": 15,
+      "tickers_affected": [
+        "NEO"
+      ],
+      "stall_multiplier": 4,
+      "minimum_stall_seconds": 120
+    },
+    {
+      "chain_id": "multiversx",
+      "name": "MultiversX Mainnet",
+      "ticker": "EGLD",
+      "rpc_type": "multiversx_status",
+      "rpc_endpoints": [
+        "https://gateway.multiversx.com/network/status/4294967295",
+        "https://multiversx-api.public.blastapi.io/network/status/4294967295"
+      ],
+      "avg_block_time": 6,
+      "tickers_affected": [
+        "EGLD"
+      ],
+      "stall_multiplier": 4,
+      "minimum_stall_seconds": 90
     }
   ]
 }

@@ -842,3 +842,22 @@ class ExchangeRpcHeightComparisonTests(unittest.TestCase):
             {"block_height": 1000, "block_elapsed_minutes": 20},
             {"height": 1008, "agreeing": 2, "observed_at": time.monotonic() - 180}
         ))
+
+
+class NeoAndMultiversXAdapterTests(unittest.TestCase):
+    def test_neo_getblockcount(self):
+        client = FakeClient(post_response=FakeResponse({"jsonrpc":"2.0","result":991991,"id":1}))
+        self.assertEqual(app.rpc_height(client, "neo_jsonrpc", "https://neo.example"), 991991)
+        self.assertEqual(client.last_post_kwargs["json"]["method"], "getblockcount")
+
+    def test_multiversx_highest_final_nonce(self):
+        client = FakeClient(get_response=FakeResponse({"data":{"status":{"erd_highest_final_nonce":187019}}}))
+        self.assertEqual(app.rpc_height(client, "multiversx_status", "https://mvx.example/network/status/4294967295"), 187019)
+        self.assertEqual(client.last_get_args[0], "https://mvx.example/network/status/4294967295")
+
+    def test_neo_multiversx_exact_net_type_mapping(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        for net_type, expected in (("NEO","neo"),("EGLD","multiversx")):
+            resolved = app.resolve_exchange_network({"currency":"unrelated-token","net_type":net_type}, chains)
+            self.assertEqual(resolved["chain_id"], expected)

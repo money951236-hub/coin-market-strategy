@@ -107,6 +107,21 @@ def rpc_height(client, kind, url, headers=None):
         if height is None:
             raise ValueError(f"WAX get_info response missing head_block_num: {str(payload)[:180]}")
         return int(height)
+    if kind == "neo_jsonrpc":
+        r = client.post(url, json={"jsonrpc":"2.0","method":"getblockcount","params":[],"id":1})
+        r.raise_for_status()
+        payload = r.json()
+        if not isinstance(payload, dict) or payload.get("error") not in (None, 0) or payload.get("result") is None:
+            raise ValueError(f"NEO RPC response missing successful block count: {str(payload)[:180]}")
+        return int(payload["result"])
+    if kind == "multiversx_status":
+        r = client.get(url); r.raise_for_status()
+        payload = r.json()
+        status = payload.get("data", {}).get("status", {}) if isinstance(payload, dict) else {}
+        height = status.get("erd_highest_final_nonce")
+        if height is None:
+            raise ValueError(f"MultiversX response missing data.status.erd_highest_final_nonce: {str(payload)[:180]}")
+        return int(height)
     if kind == "ckb_tip":
         r = client.post(url, json={"jsonrpc":"2.0","method":"get_tip_block_number","params":[],"id":1})
         r.raise_for_status()
@@ -385,7 +400,7 @@ NETWORK_ALIASES = {
     "ASTR": "astar", "KSM": "kusama", "AVAIL": "avail", "POLYX": "polymesh",
     "MEV": "meverse", "XEC": "ecash", "VET": "vechain",
     "DYDX": "dydx", "POKT": "pocket", "XPLA": "xpla",
-    "DOGE": "dogecoin", "BCH": "bitcoincash", "QTUM": "qtum", "WAXP": "wax", "THETA": "theta", "STEEM": "steem", "WAVES": "waves", "IOST": "iost", "ELF": "aelf", "CKB": "ckb", "HIVE": "hive", "ONT": "ontology", "ZIL": "zilliqa",
+    "DOGE": "dogecoin", "BCH": "bitcoincash", "QTUM": "qtum", "WAXP": "wax", "THETA": "theta", "STEEM": "steem", "WAVES": "waves", "IOST": "iost", "ELF": "aelf", "CKB": "ckb", "HIVE": "hive", "ONT": "ontology", "ZIL": "zilliqa", "NEO": "neo", "EGLD": "multiversx",
     "TRX": "tron", "TRON": "tron", "TRC20": "tron",
     "XRP": "xrpl", "XRPL": "xrpl", "XRPLEDGER": "xrpl",
     "SOL": "solana", "SOLANA": "solana",
