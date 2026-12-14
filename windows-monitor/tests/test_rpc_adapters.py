@@ -149,12 +149,12 @@ class ExchangeNetworkResolutionTests(unittest.TestCase):
         }, self.chains)
         self.assertEqual(result["chain_id"], "ethereum")
 
-    def test_falls_back_to_explicit_network_name_when_net_type_is_new(self):
+    def test_does_not_resolve_from_display_name_when_net_type_is_unknown(self):
         result = app.resolve_exchange_network({
             "currency": "USDT", "net_type": "EXCHANGE_ALIAS_2026",
             "network_name": "Avalanche C-Chain"
         }, self.chains)
-        self.assertEqual(result["chain_id"], "avalanche")
+        self.assertIsNone(result)
 
     def test_does_not_guess_chain_from_asset_ticker(self):
         result = app.resolve_exchange_network({
