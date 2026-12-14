@@ -231,7 +231,8 @@
       "ticker": "SUI",
       "rpc_type": "sui",
       "rpc_endpoints": [
-        "https://sui-rpc.publicnode.com"
+        "https://sui-rpc.publicnode.com",
+        "https://fullnode.mainnet.sui.io:443"
       ],
       "avg_block_time": 0.5,
       "tickers_affected": [
@@ -306,7 +307,8 @@
       "ticker": "XTZ",
       "rpc_type": "tezos",
       "rpc_endpoints": [
-        "https://mainnet.api.tez.ie"
+        "https://mainnet.api.tez.ie",
+        "https://rpc.tzkt.io/mainnet"
       ],
       "avg_block_time": 10,
       "tickers_affected": [
