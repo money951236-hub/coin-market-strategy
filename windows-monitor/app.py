@@ -111,6 +111,15 @@ def parse_upbit_wallet_status(payload):
     return parsed
 
 
+def create_bithumb_token(access_key, secret_key):
+    payload = {
+        "access_key": access_key,
+        "nonce": str(uuid.uuid4()),
+        "timestamp": round(time.time() * 1000),
+    }
+    return jwt.encode(payload, secret_key, algorithm="HS256")
+
+
 def parse_bithumb_wallet_status(payload):
     # Bithumb wallet-status is a public endpoint. Accept the documented
     # top-level array and common enveloped array responses defensively.
@@ -275,11 +284,15 @@ class Monitor(threading.Thread):
             self.events.put(("info",None,f"업비트 공식 상태 조회 실패: {str(exc)[:180]} · 외부 RPC 감시는 계속"))
 
     def sync_bithumb_wallet_status(self):
+        access_key=keyring.get_password("ChainPulse", "bithumb_access_key")
+        secret_key=keyring.get_password("ChainPulse", "bithumb_secret_key")
+        if not access_key or not secret_key:
+            return
         try:
-            # Public API: no API key, private permission, or account data required.
+            token=create_bithumb_token(access_key, secret_key)
             response=self.client.get(
                 "https://api.bithumb.com/v1/status/wallet",
-                headers={"Accept":"application/json"},
+                headers={"Authorization": f"Bearer {token}", "Accept":"application/json"},
                 timeout=12.0,
             )
             response.raise_for_status()
@@ -367,6 +380,7 @@ class App:
         top=ttk.Frame(root,padding=10); top.pack(fill="x")
         ttk.Label(top,text="업비트·빗썸 상장 코인 블록 생성 감시",font=("맑은 고딕",14,"bold")).pack(side="left")
         ttk.Button(top,text="업비트 API 설정",command=self.upbit_settings).pack(side="right",padx=4)
+        ttk.Button(top,text="빗썸 API 설정",command=self.bithumb_settings).pack(side="right",padx=4)
         self.start_btn=ttk.Button(top,text="감시 시작",command=self.start); self.start_btn.pack(side="right",padx=4)
         self.stop_btn=ttk.Button(top,text="감시 중지",command=self.pause,state="disabled"); self.stop_btn.pack(side="right",padx=4)
         self.summary=ttk.Label(root,text="시작을 누르면 감시를 시작합니다.",padding=(10,0)); self.summary.pack(anchor="w")
@@ -406,6 +420,40 @@ class App:
                         try: keyring.delete_password("ChainPulse",name)
                         except keyring.errors.PasswordDeleteError: pass
                     messagebox.showinfo("삭제 완료","저장된 업비트 API 키를 삭제했습니다.",parent=win)
+                else:
+                    messagebox.showwarning("입력 확인","Access Key와 Secret Key를 모두 입력하거나 모두 비워 주세요.",parent=win); return
+            except Exception as exc:
+                messagebox.showerror("저장 실패",f"Windows 자격 증명 관리자에 저장하지 못했습니다.\n{exc}",parent=win); return
+            win.destroy()
+        buttons=ttk.Frame(win,padding=(16,0)); buttons.pack(fill="x")
+        ttk.Button(buttons,text="저장",command=save).pack(side="right",padx=4)
+        ttk.Button(buttons,text="닫기",command=win.destroy).pack(side="right",padx=4)
+
+    def bithumb_settings(self):
+        win=tk.Toplevel(self.root); win.title("빗썸 공식 상태 API 설정"); win.geometry("540x320")
+        win.transient(self.root); win.grab_set()
+        ttk.Label(win,text="빗썸 API 키 (선택 사항)",font=("맑은 고딕",12,"bold")).pack(anchor="w",padx=16,pady=(16,8))
+        ttk.Label(win,text="입출금 현황 API는 JWT 인증이 필요합니다. API 키 발급 시 입출금 현황 조회에 필요한 조회 권한만 선택하고, 주문·출금 권한은 절대 선택하지 마세요. 현재 PC의 접속 IP를 등록하세요. 키는 Windows 자격 증명 관리자에 저장됩니다.",wraplength=500).pack(anchor="w",padx=16,pady=4)
+        access=tk.StringVar(value=keyring.get_password("ChainPulse","bithumb_access_key") or "")
+        secret=tk.StringVar(value=keyring.get_password("ChainPulse","bithumb_secret_key") or "")
+        frame=ttk.Frame(win,padding=16); frame.pack(fill="x")
+        ttk.Label(frame,text="Access Key").grid(row=0,column=0,sticky="w",pady=5)
+        ttk.Entry(frame,textvariable=access,width=48).grid(row=0,column=1,sticky="ew",pady=5)
+        ttk.Label(frame,text="Secret Key").grid(row=1,column=0,sticky="w",pady=5)
+        ttk.Entry(frame,textvariable=secret,width=48,show="*").grid(row=1,column=1,sticky="ew",pady=5)
+        frame.columnconfigure(1,weight=1)
+        def save():
+            a=access.get().strip(); s=secret.get().strip()
+            try:
+                if a and s:
+                    keyring.set_password("ChainPulse","bithumb_access_key",a)
+                    keyring.set_password("ChainPulse","bithumb_secret_key",s)
+                    messagebox.showinfo("저장 완료","빗썸 API 키를 Windows 자격 증명 관리자에 저장했습니다.\n감시 시작 후 1분 간격으로 공식 상태를 조회합니다.",parent=win)
+                elif not a and not s:
+                    for name in ("bithumb_access_key","bithumb_secret_key"):
+                        try: keyring.delete_password("ChainPulse",name)
+                        except keyring.errors.PasswordDeleteError: pass
+                    messagebox.showinfo("삭제 완료","저장된 빗썸 API 키를 삭제했습니다.",parent=win)
                 else:
                     messagebox.showwarning("입력 확인","Access Key와 Secret Key를 모두 입력하거나 모두 비워 주세요.",parent=win); return
             except Exception as exc:
