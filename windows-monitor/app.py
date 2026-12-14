@@ -243,6 +243,7 @@ NETWORK_ALIASES = {
     "REI": "rei", "ETHW": "ethereum_pow", "META": "metadium",
     "MTLETH": "metal_l2", "OSMO": "osmosis", "IOTX": "iotex",
     "ZRCETH": "zircuit", "MEGAETH": "megaeth",
+    "SEIEVM": "sei_evm", "WLDETH": "world_chain", "BOB": "bob",
     "TRX": "tron", "TRON": "tron", "TRC20": "tron",
     "XRP": "xrpl", "XRPL": "xrpl", "XRPLEDGER": "xrpl",
     "SOL": "solana", "SOLANA": "solana",
