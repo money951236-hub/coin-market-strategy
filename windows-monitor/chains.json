@@ -1141,6 +1141,47 @@
       "minimum_stall_seconds": 60
     },
     {
+      "chain_id": "dogecoin",
+      "name": "Dogecoin",
+      "ticker": "DOGE",
+      "rpc_type": "dogecoin_jsonrpc",
+      "rpc_endpoints": [
+        "https://dogecoin.drpc.org",
+        "https://public-doge-mainnet.rpcnode.dev",
+        "https://api.blockcypher.com/v1/doge/main"
+      ],
+      "rpc_type_by_endpoint": {
+        "https://api.blockcypher.com/v1/doge/main": "dogecoin_blockcypher"
+      },
+      "avg_block_time": 60,
+      "tickers_affected": [
+        "DOGE"
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 180
+    },
+    {
+      "chain_id": "bitcoincash",
+      "name": "Bitcoin Cash",
+      "ticker": "BCH",
+      "rpc_type": "bch_bitcore",
+      "rpc_endpoints": [
+        "https://api.bitcore.io/api/BCH/mainnet/block/tip",
+        "https://rest1.biggestfan.net/v2/blockchain/getBlockchainInfo",
+        "https://api.blockchair.com/bitcoin-cash/stats"
+      ],
+      "rpc_type_by_endpoint": {
+        "https://rest1.biggestfan.net/v2/blockchain/getBlockchainInfo": "bch_biggestfan",
+        "https://api.blockchair.com/bitcoin-cash/stats": "bch_blockchair"
+      },
+      "avg_block_time": 600,
+      "tickers_affected": [
+        "BCH"
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 1800
+    },
+    {
       "chain_id": "vechain",
       "name": "VeChainThor",
       "ticker": "VET",
