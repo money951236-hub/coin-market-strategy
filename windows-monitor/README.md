@@ -197,3 +197,10 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - Bitcoin Cash는 Bitcore, BiggestFan BCHN, Blockchair의 서로 다른 REST 응답 형식을 전용 어댑터로 처리합니다.
 - 공개 엔드포인트 후보와 응답 필드의 근거는 OpenChainBench의 실측 공개 엔드포인트 목록에 기반합니다. 등록은 현재 가용성 보증이 아니며, 다음 CI live probe에서 실제 응답과 높이 합의를 확인해야 합니다.
 - 도지코인 및 비트코인캐시 공식 문서의 블록 조회 방식과 별개로, 외부 RPC가 실패해도 체인 중단으로 단정하지 않습니다.
+
+
+## Qtum 추가 (2026-12-14)
+- 빗썸의 명시적 네트워크 식별자 `QTUM`을 Qtum Mainnet에 매핑했습니다.
+- Qtum 공식 문서가 안내하는 qtum.info Mainnet API의 `/info` 응답에서 `height`를 읽는 전용 어댑터를 추가했습니다.
+- 현재 공개 문서에서 확인된 무인증 높이 조회처는 qtum.info 1곳뿐이므로, 이 설정은 단일 RPC 상태로 표시됩니다. RPC 1곳만으로 중단을 확정하지 않습니다.
+- NOWNodes의 Qtum RPC/Blockbook API는 API 키 인증이 요구되므로 기본 공개 RPC 목록에는 포함하지 않았습니다.
