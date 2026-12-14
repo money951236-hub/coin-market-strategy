@@ -177,7 +177,7 @@ def normalize_network_label(value):
 def resolve_exchange_network(item, chains):
     """Resolve only by explicit exchange network identifiers/names, never ticker alone."""
     by_id = {chain["chain_id"]: chain for chain in chains}
-    for candidate in (item.get("net_type"), item.get("network_name")):
+    for candidate in (item.get("net_type"),):
         chain_id = NETWORK_ALIASES.get(normalize_network_label(candidate))
         if chain_id and chain_id in by_id:
             return by_id[chain_id]
@@ -391,7 +391,7 @@ class App:
         win=tk.Toplevel(self.root); win.title("업비트 공식 상태 API 설정"); win.geometry("520x300")
         win.transient(self.root); win.grab_set()
         ttk.Label(win,text="업비트 API 키 (선택 사항)",font=("맑은 고딕",12,"bold")).pack(anchor="w",padx=16,pady=(16,8))
-        ttk.Label(win,text="읽기 전용으로 지갑/블록 상태만 조회합니다. API 키는 Windows 자격 증명 관리자에 저장됩니다.\nAPI 발급 시 입출금 현황 조회에 필요한 권한만 선택하고, 주문·출금 권한은 선택하지 마세요. 현재 PC의 접속 IP를 등록하세요. 채팅이나 GitHub에는 입력하지 마세요.",wraplength=480).pack(anchor="w",padx=16,pady=4)
+        ttk.Label(win,text="읽기 전용으로 지갑/블록 상태만 조회합니다. API 키는 Windows 자격 증명 관리자에 저장됩니다.\n입출금 현황 조회에는 별도 권한 선택이 필요하지 않습니다. API Key 발급 시 현재 PC의 접속 IP만 등록하고, 주문·출금 권한은 부여하지 마세요. 채팅이나 GitHub에는 입력하지 마세요.",wraplength=480).pack(anchor="w",padx=16,pady=4)
         access=tk.StringVar(value=keyring.get_password("ChainPulse","upbit_access_key") or "")
         secret=tk.StringVar(value=keyring.get_password("ChainPulse","upbit_secret_key") or "")
         frame=ttk.Frame(win,padding=16); frame.pack(fill="x")
