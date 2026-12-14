@@ -105,7 +105,7 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - 실측 응답은 `data` 배열이며 542개 자산-네트워크 행을 반환했습니다. 각 행의 필드는 `currency`, `net_type`, `deposit_status`, `withdrawal_status`였습니다.
 - `/public/network-info`도 인증 없이 조회해 HTTP 200, API 상태 코드 `0000`으로 확인했습니다. 이 API는 131개 네트워크의 `net_type`과 표시명 `net_name`을 반환합니다. 앱은 `net_name`을 화면 표시용으로만 사용하고, 체인 매핑은 계속 `net_type`의 명시적 매핑으로만 수행합니다.
 - 현재 확인된 네트워크 매핑에는 `ARB_ETH`→Arbitrum One, `OP_ETH`→Optimism, `AVAX`→Avalanche C-Chain, `BSC`→BNB Smart Chain, `BASE_ETH`→Base, `DOT`→Polkadot Asset Hub 등이 포함됩니다. `DOT`은 Polkadot Relay Chain과 별도 등록했습니다. 두 Polkadot 네트워크는 같은 것으로 취급하지 않습니다.
-- 현재 ChainPulse는 68개 네트워크 설정을 보유합니다. 빗썸의 131개 고유 net_type 중 65개를 정확한 식별자로 매핑했으며, 66개는 미지원 상태로 남겨둡니다. 이 수는 상장 코인 수가 아니라 네트워크 식별자 수입니다.
+- 현재 ChainPulse는 71개 네트워크 설정을 보유합니다. 빗썸의 131개 고유 net_type 중 68개를 정확한 식별자로 매핑했으며, 63개는 미지원 상태로 남겨둡니다. 이 수는 상장 코인 수가 아니라 네트워크 식별자 수입니다.
 - 앱은 입금/출금 플래그를 각각 표시하고, 두 플래그 조합을 `working`, `withdraw_only`, `deposit_only`, `paused`로 변환합니다. 블록 높이나 블록 생성 상태로 해석하지 않습니다.
 - 네트워크 매핑은 `net_type`만 사용합니다. 확인되지 않은 식별자는 미매핑으로 표시하며, 자산 티커나 네트워크 표시명으로 추측하지 않습니다.
 
@@ -167,3 +167,8 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - MEVerse(`MEV`): MEVerse 메인넷 EVM RPC와 Thirdweb RPC를 등록했습니다. RouteMe 공개 주소는 실시간 검사에서 429 rate limit을 반환해 제외했습니다.
 - eCash(`XEC`): eCash Chronik/Esplora 호환 공개 API를 이용해 블록 높이를 감시합니다.
 - 두 네트워크 모두 실제 CI 응답과 블록 높이 검사에 통과하기 전까지 최종 지원으로 간주하지 않습니다.
+
+## 추가 Cosmos 계열 네트워크
+- dYdX Chain(`DYDX`): PublicNode 및 Polkachu CometBFT RPC를 등록했습니다.
+- Pocket Network(`POKT`): Pocket 공식 문서에 기재된 Sauron 및 Blockval RPC를 등록했습니다.
+- XPLA(`XPLA`): XPLA 공식 문서의 dimension mainnet CometBFT RPC를 등록했습니다. 현재 단일 공급자입니다.
