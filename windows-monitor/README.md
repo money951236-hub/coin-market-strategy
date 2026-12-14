@@ -424,3 +424,5 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - 빗썸의 정확한 `net_type=CC`는 Canton의 공개 Scan API에서 `latest_mining_round` 진행도를 읽습니다. 이는 일반적인 EVM 블록 높이가 아니라 Canton의 mining-round 진행 지표로 구분합니다.
 - Canton Scan은 서로 다른 Super Validator 운영자의 3개 공개 엔드포인트를 등록해 단일 제공자 장애에 덜 취약하게 구성했습니다. Scan 데이터는 인덱싱 지연이 있을 수 있으므로 RPC 오류나 단일 응답 지연만으로 네트워크 중단을 확정하지 않습니다.
 - LUK(Luniverse)는 고객별 private chain 환경이라 공개 공통 RPC가 확인되지 않았고, PCI(PayProtocol)는 별도 explorer/API schema를 확인하기 전까지 일반 RPC로 추측 매핑하지 않습니다.
+
+- ICP Dashboard 응답은 `block_height`의 [시각, 높이] 시계열 쌍으로 제공되므로, 각 쌍의 두 번째 값을 읽도록 파서를 보완했습니다.
