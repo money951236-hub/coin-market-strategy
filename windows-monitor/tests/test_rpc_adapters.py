@@ -521,7 +521,7 @@ class ChainConfigTests(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         supported = {"evm", "quarkchain_root", "ardor_status", "tendermint", "solana", "sui_graphql", "aptos", "tezos",
                      "algorand", "cardano", "substrate", "bitcoin_esplora",
-                     "tron", "xrpl", "near", "stellar_horizon", "stellar_soroban", "hedera_mirror", "vechain_rest", "dogecoin_jsonrpc", "dogecoin_blockcypher", "bch_bitcore", "bch_biggestfan", "bch_blockchair", "qtum_info", "wax_get_info", "steem_dynamic_properties", "waves_height", "iost_chain_info", "aelf_block_height", "ckb_tip", "hive_dynamic_properties", "ontology", "neo_jsonrpc", "multiversx_status", "arweave_info", "filecoin_chain_head", "stacks_info", "iota_checkpoint", "starknet_block", "ton_masterchain", "antelope_info", "bitcoin_jsonrpc", "casper_jsonrpc", "mina_graphql", "ark_public_api", "ardor_status", "sia_explorer_tip", "icp_subnet_blocks", "canton_latest_round", "payprotocol_blockheight"}
+                     "tron", "xrpl", "near", "stellar_horizon", "stellar_soroban", "hedera_mirror", "vechain_rest", "dogecoin_jsonrpc", "dogecoin_blockcypher", "bch_bitcore", "bch_biggestfan", "bch_blockchair", "qtum_info", "wax_get_info", "steem_dynamic_properties", "waves_height", "iost_chain_info", "aelf_block_height", "ckb_tip", "hive_dynamic_properties", "ontology", "neo_jsonrpc", "multiversx_status", "arweave_info", "filecoin_chain_head", "stacks_info", "iota_checkpoint", "starknet_block", "ton_masterchain", "antelope_info", "bitcoin_jsonrpc", "casper_jsonrpc", "mina_graphql", "ark_public_api", "ardor_status", "sia_explorer_tip", "icp_subnet_blocks", "canton_latest_round", "payprotocol_blockheight", "luniverse_evm"}
         self.assertTrue(all(chain["rpc_type"] in supported for chain in chains))
         self.assertTrue(all(chain.get("rpc_endpoints") for chain in chains))
         self.assertTrue(all(float(chain.get("stall_multiplier", 0)) > 0 for chain in chains))
@@ -1126,3 +1126,20 @@ class PayProtocolBlockHeightTests(unittest.TestCase):
         config_path = Path(__file__).resolve().parents[1] / "chains.json"
         chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
         self.assertEqual(app.resolve_exchange_network({"currency":"PCI","net_type":"PCI"}, chains)["chain_id"], "payprotocol")
+
+class LuniverseAdapterTests(unittest.TestCase):
+    def test_luniverse_verifies_chain_id_256_then_reads_height(self):
+        client = SequencedClient([FakeResponse({"result":"0x100"}), FakeResponse({"result":"0x1234"})])
+        self.assertEqual(app.rpc_height(client, "luniverse_evm", "https://luniverse-mainnet.luniverse.io/test-env"), 4660)
+        self.assertEqual(client.calls[0]["json"]["method"], "eth_chainId")
+        self.assertEqual(client.calls[1]["json"]["method"], "eth_blockNumber")
+
+    def test_luniverse_rejects_wrong_chain_id(self):
+        client = SequencedClient([FakeResponse({"result":"0x1"})])
+        with self.assertRaises(ValueError):
+            app.rpc_height(client, "luniverse_evm", "https://luniverse-mainnet.luniverse.io/test-env")
+
+    def test_luniverse_exact_bithumb_network_mapping(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        self.assertEqual(app.resolve_exchange_network({"currency":"LUK","net_type":"LUK"}, chains)["chain_id"], "luniverse")
