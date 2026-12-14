@@ -527,7 +527,7 @@
       "rpc_type": "evm",
       "rpc_endpoints": [
         "https://etc.blockscout.com/api/eth-rpc",
-        "https://besu-at.etc-network.info"
+        "https://geth-at.etc-network.info"
       ],
       "avg_block_time": 13,
       "tickers_affected": [
