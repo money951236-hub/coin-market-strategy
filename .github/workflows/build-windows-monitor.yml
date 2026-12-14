@@ -23,6 +23,10 @@ jobs:
       - name: Run adapter tests
         run: |
           python -m unittest discover -s windows-monitor/tests -v
+      - name: Probe live public RPC endpoints
+        continue-on-error: true
+        run: |
+          python windows-monitor/tests/live_rpc_smoke.py
       - name: Build executable
         run: |
           pyinstaller --noconfirm --clean --onefile --windowed --name ChainPulse --add-data "windows-monitor/chains.json;." windows-monitor/app.py
