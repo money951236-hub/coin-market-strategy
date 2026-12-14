@@ -229,10 +229,9 @@
       "chain_id": "sui",
       "name": "Sui",
       "ticker": "SUI",
-      "rpc_type": "sui",
+      "rpc_type": "sui_graphql",
       "rpc_endpoints": [
-        "https://sui-rpc.publicnode.com",
-        "https://fullnode.mainnet.sui.io:443"
+        "https://graphql.mainnet.sui.io/graphql"
       ],
       "avg_block_time": 0.5,
       "tickers_affected": [
