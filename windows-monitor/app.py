@@ -95,6 +95,16 @@ def rpc_height(client, kind, url, headers=None):
         if number is None:
             raise ValueError(f"VeChain response missing block number: {str(payload)[:180]}")
         return int(number, 16) if isinstance(number, str) and number.startswith("0x") else int(number)
+    if kind == "ark_public_api":
+        r = client.get(url.rstrip("/") + "/blockchain", headers={"Content-Type":"application/json"})
+        r.raise_for_status()
+        payload = r.json()
+        data = payload.get("data", {}) if isinstance(payload, dict) else {}
+        block = data.get("block", {}) if isinstance(data, dict) else {}
+        height = block.get("height") if isinstance(block, dict) else None
+        if height is None:
+            raise ValueError(f"ARK public API response missing data.block.height: {str(payload)[:180]}")
+        return int(height)
     if kind == "casper_jsonrpc":
         r = client.post(url, json={"jsonrpc":"2.0","method":"chain_get_block","params":[],"id":1})
         r.raise_for_status()
@@ -502,7 +512,7 @@ NETWORK_ALIASES = {
     "ASTR": "astar", "KSM": "kusama", "AVAIL": "avail", "POLYX": "polymesh",
     "MEV": "meverse", "XEC": "ecash", "VET": "vechain",
     "DYDX": "dydx", "POKT": "pocket", "XPLA": "xpla",
-    "DOGE": "dogecoin", "BCH": "bitcoincash", "BSV": "bsv", "FCT2": "firmachain", "XPR": "xpr", "VAULTA": "vaulta", "QTUM": "qtum", "WAXP": "wax", "THETA": "theta", "STEEM": "steem", "WAVES": "waves", "IOST": "iost", "ELF": "aelf", "CKB": "ckb", "HIVE": "hive", "ONT": "ontology", "ZIL": "zilliqa", "NEO": "neo", "EGLD": "multiversx", "AR": "arweave", "FIL": "filecoin", "STX": "stacks", "TAO": "bittensor", "LUNA2": "terra_phoenix", "IOTA": "iota_mainnet", "STRK": "starknet", "TON": "ton_mainnet", "CSPR": "casper", "MINA": "mina", "BFC": "bifrost_network", "MON": "monad", "SOMI": "somnia", "XPL": "plasma", "0G": "zero_g", "MERLBTC": "merlin", "INIT": "initia", "VANA": "vana", "MAPO": "map_protocol", "VERONA": "verona",
+    "DOGE": "dogecoin", "BCH": "bitcoincash", "BSV": "bsv", "FCT2": "firmachain", "XPR": "xpr", "VAULTA": "vaulta", "QTUM": "qtum", "WAXP": "wax", "THETA": "theta", "STEEM": "steem", "WAVES": "waves", "IOST": "iost", "ELF": "aelf", "CKB": "ckb", "HIVE": "hive", "ONT": "ontology", "ZIL": "zilliqa", "NEO": "neo", "EGLD": "multiversx", "AR": "arweave", "FIL": "filecoin", "STX": "stacks", "TAO": "bittensor", "LUNA2": "terra_phoenix", "IOTA": "iota_mainnet", "STRK": "starknet", "TON": "ton_mainnet", "CSPR": "casper", "MINA": "mina", "BFC": "bifrost_network", "MON": "monad", "SOMI": "somnia", "XPL": "plasma", "0G": "zero_g", "MERLBTC": "merlin", "INIT": "initia", "VANA": "vana", "MAPO": "map_protocol", "VERONA": "verona", "ENJ": "enjin_relaychain", "ARK": "ark",
     "TRX": "tron", "TRON": "tron", "TRC20": "tron",
     "XRP": "xrpl", "XRPL": "xrpl", "XRPLEDGER": "xrpl",
     "SOL": "solana", "SOLANA": "solana",
