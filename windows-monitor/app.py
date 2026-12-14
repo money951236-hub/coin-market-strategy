@@ -18,6 +18,12 @@ POLL_SECONDS = 10
 MARKET_REFRESH_SECONDS = 900
 TIMEOUT = 4.5
 
+def is_expected_terminal_state(chain, height):
+    """True when a chain has reached its documented final block height."""
+    terminal_height = chain.get("terminal_height")
+    return terminal_height is not None and int(height) >= int(terminal_height)
+
+
 def rpc_height(client, kind, url, headers=None):
     url = url.rstrip("/")
     if kind == "evm":
@@ -707,6 +713,10 @@ class Monitor(threading.Thread):
                     else:
                         with self.tip_lock:
                             self.latest_rpc_tips.pop(key, None)
+                    if is_expected_terminal_state(c, height):
+                        self.state[key]={"height":height,"changed":now,"stalls":0,"halt":False}
+                        self.events.put(("expected_frozen",c,f"예정된 네트워크 동결 확인 · 최종 높이 {height:,} · 중단 경보 제외"))
+                        continue
                     s=self.state.setdefault(key,{"height":height,"changed":now,"stalls":0,"halt":False})
                     if height>s["height"]:
                         was=s["halt"]; downtime=now-s["changed"]
@@ -885,9 +895,9 @@ class App:
                 kind,c,detail=self.events.get_nowait()
                 if c:
                     key=c["chain_id"]
-                    status={"ok":"정상","halt":"중단 의심","error":"연결 오류","warn":"확인 중","unmapped":"네트워크 미매핑","candidate":"티커 일치 후보","exchange_status":"거래소 공식 상태","exchange_warning":"거래소 경고"}.get(kind,kind)
+                    status={"ok":"정상","halt":"중단 의심","error":"연결 오류","warn":"확인 중","unmapped":"네트워크 미매핑","candidate":"티커 일치 후보","exchange_status":"거래소 공식 상태","exchange_warning":"거래소 경고","expected_frozen":"예정된 동결"}.get(kind,kind)
                     values=(c["name"],c["ticker"],status,detail)
-                    tag=kind if kind in ("ok","halt","unmapped","candidate","exchange_warning") else ""
+                    tag=kind if kind in ("ok","halt","unmapped","candidate","exchange_warning","expected_frozen") else ""
                     if key in self.rows: self.tree.item(self.rows[key],values=values,tags=(tag,))
                     else: self.rows[key]=self.tree.insert("","end",values=values,tags=(tag,))
                 else: self.summary.configure(text=detail)
