@@ -311,6 +311,27 @@ class MediBlocFallbackConfigTests(unittest.TestCase):
         self.assertEqual(len(medibloc["rpc_endpoints"]), len(set(medibloc["rpc_endpoints"])))
 
 
+class StellarSorobanAdapterTests(unittest.TestCase):
+    def test_stellar_soroban_latest_ledger(self):
+        client = FakeClient(post_response=FakeResponse({"result": {"sequence": 987654}}))
+        self.assertEqual(app.rpc_height(client, "stellar_soroban", "https://soroban.example"), 987654)
+
+    def test_stellar_soroban_rpc_error_is_reported(self):
+        client = FakeClient(post_response=FakeResponse({"error": {"message": "Unavailable"}}))
+        with self.assertRaisesRegex(RuntimeError, "Unavailable"):
+            app.rpc_height(client, "stellar_soroban", "https://soroban.example")
+
+
+class CronosFallbackConfigTests(unittest.TestCase):
+    def test_cronos_pos_has_polkachu_fallback(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        cronos = next(chain for chain in chains if chain["chain_id"] == "cronos_pos")
+        self.assertIn("https://cronos-pos-rpc.publicnode.com", cronos["rpc_endpoints"])
+        self.assertIn("https://cryptocom-rpc.polkachu.com", cronos["rpc_endpoints"])
+        self.assertEqual(len(cronos["rpc_endpoints"]), len(set(cronos["rpc_endpoints"])))
+
+
 if __name__ == "__main__":
     unittest.main()
 
