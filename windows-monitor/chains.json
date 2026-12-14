@@ -2131,6 +2131,39 @@
       ],
       "stall_multiplier": 10,
       "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "stratis_evm",
+      "name": "Stratis (Xertra) EVM Mainnet",
+      "ticker": "STRAX",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://rpc.stratisevm.com",
+        "https://105105.rpc.thirdweb.com"
+      ],
+      "avg_block_time": 2,
+      "tickers_affected": [
+        "STRAX"
+      ],
+      "stall_multiplier": 10,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "arc",
+      "name": "Arc Mainnet",
+      "ticker": "ARC",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://rpc.mainnet.arc.io",
+        "https://arc.drpc.org",
+        "https://rpc.blockdaemon.mainnet.arc.io"
+      ],
+      "avg_block_time": 1,
+      "tickers_affected": [
+        "ARC"
+      ],
+      "stall_multiplier": 10,
+      "minimum_stall_seconds": 60
     }
   ]
 }
