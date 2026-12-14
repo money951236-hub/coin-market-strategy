@@ -138,39 +138,6 @@ def rpc_height(client, kind, url, headers=None):
         if not heights:
             raise ValueError(f"ICP dashboard response contains no subnet block heights: {str(payload)[:180]}")
         return max(heights)
-    if kind == "canton_scan_round":
-        r = client.get(url.rstrip("/") + "/v0/dso")
-        r.raise_for_status()
-        payload = r.json()
-        latest = payload.get("latest_mining_round", {}) if isinstance(payload, dict) else {}
-        contract = latest.get("contract", {}) if isinstance(latest, dict) else {}
-        data = contract.get("payload", {}) if isinstance(contract, dict) else {}
-        def find_round(value):
-            if isinstance(value, dict):
-                for key in ("round", "round_number", "roundNumber", "round_num"):
-                    candidate = value.get(key)
-                    if isinstance(candidate, int) or (isinstance(candidate, str) and candidate.isdigit()):
-                        return int(candidate)
-                for nested in value.values():
-                    found = find_round(nested)
-                    if found is not None:
-                        return found
-            elif isinstance(value, list):
-                for nested in value:
-                    found = find_round(nested)
-                    if found is not None:
-                        return found
-            return None
-        round_number = find_round(data)
-        if round_number is not None:
-            return round_number
-        created_at = contract.get("created_at") if isinstance(contract, dict) else None
-        if isinstance(created_at, str):
-            try:
-                return int(datetime.fromisoformat(created_at.replace("Z", "+00:00")).timestamp())
-            except ValueError:
-                pass
-        raise ValueError(f"Canton Scan response missing latest mining round: {str(payload)[:180]}")
     if kind == "ardor_status":
         r = client.get(url.rstrip("/") + "/nxt", params={"requestType":"getBlockchainStatus"})
         r.raise_for_status()
@@ -609,7 +576,7 @@ NETWORK_ALIASES = {
     "ASTR": "astar", "KSM": "kusama", "AVAIL": "avail", "POLYX": "polymesh",
     "MEV": "meverse", "XEC": "ecash", "VET": "vechain",
     "DYDX": "dydx", "POKT": "pocket", "XPLA": "xpla",
-    "DOGE": "dogecoin", "BCH": "bitcoincash", "BSV": "bsv", "FCT2": "firmachain", "XPR": "xpr", "VAULTA": "vaulta", "QTUM": "qtum", "WAXP": "wax", "THETA": "theta", "STEEM": "steem", "WAVES": "waves", "IOST": "iost", "ELF": "aelf", "CKB": "ckb", "HIVE": "hive", "ONT": "ontology", "ZIL": "zilliqa", "NEO": "neo", "EGLD": "multiversx", "AR": "arweave", "FIL": "filecoin", "STX": "stacks", "TAO": "bittensor", "LUNA2": "terra_phoenix", "IOTA": "iota_mainnet", "STRK": "starknet", "TON": "ton_mainnet", "CSPR": "casper", "MINA": "mina", "BFC": "bifrost_network", "MON": "monad", "SOMI": "somnia", "XPL": "plasma", "0G": "zero_g", "MERLBTC": "merlin", "INIT": "initia", "VANA": "vana", "MAPO": "map_protocol", "VERONA": "verona", "ENJ": "enjin_relaychain", "ARK": "ark", "SC": "siacoin", "ROBINHOOD": "robinhood", "HPP": "hpp", "LWP": "lumiwave", "QKC": "qkc_root", "KAT": "katana", "STABLEUSDT": "stable", "RITUAL": "ritual", "PROS": "pharos", "PEAQ": "peaq", "DATA": "data_network", "HP": "hippo", "GENSYN": "gensyn", "ICP": "icp_nns_subnet", "STRAX": "stratis_evm", "ARC": "arc", "ARDR": "ardor", "CC": "canton",
+    "DOGE": "dogecoin", "BCH": "bitcoincash", "BSV": "bsv", "FCT2": "firmachain", "XPR": "xpr", "VAULTA": "vaulta", "QTUM": "qtum", "WAXP": "wax", "THETA": "theta", "STEEM": "steem", "WAVES": "waves", "IOST": "iost", "ELF": "aelf", "CKB": "ckb", "HIVE": "hive", "ONT": "ontology", "ZIL": "zilliqa", "NEO": "neo", "EGLD": "multiversx", "AR": "arweave", "FIL": "filecoin", "STX": "stacks", "TAO": "bittensor", "LUNA2": "terra_phoenix", "IOTA": "iota_mainnet", "STRK": "starknet", "TON": "ton_mainnet", "CSPR": "casper", "MINA": "mina", "BFC": "bifrost_network", "MON": "monad", "SOMI": "somnia", "XPL": "plasma", "0G": "zero_g", "MERLBTC": "merlin", "INIT": "initia", "VANA": "vana", "MAPO": "map_protocol", "VERONA": "verona", "ENJ": "enjin_relaychain", "ARK": "ark", "SC": "siacoin", "ROBINHOOD": "robinhood", "HPP": "hpp", "LWP": "lumiwave", "QKC": "qkc_root", "KAT": "katana", "STABLEUSDT": "stable", "RITUAL": "ritual", "PROS": "pharos", "PEAQ": "peaq", "DATA": "data_network", "HP": "hippo", "GENSYN": "gensyn", "ICP": "icp_nns_subnet", "STRAX": "stratis_evm", "ARC": "arc", "ARDR": "ardor",
     "TRX": "tron", "TRON": "tron", "TRC20": "tron",
     "XRP": "xrpl", "XRPL": "xrpl", "XRPLEDGER": "xrpl",
     "SOL": "solana", "SOLANA": "solana",
