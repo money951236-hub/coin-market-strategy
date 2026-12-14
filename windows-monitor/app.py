@@ -234,6 +234,8 @@ NETWORK_ALIASES = {
     "BTC": "bitcoin", "BITCOIN": "bitcoin",
     "ETH": "ethereum", "ETHEREUM": "ethereum", "ETHEREUMERC20": "ethereum",
     "BSC": "bnb_smart_chain", "BASEETH": "base",
+    "KAIA": "kaia", "ETC": "ethereum_classic", "FLR": "flare",
+    "SGB": "songbird", "CFX": "conflux_espace", "CORE": "core_dao",
     "TRX": "tron", "TRON": "tron", "TRC20": "tron",
     "XRP": "xrpl", "XRPL": "xrpl", "XRPLEDGER": "xrpl",
     "SOL": "solana", "SOLANA": "solana",
@@ -257,7 +259,7 @@ NETWORK_ALIASES = {
     "AXL": "axelar", "AXELAR": "axelar",
     "TIA": "celestia", "CELESTIA": "celestia",
     "CELO": "celo", "CELOMAINNET": "celo",
-    "CRONOS": "cronos_pos", "CRONOSPOS": "cronos_pos",
+    "CRO": "cronos_pos", "CRONOS": "cronos_pos", "CRONOSPOS": "cronos_pos",
     "MED": "medibloc", "MEDIBLOC": "medibloc", "PANACEA": "medibloc",
 }
 
