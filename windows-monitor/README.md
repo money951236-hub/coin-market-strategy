@@ -105,7 +105,7 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - 실측 응답은 `data` 배열이며 542개 자산-네트워크 행을 반환했습니다. 각 행의 필드는 `currency`, `net_type`, `deposit_status`, `withdrawal_status`였습니다.
 - `/public/network-info`도 인증 없이 조회해 HTTP 200, API 상태 코드 `0000`으로 확인했습니다. 이 API는 131개 네트워크의 `net_type`과 표시명 `net_name`을 반환합니다. 앱은 `net_name`을 화면 표시용으로만 사용하고, 체인 매핑은 계속 `net_type`의 명시적 매핑으로만 수행합니다.
 - 현재 확인된 네트워크 매핑에는 `ARB_ETH`→Arbitrum One, `OP_ETH`→Optimism, `AVAX`→Avalanche C-Chain, `BSC`→BNB Smart Chain, `BASE_ETH`→Base, `DOT`→Polkadot Asset Hub 등이 포함됩니다. `DOT`은 Polkadot Relay Chain과 별도 등록했습니다. 두 Polkadot 네트워크는 같은 것으로 취급하지 않습니다.
-- 현재 ChainPulse는 62개 네트워크 설정을 보유합니다. 빗썸의 131개 고유 net_type 중 59개를 정확한 식별자로 매핑했으며, 72개는 미지원 상태로 남겨둡니다. 이 수는 상장 코인 수가 아니라 네트워크 식별자 수입니다.
+- 현재 ChainPulse는 66개 네트워크 설정을 보유합니다. 빗썸의 131개 고유 net_type 중 63개를 정확한 식별자로 매핑했으며, 68개는 미지원 상태로 남겨둡니다. 이 수는 상장 코인 수가 아니라 네트워크 식별자 수입니다.
 - 앱은 입금/출금 플래그를 각각 표시하고, 두 플래그 조합을 `working`, `withdraw_only`, `deposit_only`, `paused`로 변환합니다. 블록 높이나 블록 생성 상태로 해석하지 않습니다.
 - 네트워크 매핑은 `net_type`만 사용합니다. 확인되지 않은 식별자는 미매핑으로 표시하며, 자산 티커나 네트워크 표시명으로 추측하지 않습니다.
 
@@ -155,3 +155,10 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - Allora(`ALLO`): 공식 문서의 mainnet CometBFT RPC를 등록했습니다. 현재 단일 공급자입니다.
 - Babylon Genesis(`BABY`): PublicNode와 Polkachu의 CometBFT RPC를 등록했습니다.
 - 테스트넷 주소는 메인넷 감시에 사용하지 않으며, 빗썸 net_type 식별자 기준으로만 매핑합니다.
+
+## 추가 Substrate/EVM 네트워크
+- Astar(`ASTR`): 공식 Astar EVM RPC 및 1RPC를 등록했습니다.
+- Kusama(`KSM`): PublicNode와 Polkadot RPC를 등록했습니다.
+- Avail(`AVAIL`): PublicNode와 OnFinality의 Substrate RPC를 등록했습니다.
+- Polymesh(`POLYX`): Polymesh 공식 HTTP RPC를 등록했습니다. 현재 공식 단일 RPC이므로 단일 공급자 신뢰도입니다.
+- Kusama는 Polkadot Asset Hub와 다른 relay-chain이며, Astar의 EVM 블록 높이는 Astar 메인넷 실행 계층을 기준으로 감시합니다.
