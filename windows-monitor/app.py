@@ -41,7 +41,7 @@ def rpc_height(client, kind, url):
         r = client.get(url + "/v2/status"); r.raise_for_status()
         return int(r.json()["last-round"])
     if kind == "cardano":
-        r = client.post(url + "/tip", json={}); r.raise_for_status()
+        r = client.get(url + "/tip"); r.raise_for_status()
         d = r.json(); d = d[0] if isinstance(d, list) else d
         return int(d["block_no"])
     if kind == "substrate":
