@@ -110,6 +110,40 @@ def probe_bithumb_multichain_status():
         return {"endpoint": url, "ok": False,
                 "error": f"{type(exc).__name__}: {str(exc)[:200]}"}
 
+
+def probe_bithumb_network_info():
+    """Inspect Bithumb's public network metadata endpoint without guessing fields."""
+    url = "https://api.bithumb.com/public/network-info"
+    try:
+        with httpx.Client(timeout=10.0, headers={"User-Agent": "ChainPulse-Live-Smoke/1.0"}) as client:
+            response = client.get(url)
+            response.raise_for_status()
+            payload = response.json()
+        data = payload.get("data") if isinstance(payload, dict) else None
+        result = {
+            "endpoint": url,
+            "ok": response.status_code == 200 and isinstance(payload, dict),
+            "http_status": response.status_code,
+            "api_status": payload.get("status") if isinstance(payload, dict) else None,
+            "message": str(payload.get("message", ""))[:160] if isinstance(payload, dict) else None,
+            "top_level_keys": sorted(payload.keys()) if isinstance(payload, dict) else [],
+            "data_type": type(data).__name__,
+            "data_count": len(data) if isinstance(data, (dict, list)) else None,
+            "sample_keys": [],
+            "sample_values": [],
+        }
+        if isinstance(data, list):
+            result["sample_keys"] = [str(i) for i in range(min(10, len(data)))]
+            result["sample_values"] = data[:10]
+        elif isinstance(data, dict):
+            result["sample_keys"] = [str(k) for k in list(data.keys())[:10]]
+            for key, value in list(data.items())[:10]:
+                result["sample_values"].append({"key": str(key), "value": value})
+        return result
+    except Exception as exc:
+        return {"endpoint": url, "ok": False,
+                "error": f"{type(exc).__name__}: {str(exc)[:200]}"}
+
 def main():
     config = json.loads((ROOT / "chains.json").read_text(encoding="utf-8"))
     chains = config["chains"]
@@ -117,12 +151,14 @@ def main():
         results = list(pool.map(probe, chains))
 
     bithumb_public_status = probe_bithumb_multichain_status()
+    bithumb_network_info = probe_bithumb_network_info()
     report = {
         "checked_at_utc": datetime.now(timezone.utc).isoformat(),
         "meaning": "Endpoint reachability snapshot only; not proof of chain health or halt.",
         "network_count": len(chains),
         "networks": [],
         "bithumb_public_multichain_status": bithumb_public_status,
+        "bithumb_public_network_info": bithumb_network_info,
     }
     lines = [
         "## ChainPulse live RPC smoke test", "",
@@ -160,6 +196,9 @@ def main():
               f"Bithumb public multichain status endpoint: {'PASS' if bithumb_public_status.get('ok') else 'CHECK'} · "
               f"HTTP {bithumb_public_status.get('http_status', 'n/a')} · data type {bithumb_public_status.get('data_type', 'n/a')} · "
               f"records {bithumb_public_status.get('data_count', 'n/a')}", "",
+              f"Bithumb public network-info endpoint: {'PASS' if bithumb_network_info.get('ok') else 'CHECK'} · "
+              f"HTTP {bithumb_network_info.get('http_status', 'n/a')} · data type {bithumb_network_info.get('data_type', 'n/a')} · "
+              f"records {bithumb_network_info.get('data_count', 'n/a')}", "",
               "Detailed endpoint report: live_rpc_report.json"]
     summary = "\n".join(lines) + "\n"
     print(summary)
