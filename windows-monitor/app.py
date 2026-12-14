@@ -244,15 +244,22 @@ def parse_exchange_market_assets(exchange, payload):
         parts = [part.upper() for part in pair.split("-") if part]
         if len(parts) < 2:
             continue
-        ticker = parts[-1]
-        if ticker in ("KRW", "USD"):
-            continue
-        assets.append({
-            "exchange": exchange,
-            "ticker": ticker,
-            "pair": pair,
-            "name": item.get("korean_name") or item.get("english_name") or ticker,
-        })
+        quote_ticker, base_ticker = parts[-2], parts[-1]
+        display_name = item.get("korean_name") or item.get("english_name")
+        # Both currencies participate in a listed crypto-crypto market and
+        # may already be exchange-listed assets. Fiat quote currencies are
+        # excluded; ticker presence remains only a candidate, never a network
+        # mapping or proof that deposits/withdrawals are enabled.
+        for ticker, role in ((quote_ticker, "quote"), (base_ticker, "base")):
+            if ticker in ("KRW", "USD"):
+                continue
+            assets.append({
+                "exchange": exchange,
+                "ticker": ticker,
+                "pair": pair,
+                "market_role": role,
+                "name": (display_name if role == "base" else ticker) or ticker,
+            })
     return assets
 
 
@@ -300,10 +307,10 @@ class Monitor(threading.Thread):
             # supported deposit/withdrawal network. Keep that distinction visible.
             for m in candidates:
                 row={"chain_id":"candidate-"+m["ticker"],"name":m["name"],"ticker":m["ticker"]}
-                self.events.put(("candidate",row,f"{m['exchange']} {m['pair']} · 티커 일치 후보만 확인됨; 실제 입출금 네트워크는 미확인"))
+                self.events.put(("candidate",row,f"{m['exchange']} {m['pair']} · {'거래대상' if m.get('market_role') == 'base' else '거래기준'} 티커 후보; 실제 입출금 네트워크는 미확인"))
             for m in unknown:
                 row={"chain_id":"unmapped-"+m["ticker"],"name":m["name"],"ticker":m["ticker"]}
-                self.events.put(("unmapped",row,f"{m['exchange']} {m['pair']} · 네트워크 연결 정보가 없어 블록 감시 불가"))
+                self.events.put(("unmapped",row,f"{m['exchange']} {m['pair']} · {'거래대상' if m.get('market_role') == 'base' else '거래기준'} 티커 후보 · 네트워크 연결 정보가 없어 블록 감시 불가"))
             self.last_market_sync=time.monotonic()
         except Exception as exc:
             self.events.put(("info",None,f"거래소 상장목록 조회 실패: {str(exc)[:160]}"))
