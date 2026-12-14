@@ -176,3 +176,9 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 ## RPC 상태 기반 엔드포인트 정리
 - Tezos의 SmartPy RPC는 CI에서 503을 반환해 제거하고, Tezos 문서에 등재된 Octez mainnet RPC(`https://tezos-mainnet.octez.io`)로 교체했습니다.
 - Pocket의 보조 RPC는 TLS 호스트명 불일치로 제거했습니다. 단일 RPC만 남은 네트워크는 quorum으로 간주하지 않습니다.
+
+
+## Shentu(CTK) 네트워크 매핑 추가 (2026-12-14)
+- 빗썸의 정확한 `net_type=CTK`를 Shentu 메인넷(`shentu-2.2`)으로 명시 매핑했습니다. CTK 티커가 아니라 네트워크 식별자와 체인 메타데이터를 기준으로 연결합니다.
+- 공개 CometBFT RPC 후보로 Anonstake와 Panthea를 등록했습니다. 두 공급자의 운영 독립성 및 지속 가용성은 보장되지 않으므로 CI 실측 결과를 확인해야 합니다.
+- 빗썸 네트워크 식별자 매핑은 기존 68개에서 69개로 증가하며, 미매핑은 63개에서 62개로 감소합니다. 네트워크 설정 수는 71개에서 72개가 됩니다.
