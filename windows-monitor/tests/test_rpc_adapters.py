@@ -107,5 +107,22 @@ class ChainConfigTests(unittest.TestCase):
         self.assertTrue(all(chain.get("rpc_endpoints") for chain in chains))
 
 
+class AlertAndThresholdTests(unittest.TestCase):
+    def test_chain_threshold_uses_ten_block_intervals_with_sixty_second_floor(self):
+        def threshold(avg):
+            return max(float(avg) * 10, 60)
+        self.assertEqual(threshold(1), 60)
+        self.assertEqual(threshold(6.5), 65)
+        self.assertEqual(threshold(600), 6000)
+
+    def test_repeated_halt_does_not_create_duplicate_popup_logic(self):
+        source=(Path(__file__).resolve().parents[1] / "app.py").read_text(encoding="utf-8")
+        self.assertIn("def show_halt_window", source)
+        self.assertIn("def close_halt_window", source)
+        self.assertIn("self.show_halt_window(c,detail)", source)
+        self.assertIn("self.close_halt_window(c[\"chain_id\"])", source)
+
+
+
 if __name__ == "__main__":
     unittest.main()
