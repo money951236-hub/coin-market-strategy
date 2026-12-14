@@ -54,7 +54,8 @@
       "ticker": "KAVA",
       "rpc_type": "tendermint",
       "rpc_endpoints": [
-        "https://kava-rpc.publicnode.com"
+        "https://kava-rpc.publicnode.com",
+        "https://rpc.kava.io"
       ],
       "avg_block_time": 6.5,
       "tickers_affected": [
@@ -69,7 +70,8 @@
       "ticker": "AKT",
       "rpc_type": "tendermint",
       "rpc_endpoints": [
-        "https://akash-rpc.publicnode.com"
+        "https://akash-rpc.publicnode.com",
+        "https://rpc.akashnet.net:443"
       ],
       "avg_block_time": 6.5,
       "tickers_affected": [
@@ -146,7 +148,8 @@
       "ticker": "POL",
       "rpc_type": "evm",
       "rpc_endpoints": [
-        "https://polygon-bor-rpc.publicnode.com"
+        "https://polygon-bor-rpc.publicnode.com",
+        "https://polygon-rpc.com"
       ],
       "avg_block_time": 2,
       "tickers_affected": [
@@ -225,7 +228,8 @@
       "ticker": "SOL",
       "rpc_type": "solana",
       "rpc_endpoints": [
-        "https://solana-rpc.publicnode.com"
+        "https://solana-rpc.publicnode.com",
+        "https://api.mainnet.solana.com"
       ],
       "avg_block_time": 5,
       "tickers_affected": [
@@ -255,7 +259,8 @@
       "ticker": "APT",
       "rpc_type": "aptos",
       "rpc_endpoints": [
-        "https://fullnode.mainnet.aptoslabs.com"
+        "https://fullnode.mainnet.aptoslabs.com",
+        "https://aptos-rest.publicnode.com"
       ],
       "avg_block_time": 0.5,
       "tickers_affected": [
@@ -270,7 +275,8 @@
       "ticker": "ALGO",
       "rpc_type": "algorand",
       "rpc_endpoints": [
-        "https://mainnet-api.algonode.cloud"
+        "https://mainnet-api.algonode.cloud",
+        "https://mainnet-api.algonode.xyz"
       ],
       "avg_block_time": 3.3,
       "tickers_affected": [
@@ -285,7 +291,8 @@
       "ticker": "ADA",
       "rpc_type": "cardano",
       "rpc_endpoints": [
-        "https://api.koios.rest/api/v1"
+        "https://api.koios.rest/api/v1",
+        "https://koios.cardano-tools.io/api/v1"
       ],
       "avg_block_time": 20,
       "tickers_affected": [
@@ -300,7 +307,8 @@
       "ticker": "DOT",
       "rpc_type": "substrate",
       "rpc_endpoints": [
-        "https://polkadot-rpc.publicnode.com"
+        "https://polkadot-rpc.publicnode.com",
+        "https://rpc.polkadot.io"
       ],
       "avg_block_time": 6,
       "tickers_affected": [
@@ -363,7 +371,8 @@
       "ticker": "TRX",
       "rpc_type": "tron",
       "rpc_endpoints": [
-        "https://api.trongrid.io"
+        "https://api.trongrid.io",
+        "https://tron-rpc.publicnode.com"
       ],
       "avg_block_time": 3,
       "tickers_affected": [
@@ -378,7 +387,8 @@
       "ticker": "XRP",
       "rpc_type": "xrpl",
       "rpc_endpoints": [
-        "https://xrplcluster.com"
+        "https://xrplcluster.com",
+        "https://s1.ripple.com:51234"
       ],
       "avg_block_time": 4,
       "tickers_affected": [
@@ -393,7 +403,8 @@
       "ticker": "NEAR",
       "rpc_type": "near",
       "rpc_endpoints": [
-        "https://rpc.mainnet.near.org"
+        "https://rpc.mainnet.near.org",
+        "https://1rpc.io/near"
       ],
       "avg_block_time": 1,
       "tickers_affected": [
