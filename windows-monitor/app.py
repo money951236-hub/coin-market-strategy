@@ -101,6 +101,26 @@ def rpc_consensus(values, max_skew=1):
     return best[len(best)//2], len(best)
 
 
+def summarize_rpc_endpoint_heights(endpoint_results):
+    """Summarize independent endpoint tips without equating reachability with agreement."""
+    heights = []
+    for endpoint in endpoint_results:
+        if not endpoint.get("ok") or endpoint.get("height") is None:
+            continue
+        try:
+            heights.append(int(endpoint["height"]))
+        except (TypeError, ValueError):
+            continue
+    if not heights:
+        return {"status": "no_response", "responding": 0, "agreeing": 0,
+                "latest_height": None, "height_spread": None}
+    latest_height = max(heights)
+    _, agreeing = rpc_consensus(heights)
+    status = "quorum" if agreeing >= 2 else ("divergent" if len(heights) >= 2 else "single")
+    return {"status": status, "responding": len(heights), "agreeing": agreeing,
+            "latest_height": latest_height, "height_spread": latest_height - min(heights)}
+
+
 def read_chain(client, chain):
     values=[]; errors=[]
     endpoint_types = chain.get("rpc_type_by_endpoint", {})
