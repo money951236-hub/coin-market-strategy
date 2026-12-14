@@ -370,3 +370,9 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - Ardor는 공개 노드의 `getBlockchainStatus`에서 `numberOfBlocks - 1`을 높이로 계산하고 Testnet 응답은 거부합니다.
 - Sia는 SiaScan의 공개 Explorer API `/explorer/tip`에서 최신 체인 높이를 조회합니다.
 - 두 네트워크의 실제 공개 API 응답 여부는 CI 라이브 점검에서 확인합니다. 응답이 없거나 응답 형식이 다르면 실행 파일에 포함하더라도 미응답으로 분리하고, 중단 경보로 오인하지 않습니다.
+
+
+## Robinhood Chain, HPP 및 LumiWave 추가 후보 (2026-12-14)
+- 빗썸의 정확한 `ROBINHOOD`, `HPP`, `LWP` 식별자를 각각 Robinhood Chain Mainnet, HPP Mainnet, LumiWave Protocol Mainnet에 연결했습니다.
+- Robinhood Chain과 HPP는 EVM `eth_blockNumber`, LumiWave는 CometBFT/Tendermint `/status`로 높이를 확인합니다.
+- Robinhood는 공식 공개 RPC와 OnFinality 공개 RPC를 사용합니다. HPP와 LumiWave는 공개 Mainnet RPC 1곳을 사용하므로 단일 공급자 신호입니다.
