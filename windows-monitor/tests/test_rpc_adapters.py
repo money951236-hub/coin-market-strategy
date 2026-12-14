@@ -332,6 +332,18 @@ class CronosFallbackConfigTests(unittest.TestCase):
         self.assertEqual(len(cronos["rpc_endpoints"]), len(set(cronos["rpc_endpoints"])))
 
 
+class StellarMixedEndpointConfigTests(unittest.TestCase):
+    def test_stellar_config_uses_horizon_and_soroban_separately(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        stellar = next(chain for chain in chains if chain["chain_id"] == "stellar")
+        soroban = "https://soroban-rpc.mainnet.stellar.gateway.fm"
+        self.assertIn("https://horizon.stellar.org", stellar["rpc_endpoints"])
+        self.assertIn(soroban, stellar["rpc_endpoints"])
+        self.assertEqual(stellar["rpc_type_by_endpoint"][soroban], "stellar_soroban")
+        self.assertEqual(len(stellar["rpc_endpoints"]), len(set(stellar["rpc_endpoints"])))
+
+
 if __name__ == "__main__":
     unittest.main()
 
