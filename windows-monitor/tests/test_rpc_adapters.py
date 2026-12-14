@@ -100,6 +100,14 @@ class RpcAdapterTests(unittest.TestCase):
 
 
 class UpbitWalletStatusTests(unittest.TestCase):
+    def test_upbit_jwt_uses_hs512_and_nonce(self):
+        token = app.create_upbit_token("access", "secret")
+        header = app.jwt.get_unverified_header(token)
+        payload = app.jwt.decode(token, options={"verify_signature": False})
+        self.assertEqual(header["alg"], "HS512")
+        self.assertEqual(payload["access_key"], "access")
+        self.assertTrue(payload["nonce"])
+
     def test_wallet_status_parser_keeps_network_and_block_fields(self):
         payload = [{
             "currency": "ETH", "net_type": "ETH", "network_name": "Ethereum",
