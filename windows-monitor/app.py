@@ -85,10 +85,14 @@ def load_exchange_markets(client):
         response=client.get(url); response.raise_for_status()
         for item in response.json():
             pair=item.get("market","")
-            ticker=pair.split("-")[-1].upper()
-            if ticker and ticker != "KRW":
-                all_markets.append({"exchange":exchange,"ticker":ticker,"pair":pair,
-                    "name":item.get("korean_name") or item.get("english_name") or ticker})
+            parts=[p.upper() for p in pair.split("-") if p]
+            # A market pair can contain two crypto assets (for example BTC-ETH).
+            # Keep both as listed assets; exclude fiat quote currencies only.
+            for ticker in parts:
+                if ticker not in ("KRW","USD"):
+                    all_markets.append({"exchange":exchange,"ticker":ticker,"pair":pair,
+                        "name":(item.get("korean_name") or item.get("english_name") or ticker)
+                        if ticker == parts[-1] else ticker})
     return all_markets
 
 class Monitor(threading.Thread):
@@ -113,9 +117,10 @@ class Monitor(threading.Thread):
             known={str(t).upper() for c in self.chains for t in c.get("tickers_affected",[c["ticker"]])}
             unique={}
             for m in markets:
-                unique.setdefault(m["ticker"],m)
-            unknown=[m for t,m in unique.items() if t not in known]
-            self.events.put(("info",None,f"거래소 목록 갱신: 업비트·빗썸 {len(markets)}개 거래 페어 / {len(unique)}개 티커 · 네트워크 미매핑 {len(unknown)}개"))
+                unique.setdefault((m["exchange"],m["ticker"]),m)
+            unique_tickers={m["ticker"] for m in unique.values()}
+            unknown=[m for m in unique.values() if m["ticker"] not in known]
+            self.events.put(("info",None,f"거래소 목록 갱신: {len(unique_tickers)}개 고유 티커 / {len(unique)}개 거래소별 티커 항목 · 네트워크 미매핑 {len({m['ticker'] for m in unknown})}개"))
             for m in unknown:
                 row={"chain_id":"unmapped-"+m["ticker"],"name":m["name"],"ticker":m["ticker"]}
                 self.events.put(("unmapped",row,f"{m['exchange']} {m['pair']} · 네트워크 연결 정보가 없어 블록 감시 불가"))
