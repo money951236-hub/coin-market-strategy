@@ -36,6 +36,26 @@ class FakeClient:
         return self.post_response
 
 
+class ExchangeMarketParserTests(unittest.TestCase):
+    def test_upbit_krw_pair_counts_only_base_asset(self):
+        rows = app.parse_exchange_market_assets("업비트", [
+            {"market": "KRW-BTC", "korean_name": "비트코인"},
+        ])
+        self.assertEqual([(row["ticker"], row["name"]) for row in rows], [("BTC", "비트코인")])
+
+    def test_crypto_quote_pair_does_not_count_quote_as_listed_asset(self):
+        rows = app.parse_exchange_market_assets("빗썸", [
+            {"market": "BTC-ETH", "korean_name": "이더리움"},
+            {"market": "USDT-SOL", "english_name": "Solana"},
+        ])
+        self.assertEqual([row["ticker"] for row in rows], ["ETH", "SOL"])
+
+    def test_invalid_market_code_is_ignored(self):
+        self.assertEqual(app.parse_exchange_market_assets("업비트", [
+            {"market": "INVALID"}, {"market": "KRW"},
+        ]), [])
+
+
 class RpcAdapterTests(unittest.TestCase):
     def test_evm_hex_block_height(self):
         client = FakeClient(post_response=FakeResponse({"result": "0x10"}))
