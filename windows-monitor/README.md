@@ -311,3 +311,10 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - IOTA는 블록이 아닌 실행 체크포인트를 감시하며, 별도 `iota_checkpoint` 표시를 유지합니다.
 
 - CI trigger: validate Starknet STRK mapping and Terra three-provider height quorum.
+
+
+## 96개 네트워크 후보: TON Mainnet (2026-12-14)
+- 빗썸의 정확한 `net_type=TON` 식별자를 TON Mainnet에 매핑했습니다.
+- TON은 shard chain들과 이를 참조하는 masterchain 구조이므로, 최신 masterchain block의 `last.seqno`를 진행 지표로 사용합니다. 이는 모든 shard의 블록 수를 합산한 값이 아닙니다.
+- JSON-RPC `getMasterchainInfo`를 사용하며 TON Center, OnFinality, Tatum 공개 RPC 3곳을 설정했습니다. TON Center는 API 키 없이도 요청을 허용하지만 1 request/second 제한을 둡니다. ChainPulse의 기본 점검 주기는 이보다 낮은 빈도입니다.
+- RPC 응답은 CI에서 실시간 검증합니다. RPC 응답 실패는 네트워크 정지 판정과 구분합니다.

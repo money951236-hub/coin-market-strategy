@@ -1521,6 +1521,23 @@
       ],
       "stall_multiplier": 10,
       "minimum_stall_seconds": 90
+    },
+    {
+      "chain_id": "ton_mainnet",
+      "name": "TON Mainnet",
+      "ticker": "TON",
+      "rpc_type": "ton_masterchain",
+      "rpc_endpoints": [
+        "https://toncenter.com/api/v2/jsonRPC",
+        "https://ton.api.onfinality.io/public/jsonRPC",
+        "https://ton-mainnet.gateway.tatum.io/jsonRPC"
+      ],
+      "avg_block_time": 5,
+      "tickers_affected": [
+        "TON"
+      ],
+      "stall_multiplier": 5,
+      "minimum_stall_seconds": 180
     }
   ]
 }
