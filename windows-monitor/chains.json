@@ -323,8 +323,9 @@
       "ticker": "XTZ",
       "rpc_type": "tezos",
       "rpc_endpoints": [
-        "https://mainnet.api.tez.ie",
-        "https://rpc.tzkt.io/mainnet"
+        "https://rpc.tzbeta.net",
+        "https://rpc.tzkt.io/mainnet",
+        "https://mainnet.smartpy.io"
       ],
       "avg_block_time": 10,
       "tickers_affected": [
