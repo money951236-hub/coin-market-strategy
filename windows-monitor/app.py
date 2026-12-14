@@ -233,6 +233,7 @@ NETWORK_ALIASES = {
     # a chain from the asset ticker: the same asset can exist on many networks.
     "BTC": "bitcoin", "BITCOIN": "bitcoin",
     "ETH": "ethereum", "ETHEREUM": "ethereum", "ETHEREUMERC20": "ethereum",
+    "BSC": "bnb_smart_chain", "BASEETH": "base",
     "TRX": "tron", "TRON": "tron", "TRC20": "tron",
     "XRP": "xrpl", "XRPL": "xrpl", "XRPLEDGER": "xrpl",
     "SOL": "solana", "SOLANA": "solana",
