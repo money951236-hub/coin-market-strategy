@@ -488,6 +488,22 @@
       "tickers_affected": [],
       "stall_multiplier": 3,
       "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "polkadot_asset_hub",
+      "name": "Polkadot Asset Hub",
+      "ticker": "DOT",
+      "rpc_type": "substrate",
+      "rpc_endpoints": [
+        "https://asset-hub-polkadot-rpc.n.dwellir.com",
+        "https://asset-hub.selvagelabs.io"
+      ],
+      "avg_block_time": 12,
+      "tickers_affected": [
+        "DOT"
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
     }
   ]
 }
