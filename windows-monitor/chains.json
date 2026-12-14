@@ -1819,6 +1819,36 @@
       ],
       "stall_multiplier": 5,
       "minimum_stall_seconds": 180
+    },
+    {
+      "chain_id": "ardor",
+      "name": "Ardor Mainnet",
+      "ticker": "ARDR",
+      "rpc_type": "ardor_status",
+      "rpc_endpoints": [
+        "https://ardor.tools"
+      ],
+      "avg_block_time": 60,
+      "tickers_affected": [
+        "ARDR"
+      ],
+      "stall_multiplier": 5,
+      "minimum_stall_seconds": 300
+    },
+    {
+      "chain_id": "siacoin",
+      "name": "Sia Mainnet",
+      "ticker": "SC",
+      "rpc_type": "sia_explorer_tip",
+      "rpc_endpoints": [
+        "https://api.siascan.com"
+      ],
+      "avg_block_time": 600,
+      "tickers_affected": [
+        "SC"
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 1800
     }
   ]
 }
