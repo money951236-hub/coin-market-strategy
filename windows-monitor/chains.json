@@ -2171,7 +2171,8 @@
         "ICP"
       ],
       "stall_multiplier": 20,
-      "minimum_stall_seconds": 180
+      "minimum_stall_seconds": 180,
+      "progress_label": "서브넷 블록 높이"
     },
     {
       "chain_id": "ardor",
@@ -2203,7 +2204,8 @@
       "stall_multiplier": 15,
       "minimum_stall_seconds": 900,
       "progress_metric": "latest_data_round",
-      "confidence_note": "Single public Scan provider; round progress metric, not a conventional block height."
+      "confidence_note": "Single public Scan provider; round progress metric, not a conventional block height.",
+      "progress_label": "라운드"
     }
   ]
 }
