@@ -1123,6 +1123,22 @@
       ],
       "stall_multiplier": 4,
       "minimum_stall_seconds": 90
+    },
+    {
+      "chain_id": "shentu",
+      "name": "Shentu",
+      "ticker": "CTK",
+      "rpc_type": "tendermint",
+      "rpc_endpoints": [
+        "https://shentu-rpc.anonstake.com/",
+        "https://shentu-rpc.panthea.eu/"
+      ],
+      "avg_block_time": 6,
+      "tickers_affected": [
+        "CTK"
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
     }
   ]
 }
