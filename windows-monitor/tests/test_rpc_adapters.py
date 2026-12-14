@@ -67,6 +67,13 @@ class RpcAdapterTests(unittest.TestCase):
         self.assertEqual(app.rpc_height(client, "wax_get_info", "https://wax.example"), 467332426)
         self.assertEqual(client.last_get_args[0], "https://wax.example/v1/chain/get_info")
 
+    def test_expected_terminal_state_for_zilliqa(self):
+        chain = {"chain_id":"zilliqa","terminal_height":42940800}
+        self.assertFalse(app.is_expected_terminal_state(chain, 42940799))
+        self.assertTrue(app.is_expected_terminal_state(chain, 42940800))
+        self.assertTrue(app.is_expected_terminal_state(chain, 42940801))
+        self.assertFalse(app.is_expected_terminal_state({"chain_id":"ethereum"}, 999999999))
+
     def test_zilliqa_evm_block_height(self):
         client = FakeClient(post_response=FakeResponse({"result":"0x1234"}))
         self.assertEqual(app.rpc_height(client, "evm", "https://api.zilliqa.com"), 4660)
