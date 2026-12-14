@@ -217,3 +217,5 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - 빗썸의 정확한 `WAVES` 네트워크 식별자를 Waves Mainnet에 연결했습니다.
 - Waves 공식 공개 노드 풀 `nodes.wavesnodes.com`의 `/blocks/height` 응답을 읽습니다.
 - 기본 공개 엔드포인트는 1곳이므로 단일 제공자 상태로 취급합니다. 공식 문서가 공개 노드의 응답 캐시와 요청 제한 가능성을 안내하므로 단일 조회 실패는 체인 중단으로 확정하지 않습니다.
+
+- WAX의 최소 경보 기준은 초당 블록 생성 특성을 고려하되, 오탐 방지를 위해 최소 60초로 설정했습니다.
