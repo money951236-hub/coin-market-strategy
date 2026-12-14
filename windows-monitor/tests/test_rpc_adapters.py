@@ -195,6 +195,22 @@ class ExchangeNetworkResolutionTests(unittest.TestCase):
 
 
 class BithumbPublicMultichainStatusTests(unittest.TestCase):
+    def test_parses_public_network_catalog(self):
+        catalog = app.parse_bithumb_public_network_catalog({
+            "status": "0000",
+            "data": [
+                {"net_type": "ETH", "net_name": "Ethereum"},
+                {"net_type": "ARB_ETH", "net_name": "Arbitrum One"},
+                None,
+            ],
+        })
+        self.assertEqual(catalog["ETH"], "Ethereum")
+        self.assertEqual(catalog["ARB_ETH"], "Arbitrum One")
+
+    def test_rejects_invalid_network_catalog(self):
+        with self.assertRaises(ValueError):
+            app.parse_bithumb_public_network_catalog({"status": "5600", "data": []})
+
     def test_parses_live_public_multichain_response(self):
         entries = app.parse_bithumb_public_multichain_status({
             "status": "0000",
@@ -204,13 +220,14 @@ class BithumbPublicMultichainStatusTests(unittest.TestCase):
                 {"currency": "USDT", "net_type": "TRX", "deposit_status": 0, "withdrawal_status": 1},
                 {"currency": "XRP", "net_type": "XRP", "deposit_status": 0, "withdrawal_status": 0},
             ],
-        })
+        }, {"ARB_ETH": "Arbitrum One"})
         self.assertEqual(len(entries), 4)
         self.assertEqual(entries[0]["wallet_state"], "working")
         self.assertEqual(entries[1]["wallet_state"], "deposit_only")
         self.assertEqual(entries[2]["wallet_state"], "withdraw_only")
         self.assertEqual(entries[3]["wallet_state"], "paused")
         self.assertEqual(entries[1]["net_type"], "ARB_ETH")
+        self.assertEqual(entries[1]["network_name"], "Arbitrum One")
 
     def test_deduplicates_currency_and_network_pair(self):
         entries = app.parse_bithumb_public_multichain_status({
