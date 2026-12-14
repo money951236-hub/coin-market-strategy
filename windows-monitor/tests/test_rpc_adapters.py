@@ -1,0 +1,111 @@
+import sys
+import unittest
+from pathlib import Path
+from unittest.mock import Mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import app
+
+
+class FakeResponse:
+    def __init__(self, payload=None, text=""):
+        self.payload = payload or {}
+        self.text = text
+
+    def raise_for_status(self):
+        return None
+
+    def json(self):
+        return self.payload
+
+
+class FakeClient:
+    def __init__(self, get_response=None, post_response=None):
+        self.get_response = get_response or FakeResponse()
+        self.post_response = post_response or FakeResponse()
+
+    def get(self, *args, **kwargs):
+        return self.get_response
+
+    def post(self, *args, **kwargs):
+        return self.post_response
+
+
+class RpcAdapterTests(unittest.TestCase):
+    def test_evm_hex_block_height(self):
+        client = FakeClient(post_response=FakeResponse({"result": "0x10"}))
+        self.assertEqual(app.rpc_height(client, "evm", "https://rpc.example"), 16)
+
+    def test_bitcoin_esplora_tip(self):
+        client = FakeClient(get_response=FakeResponse(text="900000"))
+        self.assertEqual(app.rpc_height(client, "bitcoin_esplora", "https://explorer.example/"), 900000)
+
+    def test_tendermint_status(self):
+        payload = {"result": {"sync_info": {"latest_block_height": "12345"}}}
+        self.assertEqual(app.rpc_height(FakeClient(get_response=FakeResponse(payload)), "tendermint", "https://rpc.example"), 12345)
+
+    def test_solana_finalized_slot(self):
+        client = FakeClient(post_response=FakeResponse({"result": 300}))
+        self.assertEqual(app.rpc_height(client, "solana", "https://rpc.example"), 300)
+
+    def test_sui_checkpoint(self):
+        client = FakeClient(post_response=FakeResponse({"result": "456"}))
+        self.assertEqual(app.rpc_height(client, "sui", "https://rpc.example"), 456)
+
+    def test_aptos_block_height(self):
+        client = FakeClient(get_response=FakeResponse({"block_height": "789"}))
+        self.assertEqual(app.rpc_height(client, "aptos", "https://rpc.example"), 789)
+
+    def test_tezos_level(self):
+        client = FakeClient(get_response=FakeResponse({"level": 42}))
+        self.assertEqual(app.rpc_height(client, "tezos", "https://rpc.example"), 42)
+
+    def test_algorand_round(self):
+        client = FakeClient(get_response=FakeResponse({"last-round": 99}))
+        self.assertEqual(app.rpc_height(client, "algorand", "https://rpc.example"), 99)
+
+    def test_cardano_tip(self):
+        client = FakeClient(get_response=FakeResponse([{"block_no": 88}]))
+        self.assertEqual(app.rpc_height(client, "cardano", "https://koios.example/api/v1"), 88)
+
+    def test_substrate_header(self):
+        client = FakeClient(post_response=FakeResponse({"result": {"number": "0x2a"}}))
+        self.assertEqual(app.rpc_height(client, "substrate", "https://rpc.example"), 42)
+
+    def test_tron_block_number(self):
+        payload = {"block_header": {"raw_data": {"number": 123}}}
+        self.assertEqual(app.rpc_height(FakeClient(post_response=FakeResponse(payload)), "tron", "https://rpc.example"), 123)
+
+    def test_xrpl_validated_ledger(self):
+        client = FakeClient(post_response=FakeResponse({"result": {"ledger_index": 456}}))
+        self.assertEqual(app.rpc_height(client, "xrpl", "https://rpc.example"), 456)
+
+    def test_near_final_block(self):
+        payload = {"result": {"header": {"height": 987}}}
+        self.assertEqual(app.rpc_height(FakeClient(post_response=FakeResponse(payload)), "near", "https://rpc.example"), 987)
+
+    def test_stellar_latest_ledger(self):
+        payload = {"_embedded": {"records": [{"sequence": 654}]}}
+        self.assertEqual(app.rpc_height(FakeClient(get_response=FakeResponse(payload)), "stellar", "https://horizon.example"), 654)
+
+    def test_hedera_latest_block(self):
+        payload = {"blocks": [{"number": 321}]}
+        self.assertEqual(app.rpc_height(FakeClient(get_response=FakeResponse(payload)), "hedera_mirror", "https://mirror.example"), 321)
+
+
+class ChainConfigTests(unittest.TestCase):
+    def test_chain_ids_are_unique_and_adapters_exist(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        import json
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        ids = [chain["chain_id"] for chain in chains]
+        self.assertEqual(len(ids), len(set(ids)))
+        supported = {"evm", "tendermint", "solana", "sui", "aptos", "tezos",
+                     "algorand", "cardano", "substrate", "bitcoin_esplora",
+                     "tron", "xrpl", "near", "stellar", "hedera_mirror"}
+        self.assertTrue(all(chain["rpc_type"] in supported for chain in chains))
+        self.assertTrue(all(chain.get("rpc_endpoints") for chain in chains))
+
+
+if __name__ == "__main__":
+    unittest.main()
