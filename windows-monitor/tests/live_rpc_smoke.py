@@ -72,6 +72,16 @@ def probe_bithumb_multichain_status():
             "sample_value_keys": [],
             "sample_values": [],
         }
+        if isinstance(data, list):
+            result["network_row_count"] = len(data)
+            result["currency_count"] = len({str(item.get("currency", "")).upper() for item in data
+                if isinstance(item, dict) and item.get("currency")})
+            result["network_types"] = sorted({str(item.get("net_type", "")).upper() for item in data
+                if isinstance(item, dict) and item.get("net_type")})
+            result["status_pairs"] = sorted({
+                f"{item.get('deposit_status')}:{item.get('withdrawal_status')}"
+                for item in data if isinstance(item, dict)
+            })
         if isinstance(data, dict):
             sample_items = list(data.items())[:5]
             result["sample_keys"] = [str(key) for key, _ in sample_items]
