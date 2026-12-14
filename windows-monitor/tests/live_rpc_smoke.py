@@ -2,6 +2,8 @@ import concurrent.futures
 import json
 import os
 import sys
+import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 import httpx
@@ -15,11 +17,20 @@ def probe(chain):
     results = []
     with httpx.Client(timeout=8.0, headers={"User-Agent": "ChainPulse-Live-Smoke/1.0"}) as client:
         for endpoint in chain.get("rpc_endpoints", []):
+            started = time.perf_counter()
             try:
                 height = app.rpc_height(client, chain["rpc_type"], endpoint)
-                results.append((endpoint, True, str(height)))
+                results.append({
+                    "endpoint": endpoint, "ok": True, "height": str(height),
+                    "latency_ms": round((time.perf_counter() - started) * 1000, 1),
+                    "error": None,
+                })
             except Exception as exc:
-                results.append((endpoint, False, f"{type(exc).__name__}: {str(exc)[:140]}"))
+                results.append({
+                    "endpoint": endpoint, "ok": False, "height": None,
+                    "latency_ms": round((time.perf_counter() - started) * 1000, 1),
+                    "error": f"{type(exc).__name__}: {str(exc)[:200]}",
+                })
     return chain, results
 
 
@@ -29,37 +40,51 @@ def main():
     with concurrent.futures.ThreadPoolExecutor(max_workers=10) as pool:
         results = list(pool.map(probe, chains))
 
+    report = {
+        "checked_at_utc": datetime.now(timezone.utc).isoformat(),
+        "meaning": "Endpoint reachability snapshot only; not proof of chain health or halt.",
+        "network_count": len(chains),
+        "networks": [],
+    }
     lines = [
-        "## ChainPulse live RPC smoke test",
-        "",
-        "Informational only: a failed public RPC probe is not evidence of a chain halt.",
-        "",
+        "## ChainPulse live RPC smoke test", "",
+        "A successful result means the configured endpoint returned a parseable height. "
+        "It does not prove chain liveness; a failure does not prove a chain halt.", "",
         "| Network | Ticker | RPC result | Details |",
         "|---|---:|---:|---|",
     ]
-    passed = 0
-    failed = 0
+    passed = failed = 0
     for chain, endpoints in results:
-        good = [r for r in endpoints if r[1]]
-        bad = [r for r in endpoints if not r[1]]
-        if good:
-            passed += 1
-            detail = "; ".join(f"height {r[2]}" for r in good)
-            status = "PASS"
-        else:
-            failed += 1
-            status = "UNAVAILABLE"
-            detail = "; ".join(r[2] for r in bad) or "No RPC endpoint configured"
-        lines.append(f"| {chain['name']} | {chain['ticker']} | {status} | {detail.replace('|', '/')} |")
+        good = [r for r in endpoints if r["ok"]]
+        bad = [r for r in endpoints if not r["ok"]]
+        status = "PASS" if good else "UNAVAILABLE"
+        passed += bool(good)
+        failed += not bool(good)
+        details = "; ".join(
+            f"height {r['height']} ({r['latency_ms']} ms)" if r["ok"] else
+            f"{r['error']} ({r['latency_ms']} ms)" for r in endpoints
+        ) or "No RPC endpoint configured"
+        lines.append(f"| {chain['name']} | {chain['ticker']} | {status} | {details.replace('|', '/')} |")
+        report["networks"].append({
+            "chain_id": chain["chain_id"], "name": chain["name"],
+            "ticker": chain["ticker"], "rpc_type": chain["rpc_type"],
+            "status": status, "endpoints": endpoints,
+        })
 
-    lines += ["", f"Summary: {passed}/{len(chains)} networks responded; {failed} unavailable at test time."]
+    report["responding_networks"] = int(passed)
+    report["unavailable_networks"] = int(failed)
+    report_path = ROOT / "live_rpc_report.json"
+    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    lines += ["", f"Summary: {passed}/{len(chains)} networks had at least one responding endpoint; "
+              f"{failed} unavailable at test time.", "",
+              "Detailed endpoint report: live_rpc_report.json"]
     summary = "\n".join(lines) + "\n"
     print(summary)
     summary_path = os.getenv("GITHUB_STEP_SUMMARY")
     if summary_path:
         with open(summary_path, "a", encoding="utf-8") as stream:
             stream.write(summary)
-    # Keep this diagnostic non-blocking: public RPC downtime must not prevent packaging.
+    # Diagnostic only: public RPC downtime must not prevent packaging.
     return 0
 
 
