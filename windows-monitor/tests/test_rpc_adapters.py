@@ -1127,6 +1127,14 @@ class PayProtocolBlockHeightTests(unittest.TestCase):
         chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
         self.assertEqual(app.resolve_exchange_network({"currency":"PCI","net_type":"PCI"}, chains)["chain_id"], "payprotocol")
 
+class SequencedClient:
+    def __init__(self, responses):
+        self.responses = list(responses)
+        self.calls = []
+    def post(self, *args, **kwargs):
+        self.calls.append({"url": args[0], **kwargs})
+        return self.responses.pop(0)
+
 class LuniverseAdapterTests(unittest.TestCase):
     def test_luniverse_verifies_chain_id_256_then_reads_height(self):
         client = SequencedClient([FakeResponse({"result":"0x100"}), FakeResponse({"result":"0x1234"})])
