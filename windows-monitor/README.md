@@ -17,7 +17,7 @@
 - 업비트 API 키를 앱의 '업비트 API 설정'에서 선택적으로 등록하면 `/v1/status/wallet`을 60초 간격으로 조회합니다. API 키는 Windows 자격 증명 관리자에 저장하고 저장소나 채팅으로 전송하지 않습니다. 업비트 공식 문서상 이 API는 별도 권한 그룹 없이 호출 가능하며, 호출 PC의 공인 IP를 API 키 허용 목록에 등록해야 합니다. 이 기능은 읽기 전용으로 지갑/블록 상태를 조회하며 매매 기능은 없습니다.
 - 업비트 공식 상태는 거래소가 제공하는 보조 신호입니다. `delayed`/`inactive`는 거래소 측 이상 상태로 경고하며, 외부 RPC 결과와 교차 확인해야 실제 체인 중단으로 판단할 수 있습니다.
 
-- 빗썸 API 키는 앱의 '빗썸 API 설정'에서 선택적으로 저장합니다. 공식 문서상 `/v1/status/wallet`은 JWT 인증이 필요합니다. 키는 Windows 자격 증명 관리자에 저장하며, API 발급 시 입출금 현황 조회에 필요한 권한만 선택하고 주문·출금 권한은 부여하지 마세요. API 응답의 실제 필드와 사용자의 키/IP 권한은 앱에서 인증을 실행해 확인합니다.
+- 빗썸 API 키는 앱의 '빗썸 API 설정'에서 선택적으로 저장합니다. 공식 문서상 `/v1/status/wallet`은 JWT 인증이 필요합니다. 키는 Windows 자격 증명 관리자에 저장하며, API 발급 시 입출금 현황 조회에 필요한 권한만 선택하고 주문·출금 권한은 부여하지 마세요. 공식 응답 필드 `currency`, `wallet_state`, `block_state`, `block_height`, `block_updated_at`, `block_elapsed_minutes`, `net_type`, `network_name`을 읽습니다. 단, 사용자의 키/IP 권한 및 실제 계정 응답은 앱에서 인증해야 확인할 수 있습니다.
 
 - 업비트 응답의 공식 필드명 `block_elapsed_minutes`를 읽어 마지막 블록 갱신 후 경과한 분도 표시합니다. 네트워크 매핑은 식별자 `net_type`만 사용하며 티커나 표시용 이름으로 추측하지 않습니다. 코인 티커만으로 체인을 추정하지 않습니다.
 
@@ -91,3 +91,10 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - Without a key, the Ankr endpoint is skipped as a credential configuration issue; the public Sui Foundation GraphQL endpoint remains active.
 - Ankr documents this GraphQL endpoint as Premium-only. Users should confirm plan/price before creating or entering a key.
 - Source: https://www.ankr.com/docs/rpc-service/chains/chains-api/sui/graphql/
+
+
+## 거래소 블록 높이와 외부 RPC 비교 (2026-12-14)
+- 업비트와 빗썸 공식 지갑 상태 응답에 블록 높이/마지막 갱신 경과 정보가 있을 때, 동일한 명시적 `net_type`으로 매핑된 체인의 외부 RPC 합의 높이와 비교합니다.
+- 외부 RPC가 최소 2곳에서 같은 높이에 합의하고, 그 관측이 2분 이내이며, 거래소의 블록 갱신 경과가 5분 이상이고 외부 높이가 더 높은 경우에만 "갱신 지연 후보" 참고 경고를 냅니다.
+- RPC 응답 불일치, 한 곳만 응답, 오래된 관측, 거래소 높이 누락 시 비교 경고를 내지 않습니다. 이 신호만으로 체인 중단을 확정하지 않습니다.
+- 업비트 문서는 입출금 상태 정보가 실제 상태보다 수 분 지연될 수 있다고 명시합니다. 빗썸 공식 API 레퍼런스에도 블록 높이 및 갱신 경과 필드가 설명되어 있습니다.
