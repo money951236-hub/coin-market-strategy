@@ -320,3 +320,11 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - RPC 응답은 CI에서 실시간 검증합니다. RPC 응답 실패는 네트워크 정지 판정과 구분합니다.
 
 - CI trigger: validate TON masterchain seqno adapter, exact TON network mapping, and all 96 configured networks.
+
+
+## 100개 네트워크 후보 추가 (2026-12-14)
+- 빗썸의 정확한 `net_type` 식별자 `FCT2`, `BSV`, `XPR`, `VAULTA`를 각각 FirmaChain, Bitcoin SV, XPR Network, Vaulta에 연결했습니다.
+- FirmaChain은 Tendermint `/status`, Bitcoin SV는 `getblockcount`, XPR/Vaulta는 Antelope `/v1/chain/get_info`의 `head_block_num`을 읽습니다.
+- 공개 엔드포인트는 공식 문서/운영자 안내에 근거해 등록했습니다. 실제 응답 여부와 높이 비교는 CI 라이브 점검 보고서로 확인해야 합니다.
+- Vaulta는 이번 후보 중 공개 RPC를 1곳만 등록했으므로 독립 공급자 합의가 아닌 단일 공급자 신호로 취급합니다.
+- QuarkChain은 여러 shard별 높이를 따로 확인해야 하므로 단일 높이로 잘못 단순화하지 않고 미매핑 상태로 유지합니다.
