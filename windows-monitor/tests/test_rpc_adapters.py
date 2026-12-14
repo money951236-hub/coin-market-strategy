@@ -137,6 +137,30 @@ class RpcAdapterTests(unittest.TestCase):
 
 
 
+class ExchangeStatusWarningTests(unittest.TestCase):
+    def test_paused_wallet_is_warning(self):
+        self.assertTrue(app.is_exchange_status_warning({"wallet_state":"paused","block_state":"normal"}))
+
+    def test_withdraw_only_is_warning(self):
+        self.assertTrue(app.is_exchange_status_warning({"wallet_state":"withdraw_only","block_state":"normal"}))
+
+    def test_deposit_only_is_warning(self):
+        self.assertTrue(app.is_exchange_status_warning({"wallet_state":"deposit_only","block_state":"normal"}))
+
+    def test_unsupported_wallet_is_warning(self):
+        self.assertTrue(app.is_exchange_status_warning({"wallet_state":"unsupported"}))
+
+    def test_delayed_or_inactive_block_is_warning(self):
+        self.assertTrue(app.is_exchange_status_warning({"wallet_state":"working","block_state":"delayed"}))
+        self.assertTrue(app.is_exchange_status_warning({"wallet_state":"working","block_state":"inactive"}))
+
+    def test_normal_status_is_not_warning(self):
+        self.assertFalse(app.is_exchange_status_warning({"wallet_state":"working","block_state":"normal"}))
+
+    def test_missing_status_is_not_misclassified_as_warning(self):
+        self.assertFalse(app.is_exchange_status_warning({"wallet_state":None,"block_state":None}))
+
+
 class ExchangeNetworkResolutionTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
