@@ -53,3 +53,8 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 
 ## Celestia secondary RPC (2026-12-14)
 - Added `https://rpc.celestia.pops.one` as a second Celestia mainnet CometBFT RPC. The endpoint is listed by Celestia's Mainnet Beta documentation as a community consensus endpoint. It is a community-operated endpoint without a production SLA; it must pass the live CI probe before being treated as currently reachable.
+
+
+## MediBloc secondary RPC (2026-12-14)
+- Added `https://medibloc-rpc.publicnode.com` as an additional Panacea mainnet CometBFT RPC. PublicNode lists this endpoint as MediBloc mainnet RPC; MediBloc's own mainnet repository continues to identify `https://rpc.gopanacea.org` as its RPC endpoint.
+- This is an independently operated community provider, not a MediBloc-operated node. Live CI probing is informational and does not establish an uptime guarantee.
