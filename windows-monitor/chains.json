@@ -325,6 +325,45 @@
       "tickers_affected": [
         "XRP"
       ]
+    },
+    {
+      "chain_id": "near",
+      "name": "NEAR Protocol",
+      "ticker": "NEAR",
+      "rpc_type": "near",
+      "rpc_endpoints": [
+        "https://rpc.mainnet.near.org"
+      ],
+      "avg_block_time": 1,
+      "tickers_affected": [
+        "NEAR"
+      ]
+    },
+    {
+      "chain_id": "stellar",
+      "name": "Stellar",
+      "ticker": "XLM",
+      "rpc_type": "stellar",
+      "rpc_endpoints": [
+        "https://horizon.stellar.org"
+      ],
+      "avg_block_time": 5,
+      "tickers_affected": [
+        "XLM"
+      ]
+    },
+    {
+      "chain_id": "hedera",
+      "name": "Hedera",
+      "ticker": "HBAR",
+      "rpc_type": "hedera_mirror",
+      "rpc_endpoints": [
+        "https://mainnet-public.mirrornode.hedera.com"
+      ],
+      "avg_block_time": 3,
+      "tickers_affected": [
+        "HBAR"
+      ]
     }
   ]
 }
