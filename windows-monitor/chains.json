@@ -600,6 +600,76 @@
       ],
       "stall_multiplier": 3,
       "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "linea",
+      "name": "Linea",
+      "ticker": "ETH",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://rpc.linea.build",
+        "https://linea.rpc.thirdweb.com"
+      ],
+      "avg_block_time": 2,
+      "tickers_affected": [],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "scroll",
+      "name": "Scroll",
+      "ticker": "ETH",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://rpc.scroll.io",
+        "https://scroll.drpc.org"
+      ],
+      "avg_block_time": 3,
+      "tickers_affected": [],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "zksync_era",
+      "name": "zkSync Era",
+      "ticker": "ETH",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://mainnet.era.zksync.io",
+        "https://zksync.drpc.org"
+      ],
+      "avg_block_time": 1,
+      "tickers_affected": [],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "taiko",
+      "name": "Taiko",
+      "ticker": "ETH",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://rpc.mainnet.taiko.xyz",
+        "https://taiko-rpc.publicnode.com"
+      ],
+      "avg_block_time": 2,
+      "tickers_affected": [],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "manta_pacific",
+      "name": "Manta Pacific",
+      "ticker": "ETH",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://pacific-rpc.manta.network/http",
+        "https://manta-pacific.drpc.org"
+      ],
+      "avg_block_time": 2,
+      "tickers_affected": [],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
     }
   ]
 }
