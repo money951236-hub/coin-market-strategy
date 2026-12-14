@@ -521,7 +521,7 @@ class ChainConfigTests(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         supported = {"evm", "tendermint", "solana", "sui_graphql", "aptos", "tezos",
                      "algorand", "cardano", "substrate", "bitcoin_esplora",
-                     "tron", "xrpl", "near", "stellar_horizon", "stellar_soroban", "hedera_mirror", "vechain_rest", "dogecoin_jsonrpc", "dogecoin_blockcypher", "bch_bitcore", "bch_biggestfan", "bch_blockchair", "qtum_info", "wax_get_info", "steem_dynamic_properties", "waves_height", "iost_chain_info", "aelf_block_height", "ckb_tip", "hive_dynamic_properties", "ontology", "neo_jsonrpc", "multiversx_status", "arweave_info", "filecoin_chain_head", "stacks_info", "iota_checkpoint", "starknet_block", "ton_masterchain", "antelope_info", "bitcoin_jsonrpc", "casper_jsonrpc", "mina_graphql"}
+                     "tron", "xrpl", "near", "stellar_horizon", "stellar_soroban", "hedera_mirror", "vechain_rest", "dogecoin_jsonrpc", "dogecoin_blockcypher", "bch_bitcore", "bch_biggestfan", "bch_blockchair", "qtum_info", "wax_get_info", "steem_dynamic_properties", "waves_height", "iost_chain_info", "aelf_block_height", "ckb_tip", "hive_dynamic_properties", "ontology", "neo_jsonrpc", "multiversx_status", "arweave_info", "filecoin_chain_head", "stacks_info", "iota_checkpoint", "starknet_block", "ton_masterchain", "antelope_info", "bitcoin_jsonrpc", "casper_jsonrpc", "mina_graphql", "ark_public_api"}
         self.assertTrue(all(chain["rpc_type"] in supported for chain in chains))
         self.assertTrue(all(chain.get("rpc_endpoints") for chain in chains))
         self.assertTrue(all(float(chain.get("stall_multiplier", 0)) > 0 for chain in chains))
@@ -673,6 +673,20 @@ class CasperAndMinaAdapterTests(unittest.TestCase):
         config_path = Path(__file__).resolve().parents[1] / "chains.json"
         chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
         for net_type, expected in (("CSPR","casper"),("MINA","mina"),("BFC","bifrost_network"),("MON","monad"),("SOMI","somnia"),("XPL","plasma"),("0G","zero_g"),("MERL_BTC","merlin"),("INIT","initia"),("VANA","vana"),("MAPO","map_protocol"),("VERONA","verona")):
+            resolved = app.resolve_exchange_network({"currency":"unrelated-token","net_type":net_type}, chains)
+            self.assertEqual(resolved["chain_id"], expected)
+
+
+class ArkAndEnjinMappingTests(unittest.TestCase):
+    def test_ark_public_api_blockchain_height(self):
+        client = FakeClient(get_response=FakeResponse({"data":{"block":{"height":1234567,"id":"abc"},"supply":"1"}}))
+        self.assertEqual(app.rpc_height(client, "ark_public_api", "https://api.ark.io/api"), 1234567)
+        self.assertEqual(client.last_get_args[0], "https://api.ark.io/api/blockchain")
+
+    def test_exact_enjin_and_ark_exchange_mappings(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        for net_type, expected in (("ENJ","enjin_relaychain"),("ARK","ark")):
             resolved = app.resolve_exchange_network({"currency":"unrelated-token","net_type":net_type}, chains)
             self.assertEqual(resolved["chain_id"], expected)
 
