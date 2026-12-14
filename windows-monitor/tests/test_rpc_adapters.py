@@ -62,6 +62,31 @@ class RpcAdapterTests(unittest.TestCase):
         self.assertEqual(app.rpc_height(client, "vechain_rest", "https://mainnet.vechain.org"), 4660)
         self.assertEqual(client.last_get_args[0], "https://mainnet.vechain.org/blocks/best")
 
+    def test_dogecoin_jsonrpc_height(self):
+        client = FakeClient(post_response=FakeResponse({"result": 5000000, "error": None}))
+        self.assertEqual(app.rpc_height(client, "dogecoin_jsonrpc", "https://doge.example"), 5000000)
+        self.assertEqual(client.last_post_kwargs["json"]["method"], "getblockcount")
+
+    def test_dogecoin_blockcypher_height(self):
+        client = FakeClient(get_response=FakeResponse({"height": 5000001}))
+        self.assertEqual(app.rpc_height(client, "dogecoin_blockcypher", "https://doge.example/v1/doge/main"), 5000001)
+
+    def test_bitcoin_cash_bitcore_height(self):
+        self.assertEqual(app.rpc_height(FakeClient(get_response=FakeResponse({"height": 900001})), "bch_bitcore", "https://bch.example"), 900001)
+
+    def test_bitcoin_cash_biggestfan_height(self):
+        self.assertEqual(app.rpc_height(FakeClient(get_response=FakeResponse({"blocks": 900002})), "bch_biggestfan", "https://bch.example"), 900002)
+
+    def test_bitcoin_cash_blockchair_height(self):
+        payload = {"data": {"best_block_height": 900003}}
+        self.assertEqual(app.rpc_height(FakeClient(get_response=FakeResponse(payload)), "bch_blockchair", "https://bch.example"), 900003)
+
+    def test_dogecoin_and_bitcoin_cash_exact_network_mapping(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        self.assertEqual(app.resolve_exchange_network({"currency":"DOGE","net_type":"DOGE"}, chains)["chain_id"], "dogecoin")
+        self.assertEqual(app.resolve_exchange_network({"currency":"BCH","net_type":"BCH"}, chains)["chain_id"], "bitcoincash")
+
     def test_rpc_endpoint_height_summary_requires_close_tips_for_quorum(self):
         result = app.summarize_rpc_endpoint_heights([
             {"ok": True, "height": "100"},
@@ -399,7 +424,7 @@ class ChainConfigTests(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         supported = {"evm", "tendermint", "solana", "sui_graphql", "aptos", "tezos",
                      "algorand", "cardano", "substrate", "bitcoin_esplora",
-                     "tron", "xrpl", "near", "stellar_horizon", "stellar_soroban", "hedera_mirror", "vechain_rest"}
+                     "tron", "xrpl", "near", "stellar_horizon", "stellar_soroban", "hedera_mirror", "vechain_rest", "dogecoin_jsonrpc", "dogecoin_blockcypher", "bch_bitcore", "bch_biggestfan", "bch_blockchair"}
         self.assertTrue(all(chain["rpc_type"] in supported for chain in chains))
         self.assertTrue(all(chain.get("rpc_endpoints") for chain in chains))
         self.assertTrue(all(float(chain.get("stall_multiplier", 0)) > 0 for chain in chains))
