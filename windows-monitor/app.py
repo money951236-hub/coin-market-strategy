@@ -106,7 +106,7 @@ def parse_upbit_wallet_status(payload):
             "block_state": item.get("block_state"),
             "block_height": item.get("block_height"),
             "block_updated_at": item.get("block_updated_at"),
-            "block_elapsed_minutes": item.get("block_elapsed_minutes"),
+            "block_elapsed_minutes": item.get("block_elapsed_minute", item.get("block_elapsed_minutes")),
         })
     return parsed
 
