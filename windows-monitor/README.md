@@ -422,7 +422,7 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 
 ## Ardor ARDR 및 Canton CC 추가
 - 빗썸의 정확한 `net_type=ARDR`는 Ardor Mainnet의 `getBlockchainStatus` API에 연결합니다. 응답의 `numberOfBlocks - 1`을 최신 높이로 사용하고 testnet 응답은 거부합니다.
-- Canton(CC)은 확인한 공개 Scan 주소 3곳이 모두 HTTP 403을 반환해 감시 대상에 넣지 않았습니다. 접근 가능한 공용 읽기 API를 확보하기 전까지 미매핑으로 남깁니다.
+- Canton(CC)은 기존 Super Validator Scan 주소 3곳에서 HTTP 403이 확인되어 제외했으나, 이후 Canton Nodes가 제공하는 별도 무료 공개 API `https://api.cantonnodes.com/v0/round-of-latest-data`를 확인해 최신 데이터 라운드 지표로 다시 연결했습니다.
 - LUK(Luniverse)는 고객별 private chain 환경이라 공개 공통 RPC가 확인되지 않았고, PCI(PayProtocol)는 공개 설명서상 Hyperledger Fabric 기반의 허가형 체인이므로 일반 공개 RPC로 추측 매핑하지 않습니다. ICP는 IC Dashboard의 NNS Subnet block-height 시계열을 사용하며, 이는 ICP 전체 서브넷이 아닌 거래소 ICP ledger가 위치한 NNS subnet 진행도입니다.
 
 - ICP Dashboard 응답은 `block_height`의 [시각, 높이] 시계열 쌍으로 제공되므로, 각 쌍의 두 번째 값을 읽도록 파서를 보완했습니다.
