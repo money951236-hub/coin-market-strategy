@@ -240,6 +240,8 @@ NETWORK_ALIASES = {
     "TAIKOETH": "taiko", "MANTAETH": "manta_pacific",
     "BERA": "berachain", "S": "sonic", "HYPE": "hyperevm",
     "FRAX": "fraxtal", "RON": "ronin",
+    "REI": "rei", "ETHW": "ethereum_pow", "META": "metadium",
+    "MTLETH": "metal_l2",
     "TRX": "tron", "TRON": "tron", "TRC20": "tron",
     "XRP": "xrpl", "XRPL": "xrpl", "XRPLEDGER": "xrpl",
     "SOL": "solana", "SOLANA": "solana",
