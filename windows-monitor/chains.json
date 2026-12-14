@@ -119,7 +119,8 @@
       "ticker": "CRO",
       "rpc_type": "tendermint",
       "rpc_endpoints": [
-        "https://cronos-pos-rpc.publicnode.com"
+        "https://cronos-pos-rpc.publicnode.com",
+        "https://cryptocom-rpc.polkachu.com"
       ],
       "avg_block_time": 6,
       "tickers_affected": [
