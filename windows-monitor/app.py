@@ -108,14 +108,27 @@ def read_chain(client, chain):
     for endpoint in chain.get("rpc_endpoints", []):
         headers = None
         auth_kind = endpoint_auth.get(endpoint)
+        api_key = None
+        resolved_endpoint = endpoint
         if auth_kind == "hgraph_api_key":
             api_key = keyring.get_password("ChainPulse", "hgraph_api_key")
             if not api_key:
                 errors.append("Hgraph API 키 미설정")
                 continue
             headers = {"X-API-KEY": api_key}
-        try: values.append(rpc_height(client, endpoint_types.get(endpoint, chain["rpc_type"]), endpoint, headers=headers))
-        except Exception as exc: errors.append(str(exc)[:100])
+        elif auth_kind == "ankr_sui_graphql_key":
+            api_key = keyring.get_password("ChainPulse", "ankr_sui_graphql_key")
+            if not api_key:
+                errors.append("Ankr Sui API 키 미설정")
+                continue
+            resolved_endpoint = endpoint.replace("{api_key}", api_key)
+        try:
+            values.append(rpc_height(client, endpoint_types.get(endpoint, chain["rpc_type"]), resolved_endpoint, headers=headers))
+        except Exception as exc:
+            error_text = str(exc)
+            if api_key:
+                error_text = error_text.replace(api_key, "[API KEY REDACTED]")
+            errors.append(error_text[:100])
     return chain, values, errors
 
 def create_upbit_token(access_key, secret_key):
@@ -452,6 +465,7 @@ class App:
         ttk.Button(top,text="업비트 API 설정",command=self.upbit_settings).pack(side="right",padx=4)
         ttk.Button(top,text="빗썸 API 설정",command=self.bithumb_settings).pack(side="right",padx=4)
         ttk.Button(top,text="Hedera API 설정",command=self.hedera_settings).pack(side="right",padx=4)
+        ttk.Button(top,text="Sui API 설정",command=self.sui_settings).pack(side="right",padx=4)
         self.start_btn=ttk.Button(top,text="감시 시작",command=self.start); self.start_btn.pack(side="right",padx=4)
         self.stop_btn=ttk.Button(top,text="감시 중지",command=self.pause,state="disabled"); self.stop_btn.pack(side="right",padx=4)
         self.summary=ttk.Label(root,text="시작을 누르면 감시를 시작합니다.",padding=(10,0)); self.summary.pack(anchor="w")
@@ -495,6 +509,33 @@ class App:
                     messagebox.showwarning("입력 확인","Access Key와 Secret Key를 모두 입력하거나 모두 비워 주세요.",parent=win); return
             except Exception as exc:
                 messagebox.showerror("저장 실패",f"Windows 자격 증명 관리자에 저장하지 못했습니다.\n{exc}",parent=win); return
+            win.destroy()
+        buttons=ttk.Frame(win,padding=(16,0)); buttons.pack(fill="x")
+        ttk.Button(buttons,text="저장",command=save).pack(side="right",padx=4)
+        ttk.Button(buttons,text="닫기",command=win.destroy).pack(side="right",padx=4)
+
+    def sui_settings(self):
+        win=tk.Toplevel(self.root); win.title("Sui 보조 RPC 설정"); win.geometry("570x285")
+        win.transient(self.root); win.grab_set()
+        ttk.Label(win,text="Ankr Sui GraphQL API 키 (선택 사항)",font=("맑은 고딕",12,"bold")).pack(anchor="w",padx=16,pady=(16,8))
+        ttk.Label(win,text="Ankr는 Sui 메인넷 GraphQL 보조 RPC를 제공합니다. API 키는 Windows 자격 증명 관리자에 저장되며 설정 파일이나 GitHub에 기록되지 않습니다. 키가 없어도 Sui 공개 RPC 감시는 계속됩니다. 발급 및 요금제 확인: https://www.ankr.com/rpc/",wraplength=530).pack(anchor="w",padx=16,pady=4)
+        api_key=tk.StringVar(value=keyring.get_password("ChainPulse","ankr_sui_graphql_key") or "")
+        frame=ttk.Frame(win,padding=16); frame.pack(fill="x")
+        ttk.Label(frame,text="Ankr API Key").grid(row=0,column=0,sticky="w",pady=5)
+        ttk.Entry(frame,textvariable=api_key,width=54,show="*").grid(row=0,column=1,sticky="ew",pady=5)
+        frame.columnconfigure(1,weight=1)
+        def save():
+            value=api_key.get().strip()
+            try:
+                if value:
+                    keyring.set_password("ChainPulse","ankr_sui_graphql_key",value)
+                    messagebox.showinfo("저장 완료","Ankr Sui API 키를 Windows 자격 증명 관리자에 저장했습니다. 감시를 다시 시작하면 Sui 보조 RPC로 사용합니다.",parent=win)
+                else:
+                    try: keyring.delete_password("ChainPulse","ankr_sui_graphql_key")
+                    except keyring.errors.PasswordDeleteError: pass
+                    messagebox.showinfo("삭제 완료","Ankr Sui API 키를 삭제했습니다. Sui 공개 RPC만 사용합니다.",parent=win)
+            except Exception as exc:
+                messagebox.showerror("저장 실패",f"Windows 자격 증명 관리자에 저장하지 못했습니다.\\n{exc}",parent=win); return
             win.destroy()
         buttons=ttk.Frame(win,padding=(16,0)); buttons.pack(fill="x")
         ttk.Button(buttons,text="저장",command=save).pack(side="right",padx=4)
