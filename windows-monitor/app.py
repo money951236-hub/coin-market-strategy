@@ -156,7 +156,7 @@ class Monitor(threading.Thread):
                         self.events.put(("warn",c,f"높이 역행 감지 · 재확인 필요 ({height:,})"))
                     else:
                         s["stalls"]+=1; elapsed=now-s["changed"]
-                        threshold=max(float(c.get("avg_block_time",5))*10,60)
+                        threshold=max(float(c.get("avg_block_time",5))*float(c.get("stall_multiplier",3)),float(c.get("minimum_stall_seconds",60)))
                         if elapsed>=threshold and s["stalls"]>=3 and not s["halt"]:
                             s["halt"]=True
                             confidence="복수 RPC 확인" if len(good)>=2 else "단일 RPC만 응답 — 공급자 장애 가능성 있음"
