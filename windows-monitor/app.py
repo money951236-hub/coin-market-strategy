@@ -18,7 +18,7 @@ POLL_SECONDS = 10
 MARKET_REFRESH_SECONDS = 900
 TIMEOUT = 4.5
 
-def rpc_height(client, kind, url):
+def rpc_height(client, kind, url, headers=None):
     url = url.rstrip("/")
     if kind == "evm":
         r = client.post(url, json={"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1})
@@ -84,7 +84,7 @@ def rpc_height(client, kind, url):
             raise ValueError(f"Stellar Soroban response missing ledger sequence: {str(payload)[:180]}")
         return int(sequence)
     if kind == "hedera_mirror":
-        r = client.get(url + "/api/v1/blocks", params={"limit":1,"order":"desc"})
+        r = client.get(url + "/api/v1/blocks", params={"limit":1,"order":"desc"}, headers=headers)
         r.raise_for_status(); return int(r.json()["blocks"][0]["number"])
     raise ValueError("지원하지 않는 RPC 방식: " + kind)
 
@@ -104,8 +104,17 @@ def rpc_consensus(values, max_skew=1):
 def read_chain(client, chain):
     values=[]; errors=[]
     endpoint_types = chain.get("rpc_type_by_endpoint", {})
+    endpoint_auth = chain.get("endpoint_auth", {})
     for endpoint in chain.get("rpc_endpoints", []):
-        try: values.append(rpc_height(client, endpoint_types.get(endpoint, chain["rpc_type"]), endpoint))
+        headers = None
+        auth_kind = endpoint_auth.get(endpoint)
+        if auth_kind == "hgraph_api_key":
+            api_key = keyring.get_password("ChainPulse", "hgraph_api_key")
+            if not api_key:
+                errors.append("Hgraph API 키 미설정")
+                continue
+            headers = {"X-API-KEY": api_key}
+        try: values.append(rpc_height(client, endpoint_types.get(endpoint, chain["rpc_type"]), endpoint, headers=headers))
         except Exception as exc: errors.append(str(exc)[:100])
     return chain, values, errors
 
@@ -415,6 +424,7 @@ class App:
         ttk.Label(top,text="업비트·빗썸 상장 코인 블록 생성 감시",font=("맑은 고딕",14,"bold")).pack(side="left")
         ttk.Button(top,text="업비트 API 설정",command=self.upbit_settings).pack(side="right",padx=4)
         ttk.Button(top,text="빗썸 API 설정",command=self.bithumb_settings).pack(side="right",padx=4)
+        ttk.Button(top,text="Hedera API 설정",command=self.hedera_settings).pack(side="right",padx=4)
         self.start_btn=ttk.Button(top,text="감시 시작",command=self.start); self.start_btn.pack(side="right",padx=4)
         self.stop_btn=ttk.Button(top,text="감시 중지",command=self.pause,state="disabled"); self.stop_btn.pack(side="right",padx=4)
         self.summary=ttk.Label(root,text="시작을 누르면 감시를 시작합니다.",padding=(10,0)); self.summary.pack(anchor="w")
@@ -458,6 +468,33 @@ class App:
                     messagebox.showwarning("입력 확인","Access Key와 Secret Key를 모두 입력하거나 모두 비워 주세요.",parent=win); return
             except Exception as exc:
                 messagebox.showerror("저장 실패",f"Windows 자격 증명 관리자에 저장하지 못했습니다.\n{exc}",parent=win); return
+            win.destroy()
+        buttons=ttk.Frame(win,padding=(16,0)); buttons.pack(fill="x")
+        ttk.Button(buttons,text="저장",command=save).pack(side="right",padx=4)
+        ttk.Button(buttons,text="닫기",command=win.destroy).pack(side="right",padx=4)
+
+    def hedera_settings(self):
+        win=tk.Toplevel(self.root); win.title("Hedera 보조 RPC 설정"); win.geometry("560x260")
+        win.transient(self.root); win.grab_set()
+        ttk.Label(win,text="Hgraph API 키 (선택 사항)",font=("맑은 고딕",12,"bold")).pack(anchor="w",padx=16,pady=(16,8))
+        ttk.Label(win,text="Hgraph는 Hedera와 별도로 운영되는 미러 노드 제공자입니다. 키를 입력하면 기존 Hedera 공개 미러 노드와 함께 비교 감시합니다. API 키는 Windows 자격 증명 관리자에만 저장되며 GitHub나 설정 파일에는 기록되지 않습니다. 발급: https://app.hgraph.com/keys/new?name=ChainPulse",wraplength=520).pack(anchor="w",padx=16,pady=4)
+        api_key=tk.StringVar(value=keyring.get_password("ChainPulse","hgraph_api_key") or "")
+        frame=ttk.Frame(win,padding=16); frame.pack(fill="x")
+        ttk.Label(frame,text="Hgraph API Key").grid(row=0,column=0,sticky="w",pady=5)
+        ttk.Entry(frame,textvariable=api_key,width=54,show="*").grid(row=0,column=1,sticky="ew",pady=5)
+        frame.columnconfigure(1,weight=1)
+        def save():
+            value=api_key.get().strip()
+            try:
+                if value:
+                    keyring.set_password("ChainPulse","hgraph_api_key",value)
+                    messagebox.showinfo("저장 완료","Hgraph API 키를 Windows 자격 증명 관리자에 저장했습니다. 감시를 다시 시작하면 Hedera 보조 RPC로 사용합니다.",parent=win)
+                else:
+                    try: keyring.delete_password("ChainPulse","hgraph_api_key")
+                    except keyring.errors.PasswordDeleteError: pass
+                    messagebox.showinfo("삭제 완료","저장된 Hgraph API 키를 삭제했습니다. Hedera 공식 공개 RPC만 사용합니다.",parent=win)
+            except Exception as exc:
+                messagebox.showerror("저장 실패",f"Windows 자격 증명 관리자에 저장하지 못했습니다.\\n{exc}",parent=win); return
             win.destroy()
         buttons=ttk.Frame(win,padding=(16,0)); buttons.pack(fill="x")
         ttk.Button(buttons,text="저장",command=save).pack(side="right",padx=4)
