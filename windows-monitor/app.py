@@ -243,7 +243,7 @@ NETWORK_ALIASES = {
     "OP": "optimism", "OPETH": "optimism", "OPTIMISM": "optimism", "OPTIMISMMAINNET": "optimism",
     "AVAX": "avalanche", "AVAXC": "avalanche", "AVALANCHECCHAIN": "avalanche", "AVALANCHE": "avalanche",
     # Bithumb's DOT identifier is explicitly Polkadot Asset Hub, not the relay chain.
-    "POLKADOT": "polkadot",
+    "DOT": "polkadot_asset_hub", "POLKADOT": "polkadot",
     "XTZ": "tezos", "TEZOS": "tezos",
     "ADA": "cardano", "CARDANO": "cardano",
     "ALGO": "algorand", "ALGORAND": "algorand",
