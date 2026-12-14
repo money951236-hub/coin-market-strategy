@@ -120,7 +120,13 @@ class Monitor(threading.Thread):
                 unique.setdefault((m["exchange"],m["ticker"]),m)
             unique_tickers={m["ticker"] for m in unique.values()}
             unknown=[m for m in unique.values() if m["ticker"] not in known]
-            self.events.put(("info",None,f"거래소 목록 갱신: {len(unique_tickers)}개 고유 티커 / {len(unique)}개 거래소별 티커 항목 · 네트워크 미매핑 {len({m['ticker'] for m in unknown})}개"))
+            candidates=[m for m in unique.values() if m["ticker"] in known]
+            self.events.put(("info",None,f"거래소 목록 갱신: {len(unique_tickers)}개 고유 티커 / {len(unique)}개 거래소별 티커 항목 · 티커 일치 후보 {len({m['ticker'] for m in candidates})}개 · 미매핑 {len({m['ticker'] for m in unknown})}개"))
+            # Ticker matches are only candidates, not proof of the exchange's
+            # supported deposit/withdrawal network. Keep that distinction visible.
+            for m in candidates:
+                row={"chain_id":"candidate-"+m["ticker"],"name":m["name"],"ticker":m["ticker"]}
+                self.events.put(("candidate",row,f"{m['exchange']} {m['pair']} · 티커 일치 후보만 확인됨; 실제 입출금 네트워크는 미확인"))
             for m in unknown:
                 row={"chain_id":"unmapped-"+m["ticker"],"name":m["name"],"ticker":m["ticker"]}
                 self.events.put(("unmapped",row,f"{m['exchange']} {m['pair']} · 네트워크 연결 정보가 없어 블록 감시 불가"))
@@ -193,6 +199,7 @@ class App:
         self.tree.pack(fill="both",expand=True,padx=10,pady=10)
         self.tree.tag_configure("halt",foreground="#b00020"); self.tree.tag_configure("ok",foreground="#167c3a")
         self.tree.tag_configure("unmapped",foreground="#9a5b00")
+        self.tree.tag_configure("candidate",foreground="#8a6d00")
         ttk.Label(root,text=f"10초 간격 조회 · 거래소 목록 15분마다 갱신 · 기록: {LOGFILE}",padding=8).pack(anchor="w")
         self.root.after(300,self.drain); self.root.protocol("WM_DELETE_WINDOW",self.close)
     def start(self):
@@ -233,9 +240,9 @@ class App:
                 kind,c,detail=self.events.get_nowait()
                 if c:
                     key=c["chain_id"]
-                    status={"ok":"정상","halt":"중단 의심","error":"연결 오류","warn":"확인 중","unmapped":"네트워크 미매핑"}.get(kind,kind)
+                    status={"ok":"정상","halt":"중단 의심","error":"연결 오류","warn":"확인 중","unmapped":"네트워크 미매핑","candidate":"티커 일치 후보"}.get(kind,kind)
                     values=(c["name"],c["ticker"],status,detail)
-                    tag=kind if kind in ("ok","halt","unmapped") else ""
+                    tag=kind if kind in ("ok","halt","unmapped","candidate") else ""
                     if key in self.rows: self.tree.item(self.rows[key],values=values,tags=(tag,))
                     else: self.rows[key]=self.tree.insert("","end",values=values,tags=(tag,))
                 else: self.summary.configure(text=detail)
