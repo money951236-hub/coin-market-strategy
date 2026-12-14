@@ -66,6 +66,41 @@ def rpc_height(client, kind, url, headers=None):
     if kind == "bitcoin_esplora":
         r = client.get(url + "/blocks/tip/height"); r.raise_for_status()
         return int(r.text.strip())
+    if kind == "dogecoin_jsonrpc":
+        r = client.post(url, json={"jsonrpc":"2.0","method":"getblockcount","params":[],"id":1})
+        r.raise_for_status()
+        payload = r.json()
+        if payload.get("error") or payload.get("result") is None:
+            raise ValueError(f"Dogecoin RPC response missing block count: {str(payload)[:180]}")
+        return int(payload["result"])
+    if kind == "dogecoin_blockcypher":
+        r = client.get(url); r.raise_for_status()
+        payload = r.json()
+        height = payload.get("height") if isinstance(payload, dict) else None
+        if height is None:
+            raise ValueError(f"Dogecoin BlockCypher response missing height: {str(payload)[:180]}")
+        return int(height)
+    if kind == "bch_bitcore":
+        r = client.get(url); r.raise_for_status()
+        payload = r.json()
+        height = payload.get("height") if isinstance(payload, dict) else None
+        if height is None:
+            raise ValueError(f"Bitcoin Cash Bitcore response missing height: {str(payload)[:180]}")
+        return int(height)
+    if kind == "bch_biggestfan":
+        r = client.get(url); r.raise_for_status()
+        payload = r.json()
+        height = payload.get("blocks") if isinstance(payload, dict) else None
+        if height is None:
+            raise ValueError(f"Bitcoin Cash node response missing blocks: {str(payload)[:180]}")
+        return int(height)
+    if kind == "bch_blockchair":
+        r = client.get(url); r.raise_for_status()
+        payload = r.json()
+        height = (payload.get("data") or {}).get("best_block_height") if isinstance(payload, dict) else None
+        if height is None:
+            raise ValueError(f"Bitcoin Cash Blockchair response missing best_block_height: {str(payload)[:180]}")
+        return int(height)
     if kind == "tron":
         r = client.post(url + "/wallet/getnowblock", json={}); r.raise_for_status()
         return int(r.json()["block_header"]["raw_data"]["number"])
@@ -275,6 +310,7 @@ NETWORK_ALIASES = {
     "ASTR": "astar", "KSM": "kusama", "AVAIL": "avail", "POLYX": "polymesh",
     "MEV": "meverse", "XEC": "ecash", "VET": "vechain",
     "DYDX": "dydx", "POKT": "pocket", "XPLA": "xpla",
+    "DOGE": "dogecoin", "BCH": "bitcoincash",
     "TRX": "tron", "TRON": "tron", "TRC20": "tron",
     "XRP": "xrpl", "XRPL": "xrpl", "XRPLEDGER": "xrpl",
     "SOL": "solana", "SOLANA": "solana",
