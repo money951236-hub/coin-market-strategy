@@ -56,6 +56,13 @@ def rpc_height(client, kind, url, headers=None):
     if kind == "substrate":
         r = client.post(url, json={"jsonrpc":"2.0","method":"chain_getHeader","params":[],"id":1})
         r.raise_for_status(); return int(r.json()["result"]["number"], 16)
+    if kind == "vechain_rest":
+        r = client.get(url + "/blocks/best"); r.raise_for_status()
+        payload = r.json()
+        number = payload.get("number") if isinstance(payload, dict) else None
+        if number is None:
+            raise ValueError(f"VeChain response missing block number: {str(payload)[:180]}")
+        return int(number, 16) if isinstance(number, str) and number.startswith("0x") else int(number)
     if kind == "bitcoin_esplora":
         r = client.get(url + "/blocks/tip/height"); r.raise_for_status()
         return int(r.text.strip())
@@ -266,7 +273,7 @@ NETWORK_ALIASES = {
     "SEIEVM": "sei_evm", "WLDETH": "world_chain", "BOB": "bob",
     "CHZ": "chiliz", "MANTRA": "mantra", "ALLO": "allora", "BABY": "babylon",
     "ASTR": "astar", "KSM": "kusama", "AVAIL": "avail", "POLYX": "polymesh",
-    "MEV": "meverse", "XEC": "ecash",
+    "MEV": "meverse", "XEC": "ecash", "VET": "vechain",
     "DYDX": "dydx", "POKT": "pocket", "XPLA": "xpla",
     "TRX": "tron", "TRON": "tron", "TRC20": "tron",
     "XRP": "xrpl", "XRPL": "xrpl", "XRPLEDGER": "xrpl",
