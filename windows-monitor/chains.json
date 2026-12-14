@@ -1100,8 +1100,7 @@
       "ticker": "POKT",
       "rpc_type": "tendermint",
       "rpc_endpoints": [
-        "https://sauron-rpc.infra.pocket.network",
-        "https://rpc-pocket.blockval.io"
+        "https://sauron-rpc.infra.pocket.network"
       ],
       "avg_block_time": 6,
       "tickers_affected": [
