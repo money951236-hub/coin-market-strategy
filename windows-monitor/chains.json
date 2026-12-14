@@ -1139,6 +1139,22 @@
       ],
       "stall_multiplier": 3,
       "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "vechain",
+      "name": "VeChainThor",
+      "ticker": "VET",
+      "rpc_type": "vechain_rest",
+      "rpc_endpoints": [
+        "https://mainnet.vechain.org",
+        "https://vethor-node.vechain.com"
+      ],
+      "avg_block_time": 10,
+      "tickers_affected": [
+        "VET"
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
     }
   ]
 }
