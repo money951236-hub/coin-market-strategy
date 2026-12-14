@@ -70,3 +70,7 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - Added `https://soroban-rpc.mainnet.stellar.gateway.fm` as a third-party Stellar mainnet Soroban JSON-RPC endpoint, using `getLatestLedger`.
 - Kept `https://horizon.stellar.org` on the Horizon REST adapter. The two endpoint protocols are configured separately and both report the Stellar ledger sequence; they are not interchangeable APIs.
 - The Soroban provider is a third-party endpoint, not operated by the Stellar Development Foundation. Provider availability and rate limits may change; CI live probing is the current connectivity check.
+
+
+## Per-endpoint live RPC smoke checks (2026-12-14)
+- The live smoke probe now uses `rpc_type_by_endpoint` when configured, so a mixed-protocol network such as Stellar is tested against the correct Horizon or Soroban adapter for each endpoint.
