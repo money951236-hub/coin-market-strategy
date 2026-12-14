@@ -1107,3 +1107,22 @@ class CantonLatestRoundAdapterTests(unittest.TestCase):
         config_path = Path(__file__).resolve().parents[1] / "chains.json"
         chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
         self.assertEqual(app.resolve_exchange_network({"currency":"CC","net_type":"CC"}, chains)["chain_id"], "canton")
+
+class PayProtocolBlockHeightTests(unittest.TestCase):
+    def test_payprotocol_plain_numeric_blockheight(self):
+        client = FakeClient(get_response=FakeResponse(text="75924683"))
+        self.assertEqual(app.rpc_height(client, "payprotocol_blockheight", "https://scan.payprotocol.io/blockheight"), 75924683)
+
+    def test_payprotocol_json_blockheight(self):
+        client = FakeClient(get_response=FakeResponse({"blockHeight":75924683}))
+        self.assertEqual(app.rpc_height(client, "payprotocol_blockheight", "https://scan.payprotocol.io/blockheight"), 75924683)
+
+    def test_payprotocol_rejects_non_numeric_response(self):
+        client = FakeClient(get_response=FakeResponse(text="<html>not found</html>"))
+        with self.assertRaises(ValueError):
+            app.rpc_height(client, "payprotocol_blockheight", "https://scan.payprotocol.io/blockheight")
+
+    def test_payprotocol_exact_bithumb_network_mapping(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        self.assertEqual(app.resolve_exchange_network({"currency":"PCI","net_type":"PCI"}, chains)["chain_id"], "payprotocol")
