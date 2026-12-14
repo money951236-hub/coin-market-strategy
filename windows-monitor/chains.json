@@ -1821,21 +1821,6 @@
       "minimum_stall_seconds": 180
     },
     {
-      "chain_id": "ardor",
-      "name": "Ardor Mainnet",
-      "ticker": "ARDR",
-      "rpc_type": "ardor_status",
-      "rpc_endpoints": [
-        "https://ardor.tools"
-      ],
-      "avg_block_time": 60,
-      "tickers_affected": [
-        "ARDR"
-      ],
-      "stall_multiplier": 5,
-      "minimum_stall_seconds": 300
-    },
-    {
       "chain_id": "siacoin",
       "name": "Sia Mainnet",
       "ticker": "SC",
