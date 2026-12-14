@@ -1077,6 +1077,53 @@
       ],
       "stall_multiplier": 3,
       "minimum_stall_seconds": 120
+    },
+    {
+      "chain_id": "dydx",
+      "name": "dYdX Chain",
+      "ticker": "DYDX",
+      "rpc_type": "tendermint",
+      "rpc_endpoints": [
+        "https://dydx-rpc.publicnode.com",
+        "https://dydx-rpc.polkachu.com"
+      ],
+      "avg_block_time": 1.1,
+      "tickers_affected": [
+        "DYDX"
+      ],
+      "stall_multiplier": 5,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "pocket",
+      "name": "Pocket Network",
+      "ticker": "POKT",
+      "rpc_type": "tendermint",
+      "rpc_endpoints": [
+        "https://sauron-rpc.infra.pocket.network",
+        "https://rpc-pocket.blockval.io"
+      ],
+      "avg_block_time": 6,
+      "tickers_affected": [
+        "POKT"
+      ],
+      "stall_multiplier": 4,
+      "minimum_stall_seconds": 90
+    },
+    {
+      "chain_id": "xpla",
+      "name": "XPLA",
+      "ticker": "XPLA",
+      "rpc_type": "tendermint",
+      "rpc_endpoints": [
+        "https://dimension-rpc.xpla.dev"
+      ],
+      "avg_block_time": 6,
+      "tickers_affected": [
+        "XPLA"
+      ],
+      "stall_multiplier": 4,
+      "minimum_stall_seconds": 90
     }
   ]
 }
