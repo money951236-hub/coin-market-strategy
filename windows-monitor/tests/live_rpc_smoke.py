@@ -17,19 +17,27 @@ def probe(chain):
     results = []
     with httpx.Client(timeout=8.0, headers={"User-Agent": "ChainPulse-Live-Smoke/1.0"}) as client:
         endpoint_types = chain.get("rpc_type_by_endpoint", {})
+        endpoint_auth = chain.get("endpoint_auth", {})
         for endpoint in chain.get("rpc_endpoints", []):
             started = time.perf_counter()
+            if endpoint_auth.get(endpoint) == "hgraph_api_key":
+                results.append({
+                    "endpoint": endpoint, "ok": False, "skipped": True,
+                    "height": None, "latency_ms": 0,
+                    "error": "Skipped: Hgraph API key is intentionally not available in CI",
+                })
+                continue
             try:
                 rpc_type = endpoint_types.get(endpoint, chain["rpc_type"])
                 height = app.rpc_height(client, rpc_type, endpoint)
                 results.append({
-                    "endpoint": endpoint, "ok": True, "height": str(height),
+                    "endpoint": endpoint, "ok": True, "skipped": False, "height": str(height),
                     "latency_ms": round((time.perf_counter() - started) * 1000, 1),
                     "error": None,
                 })
             except Exception as exc:
                 results.append({
-                    "endpoint": endpoint, "ok": False, "height": None,
+                    "endpoint": endpoint, "ok": False, "skipped": False, "height": None,
                     "latency_ms": round((time.perf_counter() - started) * 1000, 1),
                     "error": f"{type(exc).__name__}: {str(exc)[:200]}",
                 })
@@ -58,13 +66,14 @@ def main():
     passed = failed = 0
     for chain, endpoints in results:
         good = [r for r in endpoints if r["ok"]]
-        bad = [r for r in endpoints if not r["ok"]]
-        status = "PASS" if good else "UNAVAILABLE"
+        bad = [r for r in endpoints if not r["ok"] and not r.get("skipped")]
+        skipped = [r for r in endpoints if r.get("skipped")]
+        status = "PASS" if good else ("NEEDS_CREDENTIALS" if skipped and not bad else "UNAVAILABLE")
         passed += bool(good)
         failed += not bool(good)
         details = "; ".join(
             f"height {r['height']} ({r['latency_ms']} ms)" if r["ok"] else
-            f"{r['error']} ({r['latency_ms']} ms)" for r in endpoints
+            f"{('SKIPPED' if r.get('skipped') else r['error'])} ({r['latency_ms']} ms)" for r in endpoints
         ) or "No RPC endpoint configured"
         lines.append(f"| {chain['name']} | {chain['ticker']} | {status} | {details.replace('|', '/')} |")
         report["networks"].append({
@@ -75,6 +84,7 @@ def main():
 
     report["responding_networks"] = int(passed)
     report["unavailable_networks"] = int(failed)
+    report["credential_skipped_endpoints"] = sum(1 for _, endpoints in results for endpoint in endpoints if endpoint.get("skipped"))
     report_path = ROOT / "live_rpc_report.json"
     report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     lines += ["", f"Summary: {passed}/{len(chains)} networks had at least one responding endpoint; "
