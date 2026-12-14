@@ -555,6 +555,10 @@ class MultiNetworkAssetResolutionTests(unittest.TestCase):
             "SEIEVM": "sei_evm",
             "WLD_ETH": "world_chain",
             "BOB": "bob",
+            "CHZ": "chiliz",
+            "MANTRA": "mantra",
+            "ALLO": "allora",
+            "BABY": "babylon",
         }
         for net_type, expected in cases.items():
             with self.subTest(net_type=net_type):
