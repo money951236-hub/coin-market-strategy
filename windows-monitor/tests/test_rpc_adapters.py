@@ -100,6 +100,15 @@ class RpcAdapterTests(unittest.TestCase):
 
 
 class BithumbWalletStatusTests(unittest.TestCase):
+    def test_bithumb_jwt_uses_hs256_and_timestamp(self):
+        token = app.create_bithumb_token("access", "secret")
+        header = app.jwt.get_unverified_header(token)
+        payload = app.jwt.decode(token, options={"verify_signature": False})
+        self.assertEqual(header["alg"], "HS256")
+        self.assertEqual(payload["access_key"], "access")
+        self.assertTrue(payload["nonce"])
+        self.assertIsInstance(payload["timestamp"], int)
+
     def test_bithumb_wallet_status_parser(self):
         result = app.parse_bithumb_wallet_status([{
             "currency": "XRP", "net_type": "XRP", "network_name": "XRP Ledger",
