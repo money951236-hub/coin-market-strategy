@@ -1130,8 +1130,7 @@
       "ticker": "CTK",
       "rpc_type": "tendermint",
       "rpc_endpoints": [
-        "https://shentu-rpc.anonstake.com/",
-        "https://shentu-rpc.panthea.eu/"
+        "https://shentu-rpc.anonstake.com/"
       ],
       "avg_block_time": 6,
       "tickers_affected": [
@@ -1235,7 +1234,6 @@
       "ticker": "STEEM",
       "rpc_type": "steem_dynamic_properties",
       "rpc_endpoints": [
-        "https://api.steemitdev.com",
         "https://steemd.steemworld.org",
         "https://api.campingclub.me",
         "https://api2.steemyy.com",
@@ -1334,9 +1332,7 @@
       "rpc_endpoints": [
         "https://api.hive.blog",
         "https://api.openhive.network",
-        "https://rpc.ausbit.dev",
-        "https://rpc.mahdiyari.info",
-        "https://api.hive.blue"
+        "https://rpc.mahdiyari.info"
       ],
       "avg_block_time": 3,
       "tickers_affected": [
@@ -1404,8 +1400,7 @@
       "ticker": "EGLD",
       "rpc_type": "multiversx_status",
       "rpc_endpoints": [
-        "https://gateway.multiversx.com/network/status/4294967295",
-        "https://multiversx-api.public.blastapi.io/network/status/4294967295"
+        "https://gateway.multiversx.com/network/status/4294967295"
       ],
       "avg_block_time": 6,
       "tickers_affected": [
@@ -2089,8 +2084,7 @@
       "rpc_endpoints": [
         "https://mainnet.datarpc.io",
         "https://1514.rpc.thirdweb.com",
-        "https://story-json-rpc.stakely.io",
-        "https://rpc.ankr.com/story_mainnet"
+        "https://story-json-rpc.stakely.io"
       ],
       "avg_block_time": 2,
       "tickers_affected": [
