@@ -62,6 +62,24 @@ class RpcAdapterTests(unittest.TestCase):
         self.assertEqual(app.rpc_height(client, "vechain_rest", "https://mainnet.vechain.org"), 4660)
         self.assertEqual(client.last_get_args[0], "https://mainnet.vechain.org/blocks/best")
 
+    def test_wax_get_info_height(self):
+        client = FakeClient(get_response=FakeResponse({"head_block_num": 467332426}))
+        self.assertEqual(app.rpc_height(client, "wax_get_info", "https://wax.example"), 467332426)
+        self.assertEqual(client.last_get_args[0], "https://wax.example/v1/chain/get_info")
+
+    def test_steem_dynamic_properties_height(self):
+        payload = {"result": {"head_block_number": 90000000}}
+        client = FakeClient(post_response=FakeResponse(payload))
+        self.assertEqual(app.rpc_height(client, "steem_dynamic_properties", "https://steem.example"), 90000000)
+        self.assertEqual(client.last_post_kwargs["json"]["method"], "condenser_api.get_dynamic_global_properties")
+
+    def test_new_exchange_network_identifiers_are_exact(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        for net_type, expected in (("WAXP","wax"),("STEEM","steem"),("THETA","theta")):
+            resolved = app.resolve_exchange_network({"currency":"unrelated-token","net_type":net_type}, chains)
+            self.assertEqual(resolved["chain_id"], expected)
+
     def test_qtum_info_api_height(self):
         client = FakeClient(get_response=FakeResponse({"height": 6391346}))
         self.assertEqual(app.rpc_height(client, "qtum_info", "https://qtum.info/api/info"), 6391346)
