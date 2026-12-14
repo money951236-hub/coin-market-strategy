@@ -84,7 +84,7 @@ def rpc_consensus(values, max_skew=1):
     best = []
     for anchor in values:
         group = [value for value in values if abs(value - anchor) <= max_skew]
-        if len(group) > len(best):
+        if len(group) > len(best) or (len(group) == len(best) and group and (not best or max(group) > max(best))):
             best = group
     best.sort()
     return best[len(best)//2], len(best)
