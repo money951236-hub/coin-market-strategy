@@ -1,11 +1,13 @@
 from __future__ import annotations
-import csv, json, os, queue, threading, time, logging
+import csv, json, os, queue, threading, time, logging, uuid
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
 import tkinter as tk
 from tkinter import ttk, messagebox
 import httpx
+import jwt
+import keyring
 
 APP_DIR = Path(os.getenv("LOCALAPPDATA", str(Path.home()))) / "ChainPulse"
 APP_DIR.mkdir(parents=True, exist_ok=True)
@@ -82,6 +84,33 @@ def read_chain(client, chain):
         except Exception as exc: errors.append(str(exc)[:100])
     return chain, values, errors
 
+def create_upbit_token(access_key, secret_key):
+    payload = {"access_key": access_key, "nonce": str(uuid.uuid4())}
+    return jwt.encode(payload, secret_key, algorithm="HS256")
+
+
+def parse_upbit_wallet_status(payload):
+    if not isinstance(payload, list):
+        raise ValueError("업비트 지갑 상태 응답 형식이 예상과 다릅니다.")
+    parsed = []
+    for item in payload:
+        currency = item.get("currency")
+        net_type = item.get("net_type")
+        if not currency or not net_type:
+            continue
+        parsed.append({
+            "currency": str(currency).upper(),
+            "net_type": str(net_type),
+            "network_name": item.get("network_name") or str(net_type),
+            "wallet_state": item.get("wallet_state"),
+            "block_state": item.get("block_state"),
+            "block_height": item.get("block_height"),
+            "block_updated_at": item.get("block_updated_at"),
+            "block_elapsed_minutes": item.get("block_elapsed_minutes"),
+        })
+    return parsed
+
+
 def load_exchange_markets(client):
     sources = {
         "업비트":"https://api.upbit.com/v1/market/all?isDetails=true",
@@ -109,6 +138,7 @@ class Monitor(threading.Thread):
         self.chains=json.loads(CONFIG.read_text(encoding="utf-8"))["chains"]
         self.client=httpx.Client(timeout=TIMEOUT, headers={"User-Agent":"ChainPulse-Windows/0.2"})
         self.last_market_sync=0
+        self.last_upbit_sync=0
     def emit(self, kind, chain, detail):
         self.events.put((kind, chain, detail))
         try:
@@ -140,6 +170,35 @@ class Monitor(threading.Thread):
             self.last_market_sync=time.monotonic()
         except Exception as exc:
             self.events.put(("info",None,f"거래소 상장목록 조회 실패: {str(exc)[:160]}"))
+    def sync_upbit_wallet_status(self):
+        access_key=keyring.get_password("ChainPulse", "upbit_access_key")
+        secret_key=keyring.get_password("ChainPulse", "upbit_secret_key")
+        if not access_key or not secret_key:
+            return
+        try:
+            token=create_upbit_token(access_key, secret_key)
+            response=self.client.get(
+                "https://api.upbit.com/v1/status/wallet",
+                headers={"Authorization": f"Bearer {token}", "Accept":"application/json"},
+                timeout=12.0,
+            )
+            response.raise_for_status()
+            entries=parse_upbit_wallet_status(response.json())
+            for item in entries:
+                key=f"upbit-{item['currency']}-{item['net_type']}"
+                row={"chain_id":key,"name":f"{item['currency']} · {item['network_name']}","ticker":item["currency"]}
+                detail=(f"업비트 공식 상태 · 네트워크 {item['net_type']} · 입출금 {item['wallet_state']} · "
+                        f"블록 {item['block_state'] or '정보 없음'} · 높이 {item['block_height'] if item['block_height'] is not None else '정보 없음'} · "
+                        f"마지막 갱신 {item['block_updated_at'] or '정보 없음'}")
+                if item.get("block_state") in ("delayed","inactive"):
+                    self.events.put(("halt",row,detail+" · 거래소 측 상태이며 실제 체인 중단 확정은 아님"))
+                else:
+                    self.events.put(("exchange_status",row,detail))
+            self.events.put(("info",None,f"업비트 공식 지갑 상태 {len(entries)}개 네트워크 갱신 완료"))
+        except Exception as exc:
+            self.events.put(("info",None,f"업비트 공식 상태 조회 실패: {str(exc)[:180]} · 외부 RPC 감시는 계속"))
+        self.last_upbit_sync=time.monotonic()
+
     def run(self):
         self.events.put(("info",None,f"등록된 {len(self.chains)}개 네트워크 감시 시작"))
         with ThreadPoolExecutor(max_workers=12) as pool:
@@ -147,6 +206,8 @@ class Monitor(threading.Thread):
                 started=time.monotonic()
                 if time.monotonic()-self.last_market_sync >= MARKET_REFRESH_SECONDS:
                     self.sync_markets()
+                if time.monotonic()-self.last_upbit_sync >= 60:
+                    self.sync_upbit_wallet_status()
                 futures=[pool.submit(read_chain,self.client,c) for c in self.chains]
                 for future in as_completed(futures):
                     if self.stop.is_set(): break
@@ -196,6 +257,7 @@ class App:
         self.rows={}; self.last_alert={}; self.alert_windows={}
         top=ttk.Frame(root,padding=10); top.pack(fill="x")
         ttk.Label(top,text="업비트·빗썸 상장 코인 블록 생성 감시",font=("맑은 고딕",14,"bold")).pack(side="left")
+        ttk.Button(top,text="업비트 API 설정",command=self.upbit_settings).pack(side="right",padx=4)
         self.start_btn=ttk.Button(top,text="감시 시작",command=self.start); self.start_btn.pack(side="right",padx=4)
         self.stop_btn=ttk.Button(top,text="감시 중지",command=self.pause,state="disabled"); self.stop_btn.pack(side="right",padx=4)
         self.summary=ttk.Label(root,text="시작을 누르면 감시를 시작합니다.",padding=(10,0)); self.summary.pack(anchor="w")
@@ -209,6 +271,40 @@ class App:
         self.tree.tag_configure("candidate",foreground="#8a6d00")
         ttk.Label(root,text=f"10초 간격 조회 · 거래소 목록 15분마다 갱신 · 기록: {LOGFILE}",padding=8).pack(anchor="w")
         self.root.after(300,self.drain); self.root.protocol("WM_DELETE_WINDOW",self.close)
+    def upbit_settings(self):
+        win=tk.Toplevel(self.root); win.title("업비트 공식 상태 API 설정"); win.geometry("520x300")
+        win.transient(self.root); win.grab_set()
+        ttk.Label(win,text="업비트 API 키 (선택 사항)",font=("맑은 고딕",12,"bold")).pack(anchor="w",padx=16,pady=(16,8))
+        ttk.Label(win,text="읽기 전용으로 지갑/블록 상태만 조회합니다. API 키는 Windows 자격 증명 관리자에 저장됩니다.\n채팅이나 GitHub에는 입력하지 마세요.",wraplength=480).pack(anchor="w",padx=16,pady=4)
+        access=tk.StringVar(value=keyring.get_password("ChainPulse","upbit_access_key") or "")
+        secret=tk.StringVar(value=keyring.get_password("ChainPulse","upbit_secret_key") or "")
+        frame=ttk.Frame(win,padding=16); frame.pack(fill="x")
+        ttk.Label(frame,text="Access Key").grid(row=0,column=0,sticky="w",pady=5)
+        ttk.Entry(frame,textvariable=access,width=48).grid(row=0,column=1,sticky="ew",pady=5)
+        ttk.Label(frame,text="Secret Key").grid(row=1,column=0,sticky="w",pady=5)
+        ttk.Entry(frame,textvariable=secret,width=48,show="*").grid(row=1,column=1,sticky="ew",pady=5)
+        frame.columnconfigure(1,weight=1)
+        def save():
+            a=access.get().strip(); s=secret.get().strip()
+            try:
+                if a and s:
+                    keyring.set_password("ChainPulse","upbit_access_key",a)
+                    keyring.set_password("ChainPulse","upbit_secret_key",s)
+                    messagebox.showinfo("저장 완료","업비트 API 키를 Windows 자격 증명 관리자에 저장했습니다.\n감시 시작 후 1분 간격으로 공식 상태를 조회합니다.",parent=win)
+                elif not a and not s:
+                    for name in ("upbit_access_key","upbit_secret_key"):
+                        try: keyring.delete_password("ChainPulse",name)
+                        except keyring.errors.PasswordDeleteError: pass
+                    messagebox.showinfo("삭제 완료","저장된 업비트 API 키를 삭제했습니다.",parent=win)
+                else:
+                    messagebox.showwarning("입력 확인","Access Key와 Secret Key를 모두 입력하거나 모두 비워 주세요.",parent=win); return
+            except Exception as exc:
+                messagebox.showerror("저장 실패",f"Windows 자격 증명 관리자에 저장하지 못했습니다.\n{exc}",parent=win); return
+            win.destroy()
+        buttons=ttk.Frame(win,padding=(16,0)); buttons.pack(fill="x")
+        ttk.Button(buttons,text="저장",command=save).pack(side="right",padx=4)
+        ttk.Button(buttons,text="닫기",command=win.destroy).pack(side="right",padx=4)
+
     def start(self):
         if self.monitor and self.monitor.is_alive(): return
         self.stop.clear(); self.monitor=Monitor(self.events,self.stop); self.monitor.start()
@@ -247,7 +343,7 @@ class App:
                 kind,c,detail=self.events.get_nowait()
                 if c:
                     key=c["chain_id"]
-                    status={"ok":"정상","halt":"중단 의심","error":"연결 오류","warn":"확인 중","unmapped":"네트워크 미매핑","candidate":"티커 일치 후보"}.get(kind,kind)
+                    status={"ok":"정상","halt":"중단 의심","error":"연결 오류","warn":"확인 중","unmapped":"네트워크 미매핑","candidate":"티커 일치 후보","exchange_status":"거래소 공식 상태"}.get(kind,kind)
                     values=(c["name"],c["ticker"],status,detail)
                     tag=kind if kind in ("ok","halt","unmapped","candidate") else ""
                     if key in self.rows: self.tree.item(self.rows[key],values=values,tags=(tag,))
