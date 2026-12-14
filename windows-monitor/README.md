@@ -74,3 +74,7 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 
 ## Per-endpoint live RPC smoke checks (2026-12-14)
 - The live smoke probe now uses `rpc_type_by_endpoint` when configured, so a mixed-protocol network such as Stellar is tested against the correct Horizon or Soroban adapter for each endpoint.
+
+
+## Soroban getLatestLedger request format fix (2026-12-14)
+- The live probe identified that the Soroban endpoint expects an object for `params`, not an array. The adapter now sends `params: {}`. A successful live endpoint response is still pending a fresh probe.
