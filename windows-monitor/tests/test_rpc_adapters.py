@@ -67,6 +67,28 @@ class RpcAdapterTests(unittest.TestCase):
         self.assertEqual(app.rpc_height(client, "wax_get_info", "https://wax.example"), 467332426)
         self.assertEqual(client.last_get_args[0], "https://wax.example/v1/chain/get_info")
 
+    def test_ckb_tip_block_number_hex(self):
+        client = FakeClient(post_response=FakeResponse({"result":"0x2cb4","id":1}))
+        self.assertEqual(app.rpc_height(client, "ckb_tip", "https://ckb.example/rpc"), 11444)
+        self.assertEqual(client.last_post_kwargs["json"]["method"], "get_tip_block_number")
+
+    def test_hive_dynamic_properties_height(self):
+        client = FakeClient(post_response=FakeResponse({"result":{"head_block_number":987654321}}))
+        self.assertEqual(app.rpc_height(client, "hive_dynamic_properties", "https://hive.example"), 987654321)
+        self.assertEqual(client.last_post_kwargs["json"]["method"], "condenser_api.get_dynamic_global_properties")
+
+    def test_ontology_block_count(self):
+        client = FakeClient(post_response=FakeResponse({"result":987654,"error":0}))
+        self.assertEqual(app.rpc_height(client, "ontology", "http://ont.example:20336"), 987654)
+        self.assertEqual(client.last_post_kwargs["json"]["method"], "getblockcount")
+
+    def test_ckb_hive_ontology_network_ids_are_exact(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        for net_type, expected in (("CKB","ckb"),("HIVE","hive"),("ONT","ontology")):
+            resolved = app.resolve_exchange_network({"currency":"unrelated-token","net_type":net_type}, chains)
+            self.assertEqual(resolved["chain_id"], expected)
+
     def test_iost_chain_info_height(self):
         client = FakeClient(get_response=FakeResponse({"head_block":"123456789","net_name":"mainnet"}))
         self.assertEqual(app.rpc_height(client, "iost_chain_info", "http://iost.example:30001"), 123456789)
@@ -481,7 +503,7 @@ class ChainConfigTests(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         supported = {"evm", "tendermint", "solana", "sui_graphql", "aptos", "tezos",
                      "algorand", "cardano", "substrate", "bitcoin_esplora",
-                     "tron", "xrpl", "near", "stellar_horizon", "stellar_soroban", "hedera_mirror", "vechain_rest", "dogecoin_jsonrpc", "dogecoin_blockcypher", "bch_bitcore", "bch_biggestfan", "bch_blockchair", "qtum_info", "wax_get_info", "steem_dynamic_properties", "waves_height", "iost_chain_info", "aelf_block_height"}
+                     "tron", "xrpl", "near", "stellar_horizon", "stellar_soroban", "hedera_mirror", "vechain_rest", "dogecoin_jsonrpc", "dogecoin_blockcypher", "bch_bitcore", "bch_biggestfan", "bch_blockchair", "qtum_info", "wax_get_info", "steem_dynamic_properties", "waves_height", "iost_chain_info", "aelf_block_height", "ckb_tip", "hive_dynamic_properties", "ontology"}
         self.assertTrue(all(chain["rpc_type"] in supported for chain in chains))
         self.assertTrue(all(chain.get("rpc_endpoints") for chain in chains))
         self.assertTrue(all(float(chain.get("stall_multiplier", 0)) > 0 for chain in chains))

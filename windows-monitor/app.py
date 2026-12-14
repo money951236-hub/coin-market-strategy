@@ -101,6 +101,30 @@ def rpc_height(client, kind, url, headers=None):
         if height is None:
             raise ValueError(f"WAX get_info response missing head_block_num: {str(payload)[:180]}")
         return int(height)
+    if kind == "ckb_tip":
+        r = client.post(url, json={"jsonrpc":"2.0","method":"get_tip_block_number","params":[],"id":1})
+        r.raise_for_status()
+        payload = r.json()
+        result = payload.get("result") if isinstance(payload, dict) else None
+        if result is None or (isinstance(payload, dict) and payload.get("error")):
+            raise ValueError(f"CKB response missing result: {str(payload)[:180]}")
+        return int(result, 16) if isinstance(result, str) and result.startswith("0x") else int(result)
+    if kind == "hive_dynamic_properties":
+        r = client.post(url, json={"jsonrpc":"2.0","method":"condenser_api.get_dynamic_global_properties","params":[],"id":1})
+        r.raise_for_status()
+        payload = r.json()
+        result = payload.get("result", {}) if isinstance(payload, dict) else {}
+        height = result.get("head_block_number") if isinstance(result, dict) else None
+        if height is None:
+            raise ValueError(f"Hive response missing result.head_block_number: {str(payload)[:180]}")
+        return int(height)
+    if kind == "ontology":
+        r = client.post(url, json={"jsonrpc":"2.0","method":"getblockcount","params":[],"id":1})
+        r.raise_for_status()
+        payload = r.json()
+        if not isinstance(payload, dict) or payload.get("error") not in (0, None) or payload.get("result") is None:
+            raise ValueError(f"Ontology response missing successful block count: {str(payload)[:180]}")
+        return int(payload["result"])
     if kind == "iost_chain_info":
         r = client.get(url.rstrip("/") + "/getChainInfo"); r.raise_for_status()
         payload = r.json()
@@ -355,7 +379,7 @@ NETWORK_ALIASES = {
     "ASTR": "astar", "KSM": "kusama", "AVAIL": "avail", "POLYX": "polymesh",
     "MEV": "meverse", "XEC": "ecash", "VET": "vechain",
     "DYDX": "dydx", "POKT": "pocket", "XPLA": "xpla",
-    "DOGE": "dogecoin", "BCH": "bitcoincash", "QTUM": "qtum", "WAXP": "wax", "THETA": "theta", "STEEM": "steem", "WAVES": "waves", "IOST": "iost", "ELF": "aelf",
+    "DOGE": "dogecoin", "BCH": "bitcoincash", "QTUM": "qtum", "WAXP": "wax", "THETA": "theta", "STEEM": "steem", "WAVES": "waves", "IOST": "iost", "ELF": "aelf", "CKB": "ckb", "HIVE": "hive", "ONT": "ontology",
     "TRX": "tron", "TRON": "tron", "TRC20": "tron",
     "XRP": "xrpl", "XRPL": "xrpl", "XRPLEDGER": "xrpl",
     "SOL": "solana", "SOLANA": "solana",

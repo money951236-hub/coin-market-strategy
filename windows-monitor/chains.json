@@ -1309,6 +1309,59 @@
       ],
       "stall_multiplier": 8,
       "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "ckb",
+      "name": "Nervos CKB Mainnet",
+      "ticker": "CKB",
+      "rpc_type": "ckb_tip",
+      "rpc_endpoints": [
+        "https://mainnet.ckb.dev/rpc",
+        "https://mainnet.ckbapp.dev/rpc"
+      ],
+      "avg_block_time": 10,
+      "tickers_affected": [
+        "CKB"
+      ],
+      "stall_multiplier": 5,
+      "minimum_stall_seconds": 90
+    },
+    {
+      "chain_id": "hive",
+      "name": "Hive Mainnet",
+      "ticker": "HIVE",
+      "rpc_type": "hive_dynamic_properties",
+      "rpc_endpoints": [
+        "https://api.hive.blog",
+        "https://api.openhive.network",
+        "https://rpc.ausbit.dev",
+        "https://rpc.mahdiyari.info",
+        "https://api.hive.blue"
+      ],
+      "avg_block_time": 3,
+      "tickers_affected": [
+        "HIVE"
+      ],
+      "stall_multiplier": 5,
+      "minimum_stall_seconds": 90
+    },
+    {
+      "chain_id": "ontology",
+      "name": "Ontology Mainnet",
+      "ticker": "ONT",
+      "rpc_type": "ontology",
+      "rpc_endpoints": [
+        "http://dappnode1.ont.io:20336",
+        "http://dappnode2.ont.io:20336",
+        "http://dappnode3.ont.io:20336",
+        "http://dappnode4.ont.io:20336"
+      ],
+      "avg_block_time": 1,
+      "tickers_affected": [
+        "ONT"
+      ],
+      "stall_multiplier": 8,
+      "minimum_stall_seconds": 60
     }
   ]
 }

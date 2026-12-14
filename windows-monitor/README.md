@@ -230,3 +230,10 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 ## STEEM RPC 보강 (2026-12-14)
 - 기존 api.steemit.com이 CI에서 HTTP 403을 반환해 기본 목록에서 제외했습니다.
 - Steem Developer 문서의 공개 노드 목록을 참고해 HTTPS 공개 노드 5곳으로 교체했습니다. 노드별 응답 차이는 높이 합의 검사로 처리하며, 단일 노드 실패는 중단 판정으로 사용하지 않습니다.
+
+
+## CKB·Hive·Ontology 추가 (2026-12-14)
+- CKB: Nervos 공식 문서의 공개 메인넷 RPC 두 곳에서 `get_tip_block_number`를 조회합니다.
+- Hive: Hive 개발자 포털에 게시된 공개 API 노드들에서 `condenser_api.get_dynamic_global_properties`의 `head_block_number`를 조회합니다.
+- Ontology: Ontology 공식 문서의 메인넷 공개 노드 4곳에서 `getblockcount`를 조회합니다.
+- 세 체인은 거래소의 정확한 `net_type` 식별자만으로 연결하며, CI에서 RPC 응답을 실시간 확인합니다.
