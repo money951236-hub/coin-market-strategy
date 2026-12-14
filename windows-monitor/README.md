@@ -237,3 +237,5 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - Hive: Hive 개발자 포털에 게시된 공개 API 노드들에서 `condenser_api.get_dynamic_global_properties`의 `head_block_number`를 조회합니다.
 - Ontology: Ontology 공식 문서의 메인넷 공개 노드 4곳에서 `getblockcount`를 조회합니다.
 - 세 체인은 거래소의 정확한 `net_type` 식별자만으로 연결하며, CI에서 RPC 응답을 실시간 확인합니다.
+
+- CI 갱신: CKB·Hive·Ontology 3개 네트워크의 RPC 어댑터 단위 테스트 및 실시간 연결 검사를 추가했습니다.
