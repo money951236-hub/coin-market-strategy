@@ -2188,24 +2188,6 @@
       ],
       "stall_multiplier": 5,
       "minimum_stall_seconds": 300
-    },
-    {
-      "chain_id": "canton",
-      "name": "Canton Network Mining Rounds",
-      "ticker": "CC",
-      "rpc_type": "canton_scan_round",
-      "rpc_endpoints": [
-        "https://scan.sv-1.global.canton.network.sync.global/api/scan",
-        "https://scan.sv-1.global.canton.network.cumberland.io/api/scan",
-        "https://scan.sv-2.global.canton.network.digitalasset.com/api/scan"
-      ],
-      "avg_block_time": 60,
-      "tickers_affected": [
-        "CC"
-      ],
-      "stall_multiplier": 10,
-      "minimum_stall_seconds": 600,
-      "progress_metric": "latest_mining_round"
     }
   ]
 }
