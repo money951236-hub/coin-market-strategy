@@ -833,7 +833,7 @@
       "rpc_type": "evm",
       "rpc_endpoints": [
         "https://babel-api.mainnet.iotex.io",
-        "https://rpc.ankr.com/iotex"
+        "https://iotex.api.onfinality.io/public"
       ],
       "avg_block_time": 5,
       "tickers_affected": [
@@ -848,8 +848,7 @@
       "ticker": "ZRC",
       "rpc_type": "evm",
       "rpc_endpoints": [
-        "https://mainnet.zircuit.com",
-        "https://zircuit-mainnet.drpc.org"
+        "https://mainnet.zircuit.com"
       ],
       "avg_block_time": 2,
       "tickers_affected": [
