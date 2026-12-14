@@ -2205,6 +2205,23 @@
       "progress_metric": "latest_data_round",
       "confidence_note": "Single public Scan provider; round progress metric, not a conventional block height.",
       "progress_label": "라운드"
+    },
+    {
+      "chain_id": "payprotocol",
+      "name": "PayProtocol Hyperledger Fabric Mainnet",
+      "ticker": "PCI",
+      "rpc_type": "payprotocol_blockheight",
+      "rpc_endpoints": [
+        "https://scan.payprotocol.io/blockheight"
+      ],
+      "avg_block_time": 1,
+      "tickers_affected": [
+        "PCI"
+      ],
+      "stall_multiplier": 60,
+      "minimum_stall_seconds": 60,
+      "progress_metric": "block_height",
+      "confidence_note": "Public explorer endpoint candidate; only trust if live response returns numeric height. Explorer source is single provider."
     }
   ]
 }
