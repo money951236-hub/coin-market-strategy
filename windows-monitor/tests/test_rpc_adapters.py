@@ -150,6 +150,42 @@ class UpbitWalletStatusTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             app.parse_upbit_wallet_status({"error": "bad response"})
 
+
+class ExchangeNetworkResolutionTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        cls.chains = __import__("json").loads(config_path.read_text(encoding="utf-8"))["chains"]
+
+    def test_network_type_maps_ethereum_without_using_asset_ticker(self):
+        resolved = app.resolve_exchange_network(
+            {"currency": "USDT", "net_type": "ETH", "network_name": "Ethereum"},
+            self.chains,
+        )
+        self.assertEqual(resolved["chain_id"], "ethereum")
+
+    def test_network_name_maps_xrp_ledger(self):
+        resolved = app.resolve_exchange_network(
+            {"currency": "USDT", "net_type": "XRP", "network_name": "XRP Ledger"},
+            self.chains,
+        )
+        self.assertEqual(resolved["chain_id"], "xrpl")
+
+    def test_unknown_network_is_not_guessed_from_currency_ticker(self):
+        resolved = app.resolve_exchange_network(
+            {"currency": "CRO", "net_type": "CRONOS", "network_name": "Cronos"},
+            self.chains,
+        )
+        self.assertIsNone(resolved)
+
+    def test_unconfigured_network_is_not_mapped(self):
+        resolved = app.resolve_exchange_network(
+            {"currency": "XYZ", "net_type": "XYZCHAIN", "network_name": "XYZ Chain"},
+            self.chains,
+        )
+        self.assertIsNone(resolved)
+
+
 class ChainConfigTests(unittest.TestCase):
     def test_chain_ids_are_unique_and_adapters_exist(self):
         config_path = Path(__file__).resolve().parents[1] / "chains.json"
