@@ -185,9 +185,16 @@ class ExchangeNetworkResolutionTests(unittest.TestCase):
         )
         self.assertEqual(resolved["chain_id"], "xrpl")
 
+    def test_explicit_cronos_network_identifier_maps_to_cronos_pos(self):
+        resolved = app.resolve_exchange_network(
+            {"currency": "USDT", "net_type": "CRONOS", "network_name": "Cronos"},
+            self.chains,
+        )
+        self.assertEqual(resolved["chain_id"], "cronos_pos")
+
     def test_unknown_network_is_not_guessed_from_currency_ticker(self):
         resolved = app.resolve_exchange_network(
-            {"currency": "CRO", "net_type": "CRONOS", "network_name": "Cronos"},
+            {"currency": "CRO", "net_type": "UNKNOWN-NET", "network_name": "Unknown"},
             self.chains,
         )
         self.assertIsNone(resolved)
