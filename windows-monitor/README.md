@@ -78,3 +78,9 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 
 ## Soroban getLatestLedger request format fix (2026-12-14)
 - The live probe identified that the Soroban endpoint expects an object for `params`, not an array. The adapter now sends `params: {}`. A successful live endpoint response is still pending a fresh probe.
+
+## Hedera Hgraph second-provider support (2026-12-14)
+- Added Hgraph mainnet mirror REST endpoint `https://hedera.hgraph.com` alongside the public Hedera mirror node. The adapter requests `/api/v1/blocks?limit=1&order=desc` from both providers.
+- Hgraph authentication uses the documented `X-API-KEY` request header. The optional key is entered in the app's Hedera settings and stored with Windows Credential Manager (keyring); it is not written to chains.json or committed.
+- Without a Hgraph key, that endpoint is explicitly skipped and reported as an auth configuration issue; the public Hedera endpoint continues to be checked. A missing key is not treated as a chain halt.
+- Source: Hgraph REST overview and endpoint authorization docs. This integration still requires a user-issued key and a live authenticated smoke test.
