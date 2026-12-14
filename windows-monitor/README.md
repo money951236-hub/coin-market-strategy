@@ -401,3 +401,9 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - 빗썸의 정확한 `PEAQ`, `DATA`, `HP`, `GENSYN` 식별자를 각각 peaq Mainnet, DATA Network Mainnet, Hippo Protocol Mainnet, Gensyn Mainnet에 연결했습니다.
 - peaq, DATA, Gensyn은 EVM `eth_blockNumber`, Hippo는 CometBFT/Tendermint `/status`를 조회합니다.
 - DATA와 Hippo는 복수 공개 RPC를 등록했고, peaq와 Gensyn은 이번 단계에서 확인한 공개 RPC 1곳을 사용합니다. 라이브 연결 성공과 높이 일치 여부는 CI 보고서에서 확인합니다.
+
+
+## Stratis/Xertra EVM 및 Arc 추가 후보 (2026-12-14)
+- 빗썸의 정확한 `STRAX` 식별자는 2025년 거래소 네트워크 업그레이드와 Stratis EVM 메인넷 사양을 대조해 Stratis/Xertra EVM Mainnet(Chain ID 105105)에 연결했습니다.
+- `ARC`는 Arc Mainnet(Chain ID 5042)에 연결했습니다.
+- 두 네트워크 모두 EVM `eth_blockNumber`를 사용하며, 각 2~3개 공개 RPC의 실제 응답과 체인 높이는 CI에서 확인합니다.
