@@ -1960,6 +1960,126 @@
       ],
       "stall_multiplier": 10,
       "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "qkc_root",
+      "name": "QuarkChain Root Chain",
+      "ticker": "QKC",
+      "rpc_type": "quarkchain_root",
+      "rpc_endpoints": [
+        "http://fullnode.quarkchain.io:38391",
+        "http://fullnode2.quarkchain.io:38391"
+      ],
+      "avg_block_time": 60,
+      "tickers_affected": [
+        "QKC"
+      ],
+      "stall_multiplier": 5,
+      "minimum_stall_seconds": 300
+    },
+    {
+      "chain_id": "qkc_shard_0",
+      "name": "QuarkChain Shard 0",
+      "ticker": "QKC",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://mainnet-s0-ethapi.quarkchain.io"
+      ],
+      "avg_block_time": 3,
+      "tickers_affected": [],
+      "stall_multiplier": 10,
+      "minimum_stall_seconds": 90
+    },
+    {
+      "chain_id": "qkc_shard_1",
+      "name": "QuarkChain Shard 1",
+      "ticker": "QKC",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://mainnet-s1-ethapi.quarkchain.io"
+      ],
+      "avg_block_time": 3,
+      "tickers_affected": [],
+      "stall_multiplier": 10,
+      "minimum_stall_seconds": 90
+    },
+    {
+      "chain_id": "qkc_shard_2",
+      "name": "QuarkChain Shard 2",
+      "ticker": "QKC",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://mainnet-s2-ethapi.quarkchain.io"
+      ],
+      "avg_block_time": 3,
+      "tickers_affected": [],
+      "stall_multiplier": 10,
+      "minimum_stall_seconds": 90
+    },
+    {
+      "chain_id": "qkc_shard_3",
+      "name": "QuarkChain Shard 3",
+      "ticker": "QKC",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://mainnet-s3-ethapi.quarkchain.io"
+      ],
+      "avg_block_time": 3,
+      "tickers_affected": [],
+      "stall_multiplier": 10,
+      "minimum_stall_seconds": 90
+    },
+    {
+      "chain_id": "qkc_shard_4",
+      "name": "QuarkChain Shard 4",
+      "ticker": "QKC",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://mainnet-s4-ethapi.quarkchain.io"
+      ],
+      "avg_block_time": 3,
+      "tickers_affected": [],
+      "stall_multiplier": 10,
+      "minimum_stall_seconds": 90
+    },
+    {
+      "chain_id": "qkc_shard_5",
+      "name": "QuarkChain Shard 5",
+      "ticker": "QKC",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://mainnet-s5-ethapi.quarkchain.io"
+      ],
+      "avg_block_time": 3,
+      "tickers_affected": [],
+      "stall_multiplier": 10,
+      "minimum_stall_seconds": 90
+    },
+    {
+      "chain_id": "qkc_shard_6",
+      "name": "QuarkChain Shard 6",
+      "ticker": "QKC",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://mainnet-s6-ethapi.quarkchain.io"
+      ],
+      "avg_block_time": 3,
+      "tickers_affected": [],
+      "stall_multiplier": 10,
+      "minimum_stall_seconds": 90
+    },
+    {
+      "chain_id": "qkc_shard_7",
+      "name": "QuarkChain Shard 7",
+      "ticker": "QKC",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://mainnet-s7-ethapi.quarkchain.io"
+      ],
+      "avg_block_time": 3,
+      "tickers_affected": [],
+      "stall_multiplier": 10,
+      "minimum_stall_seconds": 90
     }
   ]
 }
