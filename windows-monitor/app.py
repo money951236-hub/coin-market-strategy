@@ -202,6 +202,9 @@ class App:
             for child in win.winfo_children():
                 if isinstance(child,ttk.Label):
                     child.configure(text=f"{c['name']} ({c['ticker']})\n{detail}\n\nRPC 제공자 장애 가능성도 있습니다.")
+            win.deiconify()
+            win.lift()
+            win.attributes("-topmost",True)
             return
         win=tk.Toplevel(self.root)
         win.title("블록 생성 중단 의심")
@@ -239,7 +242,7 @@ class App:
                             winsound.MessageBeep(winsound.MB_ICONHAND)
                         except Exception:
                             self.root.bell()
-                    self.show_halt_window(c,detail)
+                        self.show_halt_window(c,detail)
                 elif kind=="복구" and c:
                     self.close_halt_window(c["chain_id"])
                     try:
