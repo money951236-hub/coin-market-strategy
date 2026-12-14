@@ -2065,6 +2065,72 @@
       "tickers_affected": [],
       "stall_multiplier": 10,
       "minimum_stall_seconds": 90
+    },
+    {
+      "chain_id": "peaq",
+      "name": "peaq Mainnet",
+      "ticker": "PEAQ",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://peaq.api.onfinality.io/public"
+      ],
+      "avg_block_time": 2,
+      "tickers_affected": [
+        "PEAQ"
+      ],
+      "stall_multiplier": 10,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "data_network",
+      "name": "DATA Network Mainnet",
+      "ticker": "DATA",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://mainnet.datarpc.io",
+        "https://1514.rpc.thirdweb.com",
+        "https://story-json-rpc.stakely.io",
+        "https://rpc.ankr.com/story_mainnet"
+      ],
+      "avg_block_time": 2,
+      "tickers_affected": [
+        "DATA"
+      ],
+      "stall_multiplier": 10,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "hippo",
+      "name": "Hippo Protocol Mainnet",
+      "ticker": "HP",
+      "rpc_type": "tendermint",
+      "rpc_endpoints": [
+        "https://rpc.hippo.nodestake.org",
+        "https://hippo-rpc.polkachu.com",
+        "https://hippo-mainnet-rpc.shazoes.xyz",
+        "https://hippo.rpc.nodeshub.online"
+      ],
+      "avg_block_time": 6.08,
+      "tickers_affected": [
+        "HP"
+      ],
+      "stall_multiplier": 5,
+      "minimum_stall_seconds": 180
+    },
+    {
+      "chain_id": "gensyn",
+      "name": "Gensyn Mainnet",
+      "ticker": "GENSYN",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://gensyn-mainnet.g.alchemy.com/public"
+      ],
+      "avg_block_time": 2,
+      "tickers_affected": [
+        "GENSYN"
+      ],
+      "stall_multiplier": 10,
+      "minimum_stall_seconds": 60
     }
   ]
 }
