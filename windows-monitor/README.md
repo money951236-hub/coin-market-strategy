@@ -247,3 +247,10 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - 현재 Zilliqa 공식 안내에는 기존 ZIL의 Ethereum 이전 일정도 공지되어 있으므로, 거래소가 실제로 어떤 네트워크로 입출금을 지원하는지 별도 확인이 필요합니다. 이 감시 항목은 현재 공식 Zilliqa 2 Mainnet을 가리킵니다.
 
 - CI 트리거: Zilliqa 2 Mainnet RPC 어댑터 단위 테스트 및 실시간 검사를 추가했습니다.
+
+
+## Zilliqa 2 예정된 최종 블록 처리
+- 공식 Zilliqa 마이그레이션 공지에 따라 최종 높이 `42,940,800`을 `terminal_height`로 기록했습니다.
+- 해당 높이에 도달하면 ChainPulse는 `예정된 동결`로 표시하고 블록 중단 경보를 발생시키지 않습니다.
+- 최종 높이 전의 정체는 기존 다중 RPC 확인 및 중단 의심 판정을 유지합니다.
+- 공식 일정은 변경될 수 있으므로 배포 전 공식 마이그레이션 페이지를 재확인해야 합니다.
