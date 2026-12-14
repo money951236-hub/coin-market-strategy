@@ -1045,6 +1045,39 @@
       ],
       "stall_multiplier": 4,
       "minimum_stall_seconds": 90
+    },
+    {
+      "chain_id": "meverse",
+      "name": "MEVerse",
+      "ticker": "MEV",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://rpc.meversemainnet.io",
+        "https://7518.rpc.thirdweb.com",
+        "https://lb.routeme.sh/rpc/evm/7518"
+      ],
+      "avg_block_time": 2,
+      "tickers_affected": [
+        "MEV"
+      ],
+      "stall_multiplier": 5,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "ecash",
+      "name": "eCash",
+      "ticker": "XEC",
+      "rpc_type": "bitcoin_esplora",
+      "rpc_endpoints": [
+        "https://esplora.ecash.ninja",
+        "https://esplora.ecash.com"
+      ],
+      "avg_block_time": 600,
+      "tickers_affected": [
+        "XEC"
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 120
     }
   ]
 }
