@@ -279,3 +279,9 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - Bittensor Finney Mainnet: official Bittensor documentation identifies Finney as mainnet and describes Subtensor as Substrate-based with a 12-second block target. HTTP JSON-RPC at the documented public endpoint hostname is included only subject to live CI verification; if it does not answer, the mapping will be withheld.
 
 - CI trigger for the 92-network Bittensor build.
+
+
+## Terra Phoenix Mainnet 추가 (2026-12-14)
+- 빗썸의 정확한 `net_type=LUNA2`를 Terra Phoenix Mainnet(`phoenix-1`)에 연결했습니다. 구 Terra Classic과 혼동하지 않도록 별도 체인 ID를 사용합니다.
+- CometBFT `/status`에서 최신 블록 높이를 읽으며, PublicNode의 Terra RPC를 등록했습니다. 공개 제공자 1곳만 설정했으므로 단일 제공자 상태이고, RPC 응답 실패만으로 체인 중단을 판정하지 않습니다.
+- 공식 Terra 문서는 `phoenix-1`을 메인넷으로 명시하고, PublicNode는 HTTPS CometBFT RPC를 안내합니다.

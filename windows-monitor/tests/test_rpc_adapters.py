@@ -900,3 +900,16 @@ class NeoAndMultiversXAdapterTests(unittest.TestCase):
         for net_type, expected in (("NEO","neo"),("EGLD","multiversx")):
             resolved = app.resolve_exchange_network({"currency":"unrelated-token","net_type":net_type}, chains)
             self.assertEqual(resolved["chain_id"], expected)
+
+
+class TerraPhoenixMappingTests(unittest.TestCase):
+    def test_terra_tendermint_status_height(self):
+        client = FakeClient(get_response=FakeResponse({"result":{"sync_info":{"latest_block_height":"1234567"}}}))
+        self.assertEqual(app.rpc_height(client, "tendermint", "https://terra-rpc.publicnode.com"), 1234567)
+        self.assertEqual(client.last_get_args[0], "https://terra-rpc.publicnode.com/status")
+
+    def test_terra_exact_luna2_net_type_mapping(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        resolved = app.resolve_exchange_network({"currency":"unrelated-token","net_type":"LUNA2"}, chains)
+        self.assertEqual(resolved["chain_id"], "terra_phoenix")

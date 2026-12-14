@@ -1473,6 +1473,21 @@
       ],
       "stall_multiplier": 5,
       "minimum_stall_seconds": 180
+    },
+    {
+      "chain_id": "terra_phoenix",
+      "name": "Terra Phoenix Mainnet",
+      "ticker": "LUNA",
+      "rpc_type": "tendermint",
+      "rpc_endpoints": [
+        "https://terra-rpc.publicnode.com"
+      ],
+      "avg_block_time": 6,
+      "tickers_affected": [
+        "LUNA2"
+      ],
+      "stall_multiplier": 5,
+      "minimum_stall_seconds": 180
     }
   ]
 }
