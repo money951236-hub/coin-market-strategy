@@ -361,3 +361,5 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - 빗썸의 정확한 `ENJ` 식별자는 ENJ가 네이티브 토큰인 Enjin Relaychain Mainnet으로 연결했습니다. Enjin 공식 문서의 Relaychain RPC를 사용합니다.
 - 빗썸의 `ARK` 식별자는 ARK Mainnet으로 연결했습니다. ARK 공개 API `/blockchain` 응답의 `data.block.height`를 읽습니다.
 - Enjin은 공식 RPC 1곳, ARK는 공개 API 1곳이므로 단일 공급자 신호로 취급합니다. 실제 응답 검증은 CI 보고서에서 확인합니다.
+
+- Vana 공개 노드는 검증 과정에서 비공식 대체 주소 2곳의 응답이 불안정해 제외하고, 공식 공개 Mainnet RPC `https://rpc.vana.org`만 남겼습니다.
