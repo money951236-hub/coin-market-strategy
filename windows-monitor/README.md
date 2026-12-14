@@ -300,3 +300,5 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 ## 94개 빌드 검증 수정
 - IOTA 체크포인트 어댑터 자체 테스트 2개는 통과했으나, 전체 설정 검증 테스트의 지원 RPC 유형 목록에 `iota_checkpoint`가 누락되어 CI가 중단됐습니다. 지원 목록을 갱신해 재검증합니다.
 - IOTA 메인넷은 블록이 아닌 실행된 체크포인트를 사용하므로 화면에서 체크포인트 진행으로 분류합니다. 공식 RPC 스펙은 `iota_getLatestCheckpointSequenceNumber`가 최신 실행 체크포인트 번호를 반환한다고 명시합니다.
+
+- CI trigger: rerun 94-network build after adding IOTA adapter to supported RPC types.
