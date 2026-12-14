@@ -77,6 +77,17 @@ def rpc_height(client, kind, url):
         r.raise_for_status(); return int(r.json()["blocks"][0]["number"])
     raise ValueError("지원하지 않는 RPC 방식: " + kind)
 
+def rpc_consensus(values):
+    """Return a height only when responding endpoints agree on the same tip."""
+    if not values:
+        return None, 0
+    counts = {}
+    for value in values:
+        counts[value] = counts.get(value, 0) + 1
+    height, votes = max(counts.items(), key=lambda item: (item[1], item[0]))
+    return height, votes
+
+
 def read_chain(client, chain):
     values=[]; errors=[]
     for endpoint in chain.get("rpc_endpoints", []):
@@ -345,8 +356,17 @@ class Monitor(threading.Thread):
                             previous["stalls"]=0
                         self.events.put(("error",c,"RPC 응답 실패: "+(errors[0] if errors else "알 수 없는 오류")+" · 연결 복구 후 다시 판정"))
                         continue
-                    heights=sorted(good); height=heights[len(heights)//2]
+                    height, agreeing = rpc_consensus(good)
                     now=time.monotonic(); key=c["chain_id"]
+                    if len(good) >= 2 and agreeing < 2:
+                        # Conflicting providers are not evidence of a chain halt.
+                        previous=self.state.get(key)
+                        if previous is not None:
+                            previous["changed"]=now
+                            previous["stalls"]=0
+                            previous["halt"]=False
+                        self.events.put(("warn",c,f"RPC 블록 높이 불일치 · 응답 {good} · 중단 판정 보류"))
+                        continue
                     s=self.state.setdefault(key,{"height":height,"changed":now,"stalls":0,"halt":False})
                     if height>s["height"]:
                         was=s["halt"]; downtime=now-s["changed"]
@@ -361,7 +381,7 @@ class Monitor(threading.Thread):
                         threshold=max(float(c.get("avg_block_time",5))*float(c.get("stall_multiplier",3)),float(c.get("minimum_stall_seconds",60)))
                         if elapsed>=threshold and s["stalls"]>=3 and not s["halt"]:
                             s["halt"]=True
-                            confidence="복수 RPC 확인" if len(good)>=2 else "단일 RPC만 응답 — 공급자 장애 가능성 있음"
+                            confidence="복수 RPC 높이 일치" if len(good)>=2 and agreeing>=2 else "단일 RPC만 응답 — 체인 중단 미확정, 공급자 장애 가능성 있음"
                             self.emit("중단 의심",c,f"높이 {height:,} 변화 없음 {elapsed:.0f}초 · {confidence}")
                             self.events.put(("halt",c,f"중단 의심 · {elapsed:.0f}초 · {confidence}"))
                         elif s["halt"]:
