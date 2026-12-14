@@ -504,6 +504,102 @@
       ],
       "stall_multiplier": 3,
       "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "kaia",
+      "name": "Kaia",
+      "ticker": "KAIA",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://public-en.node.kaia.io",
+        "https://klaytn.drpc.org"
+      ],
+      "avg_block_time": 1,
+      "tickers_affected": [
+        "KAIA"
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "ethereum_classic",
+      "name": "Ethereum Classic",
+      "ticker": "ETC",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://etc.blockscout.com/api/eth-rpc",
+        "https://etc.rivet.link"
+      ],
+      "avg_block_time": 13,
+      "tickers_affected": [
+        "ETC"
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "flare",
+      "name": "Flare",
+      "ticker": "FLR",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://flare-api.flare.network/ext/C/rpc",
+        "https://rpc.ankr.com/flare"
+      ],
+      "avg_block_time": 1.1,
+      "tickers_affected": [
+        "FLR"
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "songbird",
+      "name": "Songbird",
+      "ticker": "SGB",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://songbird-api.flare.network/ext/C/rpc",
+        "https://songbird.drpc.org"
+      ],
+      "avg_block_time": 2.5,
+      "tickers_affected": [
+        "SGB"
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "conflux_espace",
+      "name": "Conflux eSpace",
+      "ticker": "CFX",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://evm.confluxrpc.com",
+        "https://evm.confluxrpc.org"
+      ],
+      "avg_block_time": 0.5,
+      "tickers_affected": [
+        "CFX"
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "core_dao",
+      "name": "Core DAO",
+      "ticker": "CORE",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://rpc.coredao.org",
+        "https://core.drpc.org"
+      ],
+      "avg_block_time": 3,
+      "tickers_affected": [
+        "CORE"
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
     }
   ]
 }
