@@ -16,10 +16,12 @@ import app
 def probe(chain):
     results = []
     with httpx.Client(timeout=8.0, headers={"User-Agent": "ChainPulse-Live-Smoke/1.0"}) as client:
+        endpoint_types = chain.get("rpc_type_by_endpoint", {})
         for endpoint in chain.get("rpc_endpoints", []):
             started = time.perf_counter()
             try:
-                height = app.rpc_height(client, chain["rpc_type"], endpoint)
+                rpc_type = endpoint_types.get(endpoint, chain["rpc_type"])
+                height = app.rpc_height(client, rpc_type, endpoint)
                 results.append({
                     "endpoint": endpoint, "ok": True, "height": str(height),
                     "latency_ms": round((time.perf_counter() - started) * 1000, 1),
