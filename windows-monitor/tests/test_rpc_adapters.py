@@ -519,7 +519,7 @@ class ChainConfigTests(unittest.TestCase):
         chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
         ids = [chain["chain_id"] for chain in chains]
         self.assertEqual(len(ids), len(set(ids)))
-        supported = {"evm", "tendermint", "solana", "sui_graphql", "aptos", "tezos",
+        supported = {"evm", "quarkchain_root", "tendermint", "solana", "sui_graphql", "aptos", "tezos",
                      "algorand", "cardano", "substrate", "bitcoin_esplora",
                      "tron", "xrpl", "near", "stellar_horizon", "stellar_soroban", "hedera_mirror", "vechain_rest", "dogecoin_jsonrpc", "dogecoin_blockcypher", "bch_bitcore", "bch_biggestfan", "bch_blockchair", "qtum_info", "wax_get_info", "steem_dynamic_properties", "waves_height", "iost_chain_info", "aelf_block_height", "ckb_tip", "hive_dynamic_properties", "ontology", "neo_jsonrpc", "multiversx_status", "arweave_info", "filecoin_chain_head", "stacks_info", "iota_checkpoint", "starknet_block", "ton_masterchain", "antelope_info", "bitcoin_jsonrpc", "casper_jsonrpc", "mina_graphql", "ark_public_api", "ardor_status", "sia_explorer_tip"}
         self.assertTrue(all(chain["rpc_type"] in supported for chain in chains))
@@ -1043,3 +1043,27 @@ class TonMasterchainAdapterTests(unittest.TestCase):
         chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
         resolved = app.resolve_exchange_network({"currency":"unrelated-token","net_type":"TON"}, chains)
         self.assertEqual(resolved["chain_id"], "ton_mainnet")
+
+
+class QuarkChainAdapterTests(unittest.TestCase):
+    def test_quarkchain_root_height_defaults_to_latest(self):
+        client = FakeClient(post_response=FakeResponse({"jsonrpc":"2.0","result":{"height":"0x4b9"},"id":1}))
+        self.assertEqual(app.rpc_height(client, "quarkchain_root", "http://fullnode.quarkchain.io:38391"), 1209)
+        self.assertEqual(client.last_post_kwargs["json"]["method"], "getRootBlockByHeight")
+        self.assertEqual(client.last_post_kwargs["json"]["params"], [])
+
+    def test_quarkchain_root_rejects_missing_height(self):
+        client = FakeClient(post_response=FakeResponse({"jsonrpc":"2.0","result":{}}))
+        with self.assertRaises(ValueError):
+            app.rpc_height(client, "quarkchain_root", "http://fullnode.quarkchain.io:38391")
+
+    def test_qkc_exact_mapping_and_eight_independent_shards(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        root = app.resolve_exchange_network({"currency":"QKC","net_type":"QKC"}, chains)
+        self.assertEqual(root["chain_id"], "qkc_root")
+        shards = [c for c in chains if c["chain_id"].startswith("qkc_shard_")]
+        self.assertEqual(len(shards), 8)
+        self.assertEqual({c["rpc_endpoints"][0] for c in shards},
+                         {f"https://mainnet-s{i}-ethapi.quarkchain.io" for i in range(8)})
+        self.assertTrue(all(c["tickers_affected"] == [] for c in shards))
