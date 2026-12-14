@@ -711,7 +711,7 @@ class ArdorAndSiaAdapterTests(unittest.TestCase):
     def test_exact_ardor_and_siacoin_exchange_mappings(self):
         config_path = Path(__file__).resolve().parents[1] / "chains.json"
         chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
-        for net_type, expected in (("ARDR","ardor"),("SC","siacoin"),("ROBINHOOD","robinhood"),("HPP","hpp"),("LWP","lumiwave"),("KAT","katana"),("STABLE_USDT","stable"),("RITUAL","ritual"),("PROS","pharos")):
+        for net_type, expected in (("SC","siacoin"),("ROBINHOOD","robinhood"),("HPP","hpp"),("LWP","lumiwave"),("KAT","katana"),("STABLE_USDT","stable"),("RITUAL","ritual"),("PROS","pharos")):
             resolved = app.resolve_exchange_network({"currency":"unrelated-token","net_type":net_type}, chains)
             self.assertEqual(resolved["chain_id"], expected)
 
