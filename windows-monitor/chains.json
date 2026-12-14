@@ -134,7 +134,8 @@
       "ticker": "MED",
       "rpc_type": "tendermint",
       "rpc_endpoints": [
-        "https://rpc.gopanacea.org"
+        "https://rpc.gopanacea.org",
+        "https://medibloc-rpc.publicnode.com"
       ],
       "avg_block_time": 5,
       "tickers_affected": [
