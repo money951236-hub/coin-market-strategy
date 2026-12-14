@@ -175,7 +175,7 @@ NETWORK_ALIASES = {
     "KAVA": "kava", "AKT": "akash", "AKASH": "akash",
     "AXL": "axelar", "AXELAR": "axelar",
     "TIA": "celestia", "CELESTIA": "celestia",
-    "CELO": "celo", "MED": "medibloc", "MEDIBLOC": "medibloc",
+    "CELO": "celo", "CRONOS": "cronos_pos", "CRONOSPOS": "cronos_pos", "MED": "medibloc", "MEDIBLOC": "medibloc",
 }
 
 
@@ -274,7 +274,7 @@ class Monitor(threading.Thread):
                 mapping=(f"RPC 감시 연결: {matched['name']}" if matched else "RPC 감시 미연결: 등록된 체인 설정 없음")
                 detail=(f"업비트 공식 상태 · 네트워크 {item['net_type']} · 입출금 {item['wallet_state']} · "
                         f"블록 {item['block_state'] or '정보 없음'} · 높이 {item['block_height'] if item['block_height'] is not None else '정보 없음'} · "
-                        f"마지막 갱신 {item['block_updated_at'] or '정보 없음'} · {mapping}")
+                        f"마지막 갱신 {item['block_updated_at'] or '정보 없음'} · 경과 {item['block_elapsed_minutes'] if item['block_elapsed_minutes'] is not None else '정보 없음'}분 · {mapping}")
                 if item.get("block_state") in ("delayed","inactive") or item.get("wallet_state") == "paused":
                     self.events.put(("exchange_warning",row,detail+" · 거래소 측 경고이며 실제 체인 중단 확정은 아님"))
                 else:
