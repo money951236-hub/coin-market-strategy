@@ -421,7 +421,7 @@
       "chain_id": "stellar",
       "name": "Stellar",
       "ticker": "XLM",
-      "rpc_type": "stellar",
+      "rpc_type": "stellar_horizon",
       "rpc_endpoints": [
         "https://horizon.stellar.org"
       ],
