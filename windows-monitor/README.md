@@ -189,3 +189,11 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - VeChain은 일반 EVM JSON-RPC 대신 공식 문서가 안내하는 Thor REST API를 사용하므로 전용 `vechain_rest` 어댑터로 `/blocks/best`의 블록 번호를 읽습니다.
 - VeChain 공식 메인넷 노드와 VeThor 공개 노드를 등록했습니다. 실제 두 엔드포인트의 가용성과 높이 일치는 이번 CI 결과로 확인하며, 단순 등록만으로 2중 검증을 보장하지 않습니다.
 - 설정 네트워크 수는 72개에서 73개, 빗썸 매핑은 69/131에서 70/131로 변경됩니다.
+
+
+## Dogecoin 및 Bitcoin Cash 추가 (2026-12-14)
+- 빗썸의 정확한 네트워크 식별자 `DOGE`, `BCH`를 각각 Dogecoin Mainnet과 Bitcoin Cash Mainnet으로 매핑했습니다.
+- Dogecoin은 JSON-RPC `getblockcount` 공개 노드 2곳과 BlockCypher REST 높이 조회를 사용합니다. BlockCypher는 별도 응답 형식으로 처리합니다.
+- Bitcoin Cash는 Bitcore, BiggestFan BCHN, Blockchair의 서로 다른 REST 응답 형식을 전용 어댑터로 처리합니다.
+- 공개 엔드포인트 후보와 응답 필드의 근거는 OpenChainBench의 실측 공개 엔드포인트 목록에 기반합니다. 등록은 현재 가용성 보증이 아니며, 다음 CI live probe에서 실제 응답과 높이 합의를 확인해야 합니다.
+- 도지코인 및 비트코인캐시 공식 문서의 블록 조회 방식과 별개로, 외부 RPC가 실패해도 체인 중단으로 단정하지 않습니다.
