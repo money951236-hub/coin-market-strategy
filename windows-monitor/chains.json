@@ -1227,7 +1227,7 @@
         "WAXP"
       ],
       "stall_multiplier": 8,
-      "minimum_stall_seconds": 30
+      "minimum_stall_seconds": 60
     },
     {
       "chain_id": "steem",
