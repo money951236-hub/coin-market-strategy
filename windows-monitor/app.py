@@ -200,29 +200,34 @@ def parse_bithumb_wallet_status(payload):
 
 
 NETWORK_ALIASES = {
+    # Explicit exchange network identifiers and display names only. Never infer
+    # a chain from the asset ticker: the same asset can exist on many networks.
     "BTC": "bitcoin", "BITCOIN": "bitcoin",
     "ETH": "ethereum", "ETHEREUM": "ethereum", "ETHEREUMERC20": "ethereum",
     "TRX": "tron", "TRON": "tron", "TRC20": "tron",
     "XRP": "xrpl", "XRPL": "xrpl", "XRPLEDGER": "xrpl",
     "SOL": "solana", "SOLANA": "solana",
-    "ATOM": "cosmoshub", "COSMOSHUB": "cosmoshub",
+    "ATOM": "cosmoshub", "COSMOSHUB": "cosmoshub", "COSMOS": "cosmoshub",
     "POL": "polygon", "MATIC": "polygon", "POLYGON": "polygon", "POLYGONPOS": "polygon",
     "ARB": "arbitrum", "ARBITRUM": "arbitrum", "ARBITRUMONE": "arbitrum",
-    "OP": "optimism", "OPTIMISM": "optimism",
-    "AVAXC": "avalanche", "AVALANCHECCHAIN": "avalanche",
+    "OP": "optimism", "OPTIMISM": "optimism", "OPTIMISMMAINNET": "optimism",
+    "AVAXC": "avalanche", "AVALANCHECCHAIN": "avalanche", "AVALANCHE": "avalanche",
     "DOT": "polkadot", "POLKADOT": "polkadot",
     "XTZ": "tezos", "TEZOS": "tezos",
     "ADA": "cardano", "CARDANO": "cardano",
     "ALGO": "algorand", "ALGORAND": "algorand",
-    "XLM": "stellar", "STELLAR": "stellar",
+    "XLM": "stellar", "STELLAR": "stellar", "STELLARHORIZON": "stellar",
     "NEAR": "near", "NEARPROTOCOL": "near",
     "SUI": "sui", "APT": "aptos", "APTOS": "aptos",
     "HBAR": "hedera", "HEDERA": "hedera",
-    "SEI": "sei", "INJ": "injective", "INJECTIVE": "injective",
+    "SEI": "sei", "SEINETWORK": "sei",
+    "INJ": "injective", "INJECTIVE": "injective",
     "KAVA": "kava", "AKT": "akash", "AKASH": "akash",
     "AXL": "axelar", "AXELAR": "axelar",
     "TIA": "celestia", "CELESTIA": "celestia",
-    "CELO": "celo", "CRONOS": "cronos_pos", "CRONOSPOS": "cronos_pos", "MED": "medibloc", "MEDIBLOC": "medibloc",
+    "CELO": "celo", "CELOMAINNET": "celo",
+    "CRONOS": "cronos_pos", "CRONOSPOS": "cronos_pos",
+    "MED": "medibloc", "MEDIBLOC": "medibloc", "PANACEA": "medibloc",
 }
 
 
@@ -231,9 +236,9 @@ def normalize_network_label(value):
 
 
 def resolve_exchange_network(item, chains):
-    """Resolve only by explicit exchange network identifiers/names, never ticker alone."""
+    """Resolve by exact known network ID, then exact known network name; never ticker."""
     by_id = {chain["chain_id"]: chain for chain in chains}
-    for candidate in (item.get("net_type"),):
+    for candidate in (item.get("net_type"), item.get("network_name")):
         chain_id = NETWORK_ALIASES.get(normalize_network_label(candidate))
         if chain_id and chain_id in by_id:
             return by_id[chain_id]
