@@ -86,7 +86,7 @@ def read_chain(client, chain):
 
 def create_upbit_token(access_key, secret_key):
     payload = {"access_key": access_key, "nonce": str(uuid.uuid4())}
-    return jwt.encode(payload, secret_key, algorithm="HS256")
+    return jwt.encode(payload, secret_key, algorithm="HS512")
 
 
 def parse_upbit_wallet_status(payload):
@@ -191,7 +191,7 @@ class Monitor(threading.Thread):
                         f"블록 {item['block_state'] or '정보 없음'} · 높이 {item['block_height'] if item['block_height'] is not None else '정보 없음'} · "
                         f"마지막 갱신 {item['block_updated_at'] or '정보 없음'}")
                 if item.get("block_state") in ("delayed","inactive"):
-                    self.events.put(("halt",row,detail+" · 거래소 측 상태이며 실제 체인 중단 확정은 아님"))
+                    self.events.put(("exchange_warning",row,detail+" · 거래소 측 경고이며 실제 체인 중단 확정은 아님"))
                 else:
                     self.events.put(("exchange_status",row,detail))
             self.events.put(("info",None,f"업비트 공식 지갑 상태 {len(entries)}개 네트워크 갱신 완료"))
@@ -275,7 +275,7 @@ class App:
         win=tk.Toplevel(self.root); win.title("업비트 공식 상태 API 설정"); win.geometry("520x300")
         win.transient(self.root); win.grab_set()
         ttk.Label(win,text="업비트 API 키 (선택 사항)",font=("맑은 고딕",12,"bold")).pack(anchor="w",padx=16,pady=(16,8))
-        ttk.Label(win,text="읽기 전용으로 지갑/블록 상태만 조회합니다. API 키는 Windows 자격 증명 관리자에 저장됩니다.\n채팅이나 GitHub에는 입력하지 마세요.",wraplength=480).pack(anchor="w",padx=16,pady=4)
+        ttk.Label(win,text="읽기 전용으로 지갑/블록 상태만 조회합니다. API 키는 Windows 자격 증명 관리자에 저장됩니다.\nAPI 발급 시 조회 전용 권한과 현재 PC의 접속 IP를 등록하세요. 채팅이나 GitHub에는 입력하지 마세요.",wraplength=480).pack(anchor="w",padx=16,pady=4)
         access=tk.StringVar(value=keyring.get_password("ChainPulse","upbit_access_key") or "")
         secret=tk.StringVar(value=keyring.get_password("ChainPulse","upbit_secret_key") or "")
         frame=ttk.Frame(win,padding=16); frame.pack(fill="x")
@@ -343,7 +343,7 @@ class App:
                 kind,c,detail=self.events.get_nowait()
                 if c:
                     key=c["chain_id"]
-                    status={"ok":"정상","halt":"중단 의심","error":"연결 오류","warn":"확인 중","unmapped":"네트워크 미매핑","candidate":"티커 일치 후보","exchange_status":"거래소 공식 상태"}.get(kind,kind)
+                    status={"ok":"정상","halt":"중단 의심","error":"연결 오류","warn":"확인 중","unmapped":"네트워크 미매핑","candidate":"티커 일치 후보","exchange_status":"거래소 공식 상태","exchange_warning":"거래소 경고"}.get(kind,kind)
                     values=(c["name"],c["ticker"],status,detail)
                     tag=kind if kind in ("ok","halt","unmapped","candidate") else ""
                     if key in self.rows: self.tree.item(self.rows[key],values=values,tags=(tag,))
