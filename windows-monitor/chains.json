@@ -103,7 +103,8 @@
       "ticker": "TIA",
       "rpc_type": "tendermint",
       "rpc_endpoints": [
-        "https://celestia-rpc.publicnode.com"
+        "https://celestia-rpc.publicnode.com",
+        "https://rpc.celestia.pops.one"
       ],
       "avg_block_time": 12,
       "tickers_affected": [
