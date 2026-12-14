@@ -525,6 +525,9 @@ class MultiNetworkAssetResolutionTests(unittest.TestCase):
             "IOTX": "iotex",
             "ZRC_ETH": "zircuit",
             "MEGA_ETH": "megaeth",
+            "SEIEVM": "sei_evm",
+            "WLD_ETH": "world_chain",
+            "BOB": "bob",
         }
         for net_type, expected in cases.items():
             with self.subTest(net_type=net_type):
