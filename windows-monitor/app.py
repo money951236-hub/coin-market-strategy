@@ -236,12 +236,16 @@ def normalize_network_label(value):
 
 
 def resolve_exchange_network(item, chains):
-    """Resolve by exact known network ID, then exact known network name; never ticker."""
+    """Resolve only by the exchange's explicit network identifier, never display name or ticker.
+
+    Upbit documents net_type as the network identifier and network_name as a
+    human-readable display label. Display labels are deliberately not used to
+    infer a chain because they are not authoritative identifiers.
+    """
     by_id = {chain["chain_id"]: chain for chain in chains}
-    for candidate in (item.get("net_type"), item.get("network_name")):
-        chain_id = NETWORK_ALIASES.get(normalize_network_label(candidate))
-        if chain_id and chain_id in by_id:
-            return by_id[chain_id]
+    chain_id = NETWORK_ALIASES.get(normalize_network_label(item.get("net_type")))
+    if chain_id and chain_id in by_id:
+        return by_id[chain_id]
     return None
 
 
