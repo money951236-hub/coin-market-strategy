@@ -6,7 +6,8 @@
       "ticker": "ATOM",
       "rpc_type": "tendermint",
       "rpc_endpoints": [
-        "https://cosmos-rpc.publicnode.com"
+        "https://cosmos-rpc.publicnode.com",
+        "https://rpc.cosmos.network"
       ],
       "avg_block_time": 6.5,
       "tickers_affected": [
@@ -156,7 +157,8 @@
       "ticker": "ARB",
       "rpc_type": "evm",
       "rpc_endpoints": [
-        "https://arbitrum-one-rpc.publicnode.com"
+        "https://arbitrum-one-rpc.publicnode.com",
+        "https://arb1.arbitrum.io/rpc"
       ],
       "avg_block_time": 1,
       "tickers_affected": [
@@ -171,7 +173,8 @@
       "ticker": "OP",
       "rpc_type": "evm",
       "rpc_endpoints": [
-        "https://optimism-rpc.publicnode.com"
+        "https://optimism-rpc.publicnode.com",
+        "https://mainnet.optimism.io"
       ],
       "avg_block_time": 2,
       "tickers_affected": [
@@ -186,7 +189,8 @@
       "ticker": "AVAX",
       "rpc_type": "evm",
       "rpc_endpoints": [
-        "https://avalanche-c-chain-rpc.publicnode.com"
+        "https://avalanche-c-chain-rpc.publicnode.com",
+        "https://api.avax.network/ext/bc/C/rpc"
       ],
       "avg_block_time": 2,
       "tickers_affected": [
@@ -201,7 +205,8 @@
       "ticker": "CELO",
       "rpc_type": "evm",
       "rpc_endpoints": [
-        "https://celo-rpc.publicnode.com"
+        "https://celo-rpc.publicnode.com",
+        "https://forno.celo.org"
       ],
       "avg_block_time": 5,
       "tickers_affected": [
@@ -322,7 +327,8 @@
       "ticker": "BTC",
       "rpc_type": "bitcoin_esplora",
       "rpc_endpoints": [
-        "https://blockstream.info/api"
+        "https://blockstream.info/api",
+        "https://mempool.space/api"
       ],
       "avg_block_time": 600,
       "tickers_affected": [
@@ -337,7 +343,8 @@
       "ticker": "ETH",
       "rpc_type": "evm",
       "rpc_endpoints": [
-        "https://ethereum-rpc.publicnode.com"
+        "https://ethereum-rpc.publicnode.com",
+        "https://eth.nodely.dev"
       ],
       "avg_block_time": 12,
       "tickers_affected": [
