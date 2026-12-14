@@ -512,7 +512,7 @@
       "rpc_type": "evm",
       "rpc_endpoints": [
         "https://public-en.node.kaia.io",
-        "https://klaytn.drpc.org"
+        "https://kaia.blockpi.network/v1/rpc/public"
       ],
       "avg_block_time": 1,
       "tickers_affected": [
@@ -528,7 +528,7 @@
       "rpc_type": "evm",
       "rpc_endpoints": [
         "https://etc.blockscout.com/api/eth-rpc",
-        "https://etc.rivet.link"
+        "https://rpc.etcplanets.com"
       ],
       "avg_block_time": 13,
       "tickers_affected": [
@@ -560,7 +560,7 @@
       "rpc_type": "evm",
       "rpc_endpoints": [
         "https://songbird-api.flare.network/ext/C/rpc",
-        "https://songbird.drpc.org"
+        "https://rpc.ankr.com/flare_songbird"
       ],
       "avg_block_time": 2.5,
       "tickers_affected": [
