@@ -84,3 +84,10 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - Hgraph authentication uses the documented `X-API-KEY` request header. The optional key is entered in the app's Hedera settings and stored with Windows Credential Manager (keyring); it is not written to chains.json or committed.
 - Without a Hgraph key, that endpoint is explicitly skipped and reported as an auth configuration issue; the public Hedera endpoint continues to be checked. A missing key is not treated as a chain halt.
 - Source: Hgraph REST overview and endpoint authorization docs. This integration still requires a user-issued key and a live authenticated smoke test.
+
+## Sui Ankr secondary GraphQL provider (2026-12-14)
+- Added the Ankr Sui Mainnet GraphQL endpoint as an optional secondary provider. Its endpoint URL uses a runtime API-key placeholder and the key is read from Windows Credential Manager.
+- The key is never written to the tracked config or CI. Error text redacts the key before reporting.
+- Without a key, the Ankr endpoint is skipped as a credential configuration issue; the public Sui Foundation GraphQL endpoint remains active.
+- Ankr documents this GraphQL endpoint as Premium-only. Users should confirm plan/price before creating or entering a key.
+- Source: https://www.ankr.com/docs/rpc-service/chains/chains-api/sui/graphql/
