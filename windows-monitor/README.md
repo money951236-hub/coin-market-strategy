@@ -43,3 +43,9 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - `currency`는 자산 티커, `net_type`은 실제 입출금 체인 식별자입니다. 동일 자산이 여러 네트워크에 존재하면 `currency + net_type` 조합별로 별도 항목을 유지합니다.
 - `network_name`은 화면 표시용이며 네트워크 자동 매핑의 기준으로 사용하지 않습니다. 미확인 `net_type`은 미매핑 상태로 남깁니다.
 - 거래소의 `block_state` 및 `block_elapsed_minutes`는 거래소가 제공하는 참고 신호이며, 외부 RPC 합의 결과와 독립적으로 표시합니다.
+
+
+## Tezos RPC failover update (2026-12-14)
+- Live probe recorded a timeout on `https://mainnet.api.tez.ie`; it has been removed from the active Tezos list.
+- Added TezBeta (`https://rpc.tzbeta.net`) and SmartPy (`https://mainnet.smartpy.io`) alongside TzKT (`https://rpc.tzkt.io/mainnet`). Tezos documentation lists TezBeta, SmartPy, and TzKT as public mainnet RPC providers. These remain subject to our own CI probe and operational checks.
+- Bithumb status-query failure text now correctly identifies the endpoint as authenticated/private, not public.
