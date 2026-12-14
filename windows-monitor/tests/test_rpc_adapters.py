@@ -36,6 +36,25 @@ class FakeClient:
         return self.post_response
 
 
+class SuiAnkrConfigTests(unittest.TestCase):
+    def test_sui_config_has_optional_ankr_graphql_endpoint(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        sui = next(chain for chain in chains if chain["chain_id"] == "sui")
+        template = "https://rpc.ankr.com/premium-http/sui_graphql/{api_key}"
+        self.assertIn("https://graphql.mainnet.sui.io/graphql", sui["rpc_endpoints"])
+        self.assertIn(template, sui["rpc_endpoints"])
+        self.assertEqual(sui["endpoint_auth"][template], "ankr_sui_graphql_key")
+
+    def test_sui_ankr_url_template_uses_key_without_changing_graphql_adapter(self):
+        template = "https://rpc.ankr.com/premium-http/sui_graphql/{api_key}"
+        self.assertEqual(template.replace("{api_key}", "test-secret"),
+                         "https://rpc.ankr.com/premium-http/sui_graphql/test-secret")
+        payload = {"data": {"checkpoint": {"sequenceNumber": "123456"}}}
+        client = FakeClient(post_response=FakeResponse(payload))
+        self.assertEqual(app.rpc_height(client, "sui_graphql", "https://rpc.ankr.com/premium-http/sui_graphql/test-secret"), 123456)
+
+
 class RpcAdapterTests(unittest.TestCase):
     def test_evm_hex_block_height(self):
         client = FakeClient(post_response=FakeResponse({"result": "0x10"}))
