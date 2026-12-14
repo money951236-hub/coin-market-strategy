@@ -105,7 +105,7 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - 실측 응답은 `data` 배열이며 542개 자산-네트워크 행을 반환했습니다. 각 행의 필드는 `currency`, `net_type`, `deposit_status`, `withdrawal_status`였습니다.
 - `/public/network-info`도 인증 없이 조회해 HTTP 200, API 상태 코드 `0000`으로 확인했습니다. 이 API는 131개 네트워크의 `net_type`과 표시명 `net_name`을 반환합니다. 앱은 `net_name`을 화면 표시용으로만 사용하고, 체인 매핑은 계속 `net_type`의 명시적 매핑으로만 수행합니다.
 - 현재 확인된 네트워크 매핑에는 `ARB_ETH`→Arbitrum One, `OP_ETH`→Optimism, `AVAX`→Avalanche C-Chain, `BSC`→BNB Smart Chain, `BASE_ETH`→Base, `DOT`→Polkadot Asset Hub 등이 포함됩니다. `DOT`은 Polkadot Relay Chain과 별도 등록했습니다. 두 Polkadot 네트워크는 같은 것으로 취급하지 않습니다.
-- 현재 ChainPulse는 51개 네트워크 설정을 보유합니다. 이 수가 빗썸의 131개 네트워크를 모두 지원한다는 뜻은 아니며, 미지원 네트워크는 이름과 식별자를 표시하고 미매핑으로 남깁니다.
+- 현재 ChainPulse는 55개 네트워크 설정을 보유합니다. 이 수가 빗썸의 131개 네트워크를 모두 지원한다는 뜻은 아니며, 미지원 네트워크는 이름과 식별자를 표시하고 미매핑으로 남깁니다.
 - 앱은 입금/출금 플래그를 각각 표시하고, 두 플래그 조합을 `working`, `withdraw_only`, `deposit_only`, `paused`로 변환합니다. 블록 높이나 블록 생성 상태로 해석하지 않습니다.
 - 네트워크 매핑은 `net_type`만 사용합니다. 확인되지 않은 식별자는 미매핑으로 표시하며, 자산 티커나 네트워크 표시명으로 추측하지 않습니다.
 
@@ -128,3 +128,11 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 ## 추가 EVM 네트워크 매핑 (2026-12-14)
 - REI, ETHW, META, MTL_ETH를 각각 REI Network, EthereumPoW, Metadium, Metal L2로 등록했습니다.
 - 각 RPC URL은 해당 네트워크 문서 또는 공식 네트워크 안내에서 확인한 엔드포인트입니다. 현재 이 4개 네트워크는 공개 RPC 공급자 1곳만 설정되어 있어, 중단 의심 알림의 신뢰도가 2곳 이상 합의된 네트워크보다 낮습니다. 공급자 장애와 체인 중단을 구분하기 위해 UI에서도 단일 RPC 응답임을 명시합니다.
+
+
+## 추가 네트워크 (2026-12-14)
+- Osmosis(OSMO): 공식 RPC와 PublicNode CometBFT RPC를 함께 등록했습니다.
+- IoTeX(IOTX): IoTeX Foundation 공개 EVM RPC와 Ankr RPC를 등록했습니다.
+- Zircuit(ZRC_ETH): Zircuit 공식 RPC와 dRPC RPC를 등록했습니다.
+- MegaETH(MEGA_ETH): MegaETH 공식 RPC와 dRPC RPC를 등록했습니다.
+- 이들 주소는 공개 문서에서 확인한 메인넷 주소이며, 실제 응답/블록 높이 합의 여부는 CI 실시간 검사 결과로 별도 확인합니다. 네트워크별 RPC가 둘 이상 응답하더라도 동일 운영 주체 또는 동일 백엔드일 가능성을 완전히 배제할 수 없으므로, 다중 RPC는 운영 독립성의 절대 보증이 아닙니다.
