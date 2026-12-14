@@ -263,3 +263,5 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 
 
 - CI rebuild trigger: NEO N3 and MultiversX adapters added; verify the latest live RPC report before treating them as available.
+
+- Adapter registry test includes NEO N3 and MultiversX RPC types.
