@@ -521,7 +521,7 @@ class ChainConfigTests(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         supported = {"evm", "quarkchain_root", "tendermint", "solana", "sui_graphql", "aptos", "tezos",
                      "algorand", "cardano", "substrate", "bitcoin_esplora",
-                     "tron", "xrpl", "near", "stellar_horizon", "stellar_soroban", "hedera_mirror", "vechain_rest", "dogecoin_jsonrpc", "dogecoin_blockcypher", "bch_bitcore", "bch_biggestfan", "bch_blockchair", "qtum_info", "wax_get_info", "steem_dynamic_properties", "waves_height", "iost_chain_info", "aelf_block_height", "ckb_tip", "hive_dynamic_properties", "ontology", "neo_jsonrpc", "multiversx_status", "arweave_info", "filecoin_chain_head", "stacks_info", "iota_checkpoint", "starknet_block", "ton_masterchain", "antelope_info", "bitcoin_jsonrpc", "casper_jsonrpc", "mina_graphql", "ark_public_api", "ardor_status", "sia_explorer_tip"}
+                     "tron", "xrpl", "near", "stellar_horizon", "stellar_soroban", "hedera_mirror", "vechain_rest", "dogecoin_jsonrpc", "dogecoin_blockcypher", "bch_bitcore", "bch_biggestfan", "bch_blockchair", "qtum_info", "wax_get_info", "steem_dynamic_properties", "waves_height", "iost_chain_info", "aelf_block_height", "ckb_tip", "hive_dynamic_properties", "ontology", "neo_jsonrpc", "multiversx_status", "arweave_info", "filecoin_chain_head", "stacks_info", "iota_checkpoint", "starknet_block", "ton_masterchain", "antelope_info", "bitcoin_jsonrpc", "casper_jsonrpc", "mina_graphql", "ark_public_api", "ardor_status", "sia_explorer_tip", "icp_subnet_blocks"}
         self.assertTrue(all(chain["rpc_type"] in supported for chain in chains))
         self.assertTrue(all(chain.get("rpc_endpoints") for chain in chains))
         self.assertTrue(all(float(chain.get("stall_multiplier", 0)) > 0 for chain in chains))
@@ -714,6 +714,18 @@ class ArdorAndSiaAdapterTests(unittest.TestCase):
         for net_type, expected in (("SC","siacoin"),("ROBINHOOD","robinhood"),("HPP","hpp"),("LWP","lumiwave"),("KAT","katana"),("STABLE_USDT","stable"),("RITUAL","ritual"),("PROS","pharos"),("PEAQ","peaq"),("DATA","data_network"),("HP","hippo"),("GENSYN","gensyn"),("STRAX","stratis_evm"),("ARC","arc")):
             resolved = app.resolve_exchange_network({"currency":"unrelated-token","net_type":net_type}, chains)
             self.assertEqual(resolved["chain_id"], expected)
+
+
+class ICPSubnetBlockHeightTests(unittest.TestCase):
+    def test_icp_ledger_nns_subnet_latest_height(self):
+        client = FakeClient(get_response=FakeResponse({"data":[{"timestamp":1765700000,"height":1234500},{"timestamp":1765700060,"height":1234567}]}))
+        self.assertEqual(app.rpc_height(client, "icp_subnet_blocks", "https://ic-api.internetcomputer.org/api/v3/block-heights?subnet=tdb26-example"), 1234567)
+
+    def test_exact_icp_exchange_mapping(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        resolved = app.resolve_exchange_network({"currency":"ICP","net_type":"ICP"}, chains)
+        self.assertEqual(resolved["chain_id"], "icp_nns_subnet")
 
 
 if __name__ == "__main__":
