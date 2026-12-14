@@ -115,10 +115,20 @@ def rpc_height(client, kind, url, headers=None):
             if isinstance(node, dict):
                 for key, value in node.items():
                     if key in {"height", "block_height", "blockHeight"}:
-                        try:
-                            heights.append(int(value))
-                        except (TypeError, ValueError):
-                            pass
+                        if isinstance(value, list):
+                            for point in value:
+                                if isinstance(point, (list, tuple)) and len(point) >= 2:
+                                    try:
+                                        heights.append(int(point[1]))
+                                    except (TypeError, ValueError):
+                                        pass
+                                elif isinstance(point, dict):
+                                    collect_heights(point)
+                        else:
+                            try:
+                                heights.append(int(value))
+                            except (TypeError, ValueError):
+                                pass
                     else:
                         collect_heights(value)
             elif isinstance(node, list):
