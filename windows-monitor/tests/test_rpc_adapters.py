@@ -1,4 +1,5 @@
 import json
+import time
 import sys
 import unittest
 from pathlib import Path
@@ -554,7 +555,7 @@ class WalletNetworkCoverageTests(unittest.TestCase):
 class ExchangeRpcHeightComparisonTests(unittest.TestCase):
     def test_flags_stale_upbit_height_only_after_five_minutes_and_rpc_quorum(self):
         item = {"block_height": 1000, "block_elapsed_minutes": 6}
-        tip = {"height": 1008, "agreeing": 2}
+        tip = {"height": 1008, "agreeing": 2, "observed_at": time.monotonic()}
         result = app.compare_exchange_rpc_height(item, tip)
         self.assertIn("갱신 지연 후보", result)
         self.assertIn("체인 중단 판정 아님", result)
@@ -562,27 +563,34 @@ class ExchangeRpcHeightComparisonTests(unittest.TestCase):
     def test_does_not_flag_small_exchange_delay(self):
         self.assertIsNone(app.compare_exchange_rpc_height(
             {"block_height": 1000, "block_elapsed_minutes": 4},
-            {"height": 1008, "agreeing": 2}
+            {"height": 1008, "agreeing": 2, "observed_at": time.monotonic()}
         ))
 
     def test_does_not_flag_without_two_provider_consensus(self):
         self.assertIsNone(app.compare_exchange_rpc_height(
             {"block_height": 1000, "block_elapsed_minutes": 20},
-            {"height": 1008, "agreeing": 1}
+            {"height": 1008, "agreeing": 1, "observed_at": time.monotonic()}
         ))
 
     def test_does_not_flag_when_exchange_height_is_ahead(self):
         self.assertIsNone(app.compare_exchange_rpc_height(
             {"block_height": 1010, "block_elapsed_minutes": 20},
-            {"height": 1008, "agreeing": 2}
+            {"height": 1008, "agreeing": 2, "observed_at": time.monotonic()}
         ))
 
     def test_missing_exchange_height_or_elapsed_time_is_informational(self):
         self.assertIsNone(app.compare_exchange_rpc_height(
             {"block_height": None, "block_elapsed_minutes": 20},
-            {"height": 1008, "agreeing": 2}
+            {"height": 1008, "agreeing": 2, "observed_at": time.monotonic()}
         ))
         self.assertIsNone(app.compare_exchange_rpc_height(
             {"block_height": 1000, "block_elapsed_minutes": None},
-            {"height": 1008, "agreeing": 2}
+            {"height": 1008, "agreeing": 2, "observed_at": time.monotonic()}
+        ))
+
+
+    def test_does_not_use_stale_rpc_quorum_observation(self):
+        self.assertIsNone(app.compare_exchange_rpc_height(
+            {"block_height": 1000, "block_elapsed_minutes": 20},
+            {"height": 1008, "agreeing": 2, "observed_at": time.monotonic() - 180}
         ))
