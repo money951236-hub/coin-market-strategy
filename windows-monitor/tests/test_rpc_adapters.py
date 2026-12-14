@@ -565,6 +565,9 @@ class MultiNetworkAssetResolutionTests(unittest.TestCase):
             "POLYX": "polymesh",
             "MEV": "meverse",
             "XEC": "ecash",
+            "DYDX": "dydx",
+            "POKT": "pocket",
+            "XPLA": "xpla",
         }
         for net_type, expected in cases.items():
             with self.subTest(net_type=net_type):
