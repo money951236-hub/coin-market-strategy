@@ -395,3 +395,9 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 ## Ardor 공개 API 후보 제외
 - Ardor 공개 API 후보는 CI 라이브 검사에서 응답하지 않아 기본 감시 설정에서 제외했습니다. Siacoin 및 나머지 네트워크 설정은 유지합니다.
 - 이에 맞춰 거래소 네트워크 매핑 테스트에서도 ARDR가 감시 대상으로 잘못 기대되지 않도록 수정했습니다.
+
+
+## peaq, DATA Network, Hippo Protocol, Gensyn 추가 후보 (2026-12-14)
+- 빗썸의 정확한 `PEAQ`, `DATA`, `HP`, `GENSYN` 식별자를 각각 peaq Mainnet, DATA Network Mainnet, Hippo Protocol Mainnet, Gensyn Mainnet에 연결했습니다.
+- peaq, DATA, Gensyn은 EVM `eth_blockNumber`, Hippo는 CometBFT/Tendermint `/status`를 조회합니다.
+- DATA와 Hippo는 복수 공개 RPC를 등록했고, peaq와 Gensyn은 이번 단계에서 확인한 공개 RPC 1곳을 사용합니다. 라이브 연결 성공과 높이 일치 여부는 CI 보고서에서 확인합니다.
