@@ -174,7 +174,7 @@ class App:
     def __init__(self, root):
         self.root=root; root.title("ChainPulse · 블록 생성 감시"); root.geometry("1080x660")
         self.events=queue.Queue(); self.stop=threading.Event(); self.monitor=None
-        self.rows={}; self.last_alert={}
+        self.rows={}; self.last_alert={}; self.alert_windows={}
         top=ttk.Frame(root,padding=10); top.pack(fill="x")
         ttk.Label(top,text="업비트·빗썸 상장 코인 블록 생성 감시",font=("맑은 고딕",14,"bold")).pack(side="left")
         self.start_btn=ttk.Button(top,text="감시 시작",command=self.start); self.start_btn.pack(side="right",padx=4)
@@ -195,6 +195,29 @@ class App:
         self.start_btn.configure(state="disabled"); self.stop_btn.configure(state="normal")
     def pause(self):
         self.stop.set(); self.start_btn.configure(state="normal"); self.stop_btn.configure(state="disabled")
+    def show_halt_window(self,c,detail):
+        key=c["chain_id"]
+        win=self.alert_windows.get(key)
+        if win is not None and win.winfo_exists():
+            for child in win.winfo_children():
+                if isinstance(child,ttk.Label):
+                    child.configure(text=f"{c['name']} ({c['ticker']})\n{detail}\n\nRPC 제공자 장애 가능성도 있습니다.")
+            return
+        win=tk.Toplevel(self.root)
+        win.title("블록 생성 중단 의심")
+        win.attributes("-topmost",True)
+        win.geometry("430x190")
+        ttk.Label(win,text=f"{c['name']} ({c['ticker']})",font=("맑은 고딕",12,"bold")).pack(padx=16,pady=(16,6))
+        ttk.Label(win,text=f"{detail}\n\nRPC 제공자 장애 가능성도 있습니다.",wraplength=390).pack(padx=16,pady=6)
+        ttk.Button(win,text="확인 (감시는 계속)",command=win.withdraw).pack(pady=10)
+        self.alert_windows[key]=win
+    def close_halt_window(self,key):
+        win=self.alert_windows.pop(key,None)
+        if win is not None:
+            try:
+                if win.winfo_exists(): win.destroy()
+            except tk.TclError:
+                pass
     def drain(self):
         try:
             while True:
@@ -210,10 +233,21 @@ class App:
                 if kind=="halt" and c:
                     now=time.time()
                     if now-self.last_alert.get(c["chain_id"],0)>=30:
-                        self.last_alert[c["chain_id"]]=now; self.root.bell()
-                        messagebox.showwarning("블록 생성 중단 의심",f"{c['name']} ({c['ticker']})\n{detail}\n\nRPC 장애 가능성이 있으므로 체인 중단 확정으로 단정하지 마세요.")
+                        self.last_alert[c["chain_id"]]=now
+                        try:
+                            import winsound
+                            winsound.MessageBeep(winsound.MB_ICONHAND)
+                        except Exception:
+                            self.root.bell()
+                    self.show_halt_window(c,detail)
                 elif kind=="복구" and c:
-                    self.root.bell(); messagebox.showinfo("블록 생성 복구",f"{c['name']} ({c['ticker']})\n{detail}")
+                    self.close_halt_window(c["chain_id"])
+                    try:
+                        import winsound
+                        winsound.MessageBeep(winsound.MB_OK)
+                    except Exception:
+                        self.root.bell()
+                    messagebox.showinfo("블록 생성 복구",f"{c['name']} ({c['ticker']})\n{detail}")
         except queue.Empty: pass
         self.root.after(300,self.drain)
     def close(self):
