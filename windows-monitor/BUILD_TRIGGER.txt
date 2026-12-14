@@ -1,1 +1,1 @@
-Build trigger commit for Windows executable workflow.
+Build trigger for the current exchange-discovery and parallel polling version.
