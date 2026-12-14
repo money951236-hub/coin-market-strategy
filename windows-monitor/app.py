@@ -47,6 +47,17 @@ def rpc_height(client, kind, url):
     if kind == "substrate":
         r = client.post(url, json={"jsonrpc":"2.0","method":"chain_getHeader","params":[],"id":1})
         r.raise_for_status(); return int(r.json()["result"]["number"], 16)
+    if kind == "bitcoin_esplora":
+        r = client.get(url + "/blocks/tip/height"); r.raise_for_status()
+        return int(r.text.strip())
+    if kind == "tron":
+        r = client.post(url + "/wallet/getnowblock", json={}); r.raise_for_status()
+        return int(r.json()["block_header"]["raw_data"]["number"])
+    if kind == "xrpl":
+        r = client.post(url, json={"method":"ledger_current","params":[{"ledger_index":"validated"}]})
+        r.raise_for_status()
+        result=r.json()["result"]
+        return int(result.get("ledger_current_index") or result["ledger"]["ledger_index"])
     raise ValueError("지원하지 않는 RPC 방식: " + kind)
 
 def read_chain(client, chain):
