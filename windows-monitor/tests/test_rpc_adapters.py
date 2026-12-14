@@ -521,7 +521,7 @@ class ChainConfigTests(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         supported = {"evm", "tendermint", "solana", "sui_graphql", "aptos", "tezos",
                      "algorand", "cardano", "substrate", "bitcoin_esplora",
-                     "tron", "xrpl", "near", "stellar_horizon", "stellar_soroban", "hedera_mirror", "vechain_rest", "dogecoin_jsonrpc", "dogecoin_blockcypher", "bch_bitcore", "bch_biggestfan", "bch_blockchair", "qtum_info", "wax_get_info", "steem_dynamic_properties", "waves_height", "iost_chain_info", "aelf_block_height", "ckb_tip", "hive_dynamic_properties", "ontology", "neo_jsonrpc", "multiversx_status", "arweave_info", "filecoin_chain_head", "stacks_info", "iota_checkpoint", "starknet_block", "ton_masterchain", "antelope_info", "bitcoin_jsonrpc"}
+                     "tron", "xrpl", "near", "stellar_horizon", "stellar_soroban", "hedera_mirror", "vechain_rest", "dogecoin_jsonrpc", "dogecoin_blockcypher", "bch_bitcore", "bch_biggestfan", "bch_blockchair", "qtum_info", "wax_get_info", "steem_dynamic_properties", "waves_height", "iost_chain_info", "aelf_block_height", "ckb_tip", "hive_dynamic_properties", "ontology", "neo_jsonrpc", "multiversx_status", "arweave_info", "filecoin_chain_head", "stacks_info", "iota_checkpoint", "starknet_block", "ton_masterchain", "antelope_info", "bitcoin_jsonrpc", "casper_jsonrpc", "mina_graphql"}
         self.assertTrue(all(chain["rpc_type"] in supported for chain in chains))
         self.assertTrue(all(chain.get("rpc_endpoints") for chain in chains))
         self.assertTrue(all(float(chain.get("stall_multiplier", 0)) > 0 for chain in chains))
@@ -641,6 +641,38 @@ class NewExchangeNetworkAdapterTests(unittest.TestCase):
         config_path = Path(__file__).resolve().parents[1] / "chains.json"
         chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
         for net_type, expected in (("FCT2","firmachain"),("BSV","bsv"),("XPR","xpr"),("VAULTA","vaulta")):
+            resolved = app.resolve_exchange_network({"currency":"unrelated-token","net_type":net_type}, chains)
+            self.assertEqual(resolved["chain_id"], expected)
+
+
+class CasperAndMinaAdapterTests(unittest.TestCase):
+    def test_casper_latest_block_v2_height(self):
+        payload = {"result":{"block_with_signatures":{"block":{"Version2":{"header":{"height":9845711}}}}}}
+        client = FakeClient(post_response=FakeResponse(payload))
+        self.assertEqual(app.rpc_height(client, "casper_jsonrpc", "https://node.mainnet.casper.network/rpc"), 9845711)
+        self.assertEqual(client.last_post_kwargs["json"]["method"], "chain_get_block")
+
+    def test_casper_latest_block_v1_height(self):
+        payload = {"result":{"block_with_signatures":{"block":{"Version1":{"header":{"height":12345}}}}}}
+        client = FakeClient(post_response=FakeResponse(payload))
+        self.assertEqual(app.rpc_height(client, "casper_jsonrpc", "https://node.mainnet.casper.network/rpc"), 12345)
+
+    def test_mina_mainnet_graphql_blockchain_length(self):
+        payload = {"data":{"networkID":"mina:mainnet","daemonStatus":{"blockchainLength":"98765","chainId":"mainnet"}}}
+        client = FakeClient(post_response=FakeResponse(payload))
+        self.assertEqual(app.rpc_height(client, "mina_graphql", "https://api.minascan.io/node/mainnet/v1/graphql"), 98765)
+        self.assertIn("blockchainLength", client.last_post_kwargs["json"]["query"])
+
+    def test_mina_rejects_devnet_endpoint(self):
+        payload = {"data":{"networkID":"mina:devnet","daemonStatus":{"blockchainLength":"98765"}}}
+        client = FakeClient(post_response=FakeResponse(payload))
+        with self.assertRaises(ValueError):
+            app.rpc_height(client, "mina_graphql", "https://api.minascan.io/node/mainnet/v1/graphql")
+
+    def test_exact_casper_and_mina_bithumb_mappings(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        for net_type, expected in (("CSPR","casper"),("MINA","mina")):
             resolved = app.resolve_exchange_network({"currency":"unrelated-token","net_type":net_type}, chains)
             self.assertEqual(resolved["chain_id"], expected)
 
