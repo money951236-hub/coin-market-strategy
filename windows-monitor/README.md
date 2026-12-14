@@ -64,3 +64,9 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - Added `https://cryptocom-rpc.polkachu.com` as a second Cronos POS mainnet CometBFT endpoint. The endpoint is listed for Cronos POS Mainnet by Cosmos Directory and CompareNodes; it is operated by Polkachu, separate from the existing PublicNode/Allnodes endpoint.
 - Added a Stellar Soroban `getLatestLedger` adapter path and mocked unit tests. No mainnet Soroban URL is configured yet: Stellar's ecosystem infrastructure list says there is no SDF-hosted public mainnet RPC and points users to third-party providers. Do not treat the Horizon endpoint as a Soroban RPC endpoint.
 - Sui Foundation's public mainnet GraphQL URL is documented but rate-limited; Hedera Hgraph REST requires an API key. These are not added as unauthenticated alternatives.
+
+
+## Stellar mixed Horizon/Soroban monitoring (2026-12-14)
+- Added `https://soroban-rpc.mainnet.stellar.gateway.fm` as a third-party Stellar mainnet Soroban JSON-RPC endpoint, using `getLatestLedger`.
+- Kept `https://horizon.stellar.org` on the Horizon REST adapter. The two endpoint protocols are configured separately and both report the Stellar ledger sequence; they are not interchangeable APIs.
+- The Soroban provider is a third-party endpoint, not operated by the Stellar Development Foundation. Provider availability and rate limits may change; CI live probing is the current connectivity check.
