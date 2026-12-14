@@ -521,7 +521,7 @@ class ChainConfigTests(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         supported = {"evm", "tendermint", "solana", "sui_graphql", "aptos", "tezos",
                      "algorand", "cardano", "substrate", "bitcoin_esplora",
-                     "tron", "xrpl", "near", "stellar_horizon", "stellar_soroban", "hedera_mirror", "vechain_rest", "dogecoin_jsonrpc", "dogecoin_blockcypher", "bch_bitcore", "bch_biggestfan", "bch_blockchair", "qtum_info", "wax_get_info", "steem_dynamic_properties", "waves_height", "iost_chain_info", "aelf_block_height", "ckb_tip", "hive_dynamic_properties", "ontology", "neo_jsonrpc", "multiversx_status", "arweave_info", "filecoin_chain_head", "stacks_info", "iota_checkpoint", "starknet_block", "ton_masterchain", "antelope_info", "bitcoin_jsonrpc", "casper_jsonrpc", "mina_graphql", "ark_public_api"}
+                     "tron", "xrpl", "near", "stellar_horizon", "stellar_soroban", "hedera_mirror", "vechain_rest", "dogecoin_jsonrpc", "dogecoin_blockcypher", "bch_bitcore", "bch_biggestfan", "bch_blockchair", "qtum_info", "wax_get_info", "steem_dynamic_properties", "waves_height", "iost_chain_info", "aelf_block_height", "ckb_tip", "hive_dynamic_properties", "ontology", "neo_jsonrpc", "multiversx_status", "arweave_info", "filecoin_chain_head", "stacks_info", "iota_checkpoint", "starknet_block", "ton_masterchain", "antelope_info", "bitcoin_jsonrpc", "casper_jsonrpc", "mina_graphql", "ark_public_api", "ardor_status", "sia_explorer_tip"}
         self.assertTrue(all(chain["rpc_type"] in supported for chain in chains))
         self.assertTrue(all(chain.get("rpc_endpoints") for chain in chains))
         self.assertTrue(all(float(chain.get("stall_multiplier", 0)) > 0 for chain in chains))
@@ -687,6 +687,31 @@ class ArkAndEnjinMappingTests(unittest.TestCase):
         config_path = Path(__file__).resolve().parents[1] / "chains.json"
         chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
         for net_type, expected in (("ENJ","enjin_relaychain"),("ARK","ark")):
+            resolved = app.resolve_exchange_network({"currency":"unrelated-token","net_type":net_type}, chains)
+            self.assertEqual(resolved["chain_id"], expected)
+
+
+class ArdorAndSiaAdapterTests(unittest.TestCase):
+    def test_ardor_status_converts_number_of_blocks_to_height(self):
+        client = FakeClient(get_response=FakeResponse({"numberOfBlocks":4802843,"isTestnet":False,"blockchainState":"UP_TO_DATE"}))
+        self.assertEqual(app.rpc_height(client, "ardor_status", "https://ardor.tools"), 4802842)
+        self.assertEqual(client.last_get_args[0], "https://ardor.tools/nxt")
+        self.assertEqual(client.last_get_kwargs["params"]["requestType"], "getBlockchainStatus")
+
+    def test_ardor_rejects_testnet(self):
+        client = FakeClient(get_response=FakeResponse({"numberOfBlocks":100,"isTestnet":True}))
+        with self.assertRaises(ValueError):
+            app.rpc_height(client, "ardor_status", "https://ardor.tools")
+
+    def test_sia_explorer_tip_height(self):
+        client = FakeClient(get_response=FakeResponse({"height":987654,"id":"test"}))
+        self.assertEqual(app.rpc_height(client, "sia_explorer_tip", "https://api.siascan.com"), 987654)
+        self.assertEqual(client.last_get_args[0], "https://api.siascan.com/explorer/tip")
+
+    def test_exact_ardor_and_siacoin_exchange_mappings(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        for net_type, expected in (("ARDR","ardor"),("SC","siacoin")):
             resolved = app.resolve_exchange_network({"currency":"unrelated-token","net_type":net_type}, chains)
             self.assertEqual(resolved["chain_id"], expected)
 
