@@ -559,6 +559,10 @@ class MultiNetworkAssetResolutionTests(unittest.TestCase):
             "MANTRA": "mantra",
             "ALLO": "allora",
             "BABY": "babylon",
+            "ASTR": "astar",
+            "KSM": "kusama",
+            "AVAIL": "avail",
+            "POLYX": "polymesh",
         }
         for net_type, expected in cases.items():
             with self.subTest(net_type=net_type):
