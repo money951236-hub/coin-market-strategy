@@ -1,5 +1,5 @@
 from __future__ import annotations
-import csv, json, os, queue, threading, time, logging, uuid
+import csv, json, os, queue, threading, time, logging, uuid, re
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
@@ -142,6 +142,48 @@ def parse_bithumb_wallet_status(payload):
     return parsed
 
 
+
+NETWORK_ALIASES = {
+    "BTC": "bitcoin", "BITCOIN": "bitcoin",
+    "ETH": "ethereum", "ETHEREUM": "ethereum", "ETHEREUMERC20": "ethereum",
+    "TRX": "tron", "TRON": "tron", "TRC20": "tron",
+    "XRP": "xrpl", "XRPL": "xrpl", "XRPLEDGER": "xrpl",
+    "SOL": "solana", "SOLANA": "solana",
+    "ATOM": "cosmoshub", "COSMOSHUB": "cosmoshub",
+    "POL": "polygon", "MATIC": "polygon", "POLYGON": "polygon", "POLYGONPOS": "polygon",
+    "ARB": "arbitrum", "ARBITRUM": "arbitrum", "ARBITRUMONE": "arbitrum",
+    "OP": "optimism", "OPTIMISM": "optimism",
+    "AVAXC": "avalanche", "AVALANCHECCHAIN": "avalanche",
+    "DOT": "polkadot", "POLKADOT": "polkadot",
+    "XTZ": "tezos", "TEZOS": "tezos",
+    "ADA": "cardano", "CARDANO": "cardano",
+    "ALGO": "algorand", "ALGORAND": "algorand",
+    "XLM": "stellar", "STELLAR": "stellar",
+    "NEAR": "near", "NEARPROTOCOL": "near",
+    "SUI": "sui", "APT": "aptos", "APTOS": "aptos",
+    "HBAR": "hedera", "HEDERA": "hedera",
+    "SEI": "sei", "INJ": "injective", "INJECTIVE": "injective",
+    "KAVA": "kava", "AKT": "akash", "AKASH": "akash",
+    "AXL": "axelar", "AXELAR": "axelar",
+    "TIA": "celestia", "CELESTIA": "celestia",
+    "CELO": "celo", "MED": "medibloc", "MEDIBLOC": "medibloc",
+}
+
+
+def normalize_network_label(value):
+    return re.sub(r"[^A-Z0-9]", "", str(value or "").upper())
+
+
+def resolve_exchange_network(item, chains):
+    """Resolve only by explicit exchange network identifiers/names, never ticker alone."""
+    by_id = {chain["chain_id"]: chain for chain in chains}
+    for candidate in (item.get("net_type"), item.get("network_name")):
+        chain_id = NETWORK_ALIASES.get(normalize_network_label(candidate))
+        if chain_id and chain_id in by_id:
+            return by_id[chain_id]
+    return None
+
+
 def load_exchange_markets(client):
     sources = {
         "업비트":"https://api.upbit.com/v1/market/all?isDetails=true",
@@ -219,9 +261,11 @@ class Monitor(threading.Thread):
             for item in entries:
                 key=f"upbit-{item['currency']}-{item['net_type']}"
                 row={"chain_id":key,"name":f"{item['currency']} · {item['network_name']}","ticker":item["currency"]}
+                matched=resolve_exchange_network(item,self.chains)
+                mapping=(f"RPC 감시 연결: {matched['name']}" if matched else "RPC 감시 미연결: 등록된 체인 설정 없음")
                 detail=(f"업비트 공식 상태 · 네트워크 {item['net_type']} · 입출금 {item['wallet_state']} · "
                         f"블록 {item['block_state'] or '정보 없음'} · 높이 {item['block_height'] if item['block_height'] is not None else '정보 없음'} · "
-                        f"마지막 갱신 {item['block_updated_at'] or '정보 없음'}")
+                        f"마지막 갱신 {item['block_updated_at'] or '정보 없음'} · {mapping}")
                 if item.get("block_state") in ("delayed","inactive") or item.get("wallet_state") == "paused":
                     self.events.put(("exchange_warning",row,detail+" · 거래소 측 경고이며 실제 체인 중단 확정은 아님"))
                 else:
@@ -250,10 +294,12 @@ class Monitor(threading.Thread):
             for item in entries:
                 row={"chain_id":f"bithumb-{item['currency']}-{item['net_type']}",
                      "name":f"{item['currency']} · {item['network_name']}","ticker":item["currency"]}
+                matched=resolve_exchange_network(item,self.chains)
+                mapping=(f"RPC 감시 연결: {matched['name']}" if matched else "RPC 감시 미연결: 등록된 체인 설정 없음")
                 detail=(f"빗썸 공식 상태 · 네트워크 {item['net_type']} · 입출금 {item['wallet_state'] or '정보 없음'} · "
                         f"블록 {item['block_state'] or '정보 없음'} · 높이 {item['block_height'] if item['block_height'] is not None else '정보 없음'} · "
-                        f"마지막 갱신 {item['block_updated_at'] or '정보 없음'}")
-                if item.get("block_state") in ("delayed","inactive"):
+                        f"마지막 갱신 {item['block_updated_at'] or '정보 없음'} · {mapping}")
+                if item.get("block_state") in ("delayed","inactive") or item.get("wallet_state") == "paused":
                     self.events.put(("exchange_warning",row,detail+" · 거래소 측 경고이며 실제 체인 중단 확정은 아님"))
                 else:
                     self.events.put(("exchange_status",row,detail))
