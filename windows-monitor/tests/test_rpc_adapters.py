@@ -495,3 +495,57 @@ class ExchangeWalletStatusParsingTests(unittest.TestCase):
             {"currency": "USDT", "net_type": "NOT_A_CHAIN", "network_name": "Ethereum"}, chains
         )
         self.assertIsNone(resolved)
+
+
+class WalletNetworkCoverageTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        cls.chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+
+    def test_coverage_maps_explicit_network_and_keeps_unknown_unmapped(self):
+        entries = [
+            {"currency": "USDT", "net_type": "ETH"},
+            {"currency": "USDT", "net_type": "TRX"},
+            {"currency": "XYZ", "net_type": "UNKNOWN"},
+        ]
+        result = app.summarize_wallet_network_coverage(entries, self.chains)
+        self.assertEqual(result["total"], 3)
+        self.assertEqual({x["chain_id"] for x in result["mapped"]},
+                         {"ethereum", "tron"})
+        self.assertEqual(len(result["unmapped"]), 1)
+        self.assertEqual(result["unmapped"][0]["currency"], "XYZ")
+
+    def test_coverage_deduplicates_currency_and_network_pair(self):
+        entries = [
+            {"currency": "USDT", "net_type": "ETH"},
+            {"currency": "usdt", "net_type": "ETH"},
+        ]
+        result = app.summarize_wallet_network_coverage(entries, self.chains)
+        self.assertEqual(result["total"], 1)
+        self.assertEqual(len(result["mapped"]), 1)
+
+    def test_coverage_never_guesses_from_currency_ticker(self):
+        result = app.summarize_wallet_network_coverage(
+            [{"currency": "ETH", "net_type": "UNRECOGNIZED"}], self.chains
+        )
+        self.assertEqual(result["mapped"], [])
+        self.assertEqual(len(result["unmapped"]), 1)
+
+    def test_malformed_non_dict_wallet_rows_are_skipped(self):
+        upbit = app.parse_upbit_wallet_status([None, "bad", {
+            "currency": "ETH", "net_type": "ETH"
+        }])
+        bithumb = app.parse_bithumb_wallet_status([None, "bad", {
+            "currency": "ETH", "net_type": "ETH"
+        }])
+        self.assertEqual(len(upbit), 1)
+        self.assertEqual(len(bithumb), 1)
+
+    def test_bithumb_all_non_normal_states_are_warnings(self):
+        self.assertTrue(app.is_exchange_status_warning({
+            "wallet_state": "deposit_only", "block_state": "normal"
+        }))
+        self.assertTrue(app.is_exchange_status_warning({
+            "wallet_state": "working", "block_state": "delayed"
+        }))
