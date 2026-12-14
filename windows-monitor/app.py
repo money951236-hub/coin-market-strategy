@@ -235,6 +235,16 @@ def normalize_network_label(value):
     return re.sub(r"[^A-Z0-9]", "", str(value or "").upper())
 
 
+def is_exchange_status_warning(item):
+    """Flag any explicit non-normal wallet/block state; unknown states stay informational."""
+    wallet_state = str(item.get("wallet_state") or "").strip().lower()
+    block_state = str(item.get("block_state") or "").strip().lower()
+    return (
+        wallet_state in {"paused", "withdraw_only", "deposit_only", "unsupported"}
+        or (block_state and block_state not in {"normal"})
+    )
+
+
 def resolve_exchange_network(item, chains):
     """Resolve only by the exchange's explicit network identifier, never display name or ticker.
 
@@ -358,7 +368,7 @@ class Monitor(threading.Thread):
                 detail=(f"업비트 공식 상태 · 네트워크 {item['net_type']} · 입출금 {item['wallet_state']} · "
                         f"블록 {item['block_state'] or '정보 없음'} · 높이 {item['block_height'] if item['block_height'] is not None else '정보 없음'} · "
                         f"마지막 갱신 {item['block_updated_at'] or '정보 없음'} · 경과 {item['block_elapsed_minutes'] if item['block_elapsed_minutes'] is not None else '정보 없음'}분 · {mapping}")
-                if item.get("block_state") in ("delayed","inactive") or item.get("wallet_state") == "paused":
+                if is_exchange_status_warning(item):
                     self.events.put(("exchange_warning",row,detail+" · 거래소 측 경고이며 실제 체인 중단 확정은 아님"))
                 else:
                     self.events.put(("exchange_status",row,detail))
