@@ -1091,3 +1091,19 @@ class ArdorAdapterTests(unittest.TestCase):
         config_path = Path(__file__).resolve().parents[1] / "chains.json"
         chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
         self.assertEqual(app.resolve_exchange_network({"net_type":"ARDR"}, chains)["chain_id"], "ardor")
+
+class CantonLatestRoundAdapterTests(unittest.TestCase):
+    def test_canton_latest_data_round(self):
+        client = FakeClient(get_response=FakeResponse({"round":987654,"effectiveAt":"2026-12-15T10:00:00Z"}))
+        self.assertEqual(app.rpc_height(client, "canton_latest_round", "https://api.cantonnodes.com"), 987654)
+        self.assertEqual(client.last_get_args[0], "https://api.cantonnodes.com/v0/round-of-latest-data")
+
+    def test_canton_rejects_missing_round(self):
+        client = FakeClient(get_response=FakeResponse({"effectiveAt":"2026-12-15T10:00:00Z"}))
+        with self.assertRaises(ValueError):
+            app.rpc_height(client, "canton_latest_round", "https://api.cantonnodes.com")
+
+    def test_canton_exact_net_type_mapping(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        self.assertEqual(app.resolve_exchange_network({"currency":"CC","net_type":"CC"}, chains)["chain_id"], "canton")
