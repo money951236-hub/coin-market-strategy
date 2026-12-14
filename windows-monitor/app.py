@@ -264,6 +264,7 @@ NETWORK_ALIASES = {
     "MTLETH": "metal_l2", "OSMO": "osmosis", "IOTX": "iotex",
     "ZRCETH": "zircuit", "MEGAETH": "megaeth",
     "SEIEVM": "sei_evm", "WLDETH": "world_chain", "BOB": "bob",
+    "CHZ": "chiliz", "MANTRA": "mantra", "ALLO": "allora", "BABY": "babylon",
     "TRX": "tron", "TRON": "tron", "TRC20": "tron",
     "XRP": "xrpl", "XRPL": "xrpl", "XRPLEDGER": "xrpl",
     "SOL": "solana", "SOLANA": "solana",
