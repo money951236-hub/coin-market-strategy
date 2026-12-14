@@ -238,6 +238,8 @@ NETWORK_ALIASES = {
     "SGB": "songbird", "CFX": "conflux_espace", "CORE": "core_dao",
     "LINEA": "linea", "SCROLLETH": "scroll", "ZKETH": "zksync_era",
     "TAIKOETH": "taiko", "MANTAETH": "manta_pacific",
+    "BERA": "berachain", "S": "sonic", "HYPE": "hyperevm",
+    "FRAX": "fraxtal", "RON": "ronin",
     "TRX": "tron", "TRON": "tron", "TRC20": "tron",
     "XRP": "xrpl", "XRPL": "xrpl", "XRPLEDGER": "xrpl",
     "SOL": "solana", "SOLANA": "solana",
