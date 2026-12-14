@@ -226,3 +226,7 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - ELF: aelf Main Chain의 공개 풀노드 `aelf-public-node.aelf.io`에서 공식 Web API `/api/blockChain/blockHeight`를 조회합니다. dApp sidechain 주소는 ELF 메인체인과 혼동하지 않도록 제외했습니다.
 - 두 네트워크 모두 정확한 빗썸 `net_type` 식별자로만 매핑합니다.
 - IOST와 aelf는 현재 공개 문서에서 안내된 블록 조회 방식으로 구성했으며, CI 실시간 검사에서 실제 응답 여부를 추가 검증합니다.
+
+## STEEM RPC 보강 (2026-12-14)
+- 기존 api.steemit.com이 CI에서 HTTP 403을 반환해 기본 목록에서 제외했습니다.
+- Steem Developer 문서의 공개 노드 목록을 참고해 HTTPS 공개 노드 5곳으로 교체했습니다. 노드별 응답 차이는 높이 합의 검사로 처리하며, 단일 노드 실패는 중단 판정으로 사용하지 않습니다.
