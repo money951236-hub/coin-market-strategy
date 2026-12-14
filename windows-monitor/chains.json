@@ -11,7 +11,9 @@
       "avg_block_time": 6.5,
       "tickers_affected": [
         "ATOM"
-      ]
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
     },
     {
       "chain_id": "sei",
@@ -24,7 +26,9 @@
       "avg_block_time": 1,
       "tickers_affected": [
         "SEI"
-      ]
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
     },
     {
       "chain_id": "injective",
@@ -37,7 +41,9 @@
       "avg_block_time": 1.5,
       "tickers_affected": [
         "INJ"
-      ]
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
     },
     {
       "chain_id": "kava",
@@ -50,7 +56,9 @@
       "avg_block_time": 6.5,
       "tickers_affected": [
         "KAVA"
-      ]
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
     },
     {
       "chain_id": "akash",
@@ -63,7 +71,9 @@
       "avg_block_time": 6.5,
       "tickers_affected": [
         "AKT"
-      ]
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
     },
     {
       "chain_id": "axelar",
@@ -76,7 +86,9 @@
       "avg_block_time": 6.5,
       "tickers_affected": [
         "AXL"
-      ]
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
     },
     {
       "chain_id": "celestia",
@@ -89,7 +101,9 @@
       "avg_block_time": 12,
       "tickers_affected": [
         "TIA"
-      ]
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
     },
     {
       "chain_id": "cronos_pos",
@@ -102,7 +116,9 @@
       "avg_block_time": 6,
       "tickers_affected": [
         "CRO"
-      ]
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
     },
     {
       "chain_id": "medibloc",
@@ -115,7 +131,9 @@
       "avg_block_time": 5,
       "tickers_affected": [
         "MED"
-      ]
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
     },
     {
       "chain_id": "polygon",
@@ -128,7 +146,9 @@
       "avg_block_time": 2,
       "tickers_affected": [
         "POL"
-      ]
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
     },
     {
       "chain_id": "arbitrum",
@@ -141,7 +161,9 @@
       "avg_block_time": 1,
       "tickers_affected": [
         "ARB"
-      ]
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
     },
     {
       "chain_id": "optimism",
@@ -154,7 +176,9 @@
       "avg_block_time": 2,
       "tickers_affected": [
         "OP"
-      ]
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
     },
     {
       "chain_id": "avalanche",
@@ -167,7 +191,9 @@
       "avg_block_time": 2,
       "tickers_affected": [
         "AVAX"
-      ]
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
     },
     {
       "chain_id": "celo",
@@ -180,7 +206,9 @@
       "avg_block_time": 5,
       "tickers_affected": [
         "CELO"
-      ]
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
     },
     {
       "chain_id": "solana",
@@ -193,7 +221,9 @@
       "avg_block_time": 5,
       "tickers_affected": [
         "SOL"
-      ]
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
     },
     {
       "chain_id": "sui",
@@ -206,7 +236,9 @@
       "avg_block_time": 0.5,
       "tickers_affected": [
         "SUI"
-      ]
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
     },
     {
       "chain_id": "aptos",
@@ -219,7 +251,9 @@
       "avg_block_time": 0.5,
       "tickers_affected": [
         "APT"
-      ]
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
     },
     {
       "chain_id": "algorand",
@@ -232,7 +266,9 @@
       "avg_block_time": 3.3,
       "tickers_affected": [
         "ALGO"
-      ]
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
     },
     {
       "chain_id": "cardano",
@@ -245,7 +281,9 @@
       "avg_block_time": 20,
       "tickers_affected": [
         "ADA"
-      ]
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
     },
     {
       "chain_id": "polkadot",
@@ -258,7 +296,9 @@
       "avg_block_time": 6,
       "tickers_affected": [
         "DOT"
-      ]
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
     },
     {
       "chain_id": "tezos",
@@ -271,7 +311,9 @@
       "avg_block_time": 10,
       "tickers_affected": [
         "XTZ"
-      ]
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
     },
     {
       "chain_id": "bitcoin",
@@ -284,7 +326,9 @@
       "avg_block_time": 600,
       "tickers_affected": [
         "BTC"
-      ]
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
     },
     {
       "chain_id": "ethereum",
@@ -297,7 +341,9 @@
       "avg_block_time": 12,
       "tickers_affected": [
         "ETH"
-      ]
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
     },
     {
       "chain_id": "tron",
@@ -310,7 +356,9 @@
       "avg_block_time": 3,
       "tickers_affected": [
         "TRX"
-      ]
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
     },
     {
       "chain_id": "xrpl",
@@ -323,7 +371,9 @@
       "avg_block_time": 4,
       "tickers_affected": [
         "XRP"
-      ]
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
     },
     {
       "chain_id": "near",
@@ -336,7 +386,9 @@
       "avg_block_time": 1,
       "tickers_affected": [
         "NEAR"
-      ]
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
     },
     {
       "chain_id": "stellar",
@@ -349,7 +401,9 @@
       "avg_block_time": 5,
       "tickers_affected": [
         "XLM"
-      ]
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
     },
     {
       "chain_id": "hedera",
@@ -362,7 +416,9 @@
       "avg_block_time": 3,
       "tickers_affected": [
         "HBAR"
-      ]
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
     }
   ]
 }
