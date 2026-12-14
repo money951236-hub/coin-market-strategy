@@ -1053,8 +1053,7 @@
       "rpc_type": "evm",
       "rpc_endpoints": [
         "https://rpc.meversemainnet.io",
-        "https://7518.rpc.thirdweb.com",
-        "https://lb.routeme.sh/rpc/evm/7518"
+        "https://7518.rpc.thirdweb.com"
       ],
       "avg_block_time": 2,
       "tickers_affected": [
