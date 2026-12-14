@@ -95,6 +95,43 @@ def rpc_height(client, kind, url, headers=None):
         if number is None:
             raise ValueError(f"VeChain response missing block number: {str(payload)[:180]}")
         return int(number, 16) if isinstance(number, str) and number.startswith("0x") else int(number)
+    if kind == "casper_jsonrpc":
+        r = client.post(url, json={"jsonrpc":"2.0","method":"chain_get_block","params":[],"id":1})
+        r.raise_for_status()
+        payload = r.json()
+        result = payload.get("result", {}) if isinstance(payload, dict) else {}
+        value = result.get("value", result) if isinstance(result, dict) else {}
+        signed = value.get("block_with_signatures", {}) if isinstance(value, dict) else {}
+        block = signed.get("block", {}) if isinstance(signed, dict) else {}
+        if not block and isinstance(value, dict):
+            block = value.get("block", {})
+        header = None
+        if isinstance(block, dict):
+            for variant in ("Version2", "Version1"):
+                candidate = block.get(variant)
+                if isinstance(candidate, dict) and isinstance(candidate.get("header"), dict):
+                    header = candidate["header"]
+                    break
+            if header is None and isinstance(block.get("header"), dict):
+                header = block["header"]
+        height = header.get("height") if isinstance(header, dict) else None
+        if height is None or payload.get("error"):
+            raise ValueError(f"Casper response missing latest block header height: {str(payload)[:180]}")
+        return int(height)
+    if kind == "mina_graphql":
+        query = "query ChainPulseTip { networkID daemonStatus { blockchainLength chainId } }"
+        r = client.post(url, json={"query":query})
+        r.raise_for_status()
+        payload = r.json()
+        if payload.get("errors"):
+            raise RuntimeError(f"Mina GraphQL error: {str(payload['errors'])[:180]}")
+        data = payload.get("data", {}) if isinstance(payload, dict) else {}
+        network_id = data.get("networkID") if isinstance(data, dict) else None
+        status = data.get("daemonStatus") if isinstance(data, dict) else None
+        height = status.get("blockchainLength") if isinstance(status, dict) else None
+        if network_id != "mina:mainnet" or height is None:
+            raise ValueError(f"Mina response is not a valid mainnet daemon status: {str(payload)[:180]}")
+        return int(height)
     if kind == "antelope_info":
         r = client.get(url + "/v1/chain/get_info"); r.raise_for_status()
         payload = r.json()
@@ -465,7 +502,7 @@ NETWORK_ALIASES = {
     "ASTR": "astar", "KSM": "kusama", "AVAIL": "avail", "POLYX": "polymesh",
     "MEV": "meverse", "XEC": "ecash", "VET": "vechain",
     "DYDX": "dydx", "POKT": "pocket", "XPLA": "xpla",
-    "DOGE": "dogecoin", "BCH": "bitcoincash", "BSV": "bsv", "FCT2": "firmachain", "XPR": "xpr", "VAULTA": "vaulta", "QTUM": "qtum", "WAXP": "wax", "THETA": "theta", "STEEM": "steem", "WAVES": "waves", "IOST": "iost", "ELF": "aelf", "CKB": "ckb", "HIVE": "hive", "ONT": "ontology", "ZIL": "zilliqa", "NEO": "neo", "EGLD": "multiversx", "AR": "arweave", "FIL": "filecoin", "STX": "stacks", "TAO": "bittensor", "LUNA2": "terra_phoenix", "IOTA": "iota_mainnet", "STRK": "starknet", "TON": "ton_mainnet",
+    "DOGE": "dogecoin", "BCH": "bitcoincash", "BSV": "bsv", "FCT2": "firmachain", "XPR": "xpr", "VAULTA": "vaulta", "QTUM": "qtum", "WAXP": "wax", "THETA": "theta", "STEEM": "steem", "WAVES": "waves", "IOST": "iost", "ELF": "aelf", "CKB": "ckb", "HIVE": "hive", "ONT": "ontology", "ZIL": "zilliqa", "NEO": "neo", "EGLD": "multiversx", "AR": "arweave", "FIL": "filecoin", "STX": "stacks", "TAO": "bittensor", "LUNA2": "terra_phoenix", "IOTA": "iota_mainnet", "STRK": "starknet", "TON": "ton_mainnet", "CSPR": "casper", "MINA": "mina",
     "TRX": "tron", "TRON": "tron", "TRC20": "tron",
     "XRP": "xrpl", "XRPL": "xrpl", "XRPLEDGER": "xrpl",
     "SOL": "solana", "SOLANA": "solana",
