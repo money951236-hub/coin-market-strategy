@@ -1749,9 +1749,7 @@
       "ticker": "VANA",
       "rpc_type": "evm",
       "rpc_endpoints": [
-        "https://rpc.vana.org",
-        "https://evm-rpc-vana.j-node.net",
-        "https://evm-rpc-vana.josephtran.xyz"
+        "https://rpc.vana.org"
       ],
       "avg_block_time": 2,
       "tickers_affected": [
