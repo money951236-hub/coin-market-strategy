@@ -977,3 +977,5 @@ class App:
 if __name__=="__main__":
     logging.basicConfig(level=logging.INFO)
     root=tk.Tk(); App(root); root.mainloop()
+
+# CI trigger: validate the Bittensor 92-network adapter and live RPC.
