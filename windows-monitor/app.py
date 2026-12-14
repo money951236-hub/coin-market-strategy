@@ -106,6 +106,19 @@ def rpc_height(client, kind, url, headers=None):
         if number is None:
             raise ValueError(f"VeChain response missing block number: {str(payload)[:180]}")
         return int(number, 16) if isinstance(number, str) and number.startswith("0x") else int(number)
+    if kind == "luniverse_evm":
+        chain = client.post(url, json={"jsonrpc":"2.0","method":"eth_chainId","params":[],"id":1})
+        chain.raise_for_status()
+        payload = chain.json()
+        chain_id = payload.get("result") if isinstance(payload, dict) else None
+        if chain_id is None or int(chain_id, 16) != 256:
+            raise ValueError(f"Luniverse RPC chain ID mismatch: {chain_id!r}; expected 0x100")
+        r = client.post(url, json={"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":2})
+        r.raise_for_status()
+        result = r.json().get("result")
+        if not isinstance(result, str) or not result.startswith("0x"):
+            raise ValueError("Luniverse RPC response missing hexadecimal block number")
+        return int(result, 16)
     if kind == "payprotocol_blockheight":
         r = client.get(url)
         r.raise_for_status()
@@ -497,6 +510,12 @@ def read_chain(client, chain):
                 errors.append("Hgraph API 키 미설정")
                 continue
             headers = {"X-API-KEY": api_key}
+        elif auth_kind == "luniverse_environment_id":
+            environment_id = keyring.get_password("ChainPulse", "luniverse_environment_id")
+            if not environment_id:
+                errors.append("Luniverse Environment ID 미설정")
+                continue
+            resolved_endpoint = endpoint.replace("{environment_id}", environment_id)
         elif auth_kind == "ankr_sui_graphql_key":
             api_key = keyring.get_password("ChainPulse", "ankr_sui_graphql_key")
             if not api_key:
@@ -996,6 +1015,7 @@ class App:
         ttk.Label(top,text="업비트·빗썸 상장 코인 블록 생성 감시",font=("맑은 고딕",14,"bold")).pack(side="left")
         ttk.Button(top,text="업비트 API 설정",command=self.upbit_settings).pack(side="right",padx=4)
         ttk.Button(top,text="Hedera API 설정",command=self.hedera_settings).pack(side="right",padx=4)
+        ttk.Button(top,text="Luniverse 설정",command=self.luniverse_settings).pack(side="right",padx=4)
         ttk.Button(top,text="Sui API 설정",command=self.sui_settings).pack(side="right",padx=4)
         self.start_btn=ttk.Button(top,text="감시 시작",command=self.start); self.start_btn.pack(side="right",padx=4)
         self.stop_btn=ttk.Button(top,text="감시 중지",command=self.pause,state="disabled"); self.stop_btn.pack(side="right",padx=4)
@@ -1045,6 +1065,34 @@ class App:
         ttk.Button(buttons,text="저장",command=save).pack(side="right",padx=4)
         ttk.Button(buttons,text="닫기",command=win.destroy).pack(side="right",padx=4)
 
+    def luniverse_settings(self):
+        win=tk.Toplevel(self.root); win.title("Luniverse LUK 네트워크 설정"); win.geometry("590x300")
+        win.transient(self.root); win.grab_set()
+        ttk.Label(win,text="Luniverse Environment ID",font=("맑은 고딕",12,"bold")).pack(anchor="w",padx=16,pady=(16,8))
+        ttk.Label(win,text="빗썸 LUK 네트워크는 사용자별 Environment ID가 필요합니다. Luniverse Console에서 Mainnet Node의 Dashboard를 열고 RPC URL 끝부분의 Environment ID만 입력하세요. 전체 RPC URL을 붙여넣지 마세요. 입력값은 Windows 자격 증명 관리자에만 저장됩니다.",wraplength=550).pack(anchor="w",padx=16,pady=4)
+        environment_id=tk.StringVar(value=keyring.get_password("ChainPulse","luniverse_environment_id") or "")
+        frame=ttk.Frame(win,padding=16); frame.pack(fill="x")
+        ttk.Label(frame,text="Environment ID").grid(row=0,column=0,sticky="w",pady=5)
+        ttk.Entry(frame,textvariable=environment_id,width=54,show="*").grid(row=0,column=1,sticky="ew",pady=5)
+        frame.columnconfigure(1,weight=1)
+        def save():
+            value=environment_id.get().strip()
+            try:
+                if value:
+                    if len(value)>128 or not all(ch.isalnum() or ch in "-_" for ch in value):
+                        messagebox.showwarning("입력 확인","Environment ID 형식을 확인해 주세요.",parent=win); return
+                    keyring.set_password("ChainPulse","luniverse_environment_id",value)
+                    messagebox.showinfo("저장 완료","Luniverse Environment ID를 Windows 자격 증명 관리자에 저장했습니다. 감시를 중지했다가 다시 시작하면 LUK 감시에 적용됩니다.",parent=win)
+                else:
+                    try: keyring.delete_password("ChainPulse","luniverse_environment_id")
+                    except keyring.errors.PasswordDeleteError: pass
+                    messagebox.showinfo("삭제 완료","저장된 Luniverse Environment ID를 삭제했습니다. LUK 감시는 연결 정보가 설정될 때까지 보류됩니다.",parent=win)
+            except Exception as exc:
+                messagebox.showerror("저장 실패",f"Windows 자격 증명 관리자에 저장하지 못했습니다.\\n{exc}",parent=win); return
+            win.destroy()
+        buttons=ttk.Frame(win,padding=(16,0)); buttons.pack(fill="x")
+        ttk.Button(buttons,text="저장",command=save).pack(side="right",padx=4)
+        ttk.Button(buttons,text="닫기",command=win.destroy).pack(side="right",padx=4)
     def sui_settings(self):
         win=tk.Toplevel(self.root); win.title("Sui 보조 RPC 설정"); win.geometry("570x285")
         win.transient(self.root); win.grab_set()
