@@ -267,6 +267,7 @@ NETWORK_ALIASES = {
     "CHZ": "chiliz", "MANTRA": "mantra", "ALLO": "allora", "BABY": "babylon",
     "ASTR": "astar", "KSM": "kusama", "AVAIL": "avail", "POLYX": "polymesh",
     "MEV": "meverse", "XEC": "ecash",
+    "DYDX": "dydx", "POKT": "pocket", "XPLA": "xpla",
     "TRX": "tron", "TRON": "tron", "TRC20": "tron",
     "XRP": "xrpl", "XRPL": "xrpl", "XRPLEDGER": "xrpl",
     "SOL": "solana", "SOLANA": "solana",
