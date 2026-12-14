@@ -77,15 +77,17 @@ def rpc_height(client, kind, url):
         r.raise_for_status(); return int(r.json()["blocks"][0]["number"])
     raise ValueError("지원하지 않는 RPC 방식: " + kind)
 
-def rpc_consensus(values):
-    """Return a height only when responding endpoints agree on the same tip."""
+def rpc_consensus(values, max_skew=1):
+    """Find the largest group of RPC tips within a one-block provider lag."""
     if not values:
         return None, 0
-    counts = {}
-    for value in values:
-        counts[value] = counts.get(value, 0) + 1
-    height, votes = max(counts.items(), key=lambda item: (item[1], item[0]))
-    return height, votes
+    best = []
+    for anchor in values:
+        group = [value for value in values if abs(value - anchor) <= max_skew]
+        if len(group) > len(best):
+            best = group
+    best.sort()
+    return best[len(best)//2], len(best)
 
 
 def read_chain(client, chain):
