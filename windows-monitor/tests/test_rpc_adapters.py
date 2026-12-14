@@ -291,6 +291,16 @@ class ExchangeMarketParsingTests(unittest.TestCase):
 
 
 
+class CelestiaFallbackConfigTests(unittest.TestCase):
+    def test_celestia_has_two_documented_rpc_providers(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        celestia = next(chain for chain in chains if chain["chain_id"] == "celestia")
+        self.assertIn("https://celestia-rpc.publicnode.com", celestia["rpc_endpoints"])
+        self.assertIn("https://rpc.celestia.pops.one", celestia["rpc_endpoints"])
+        self.assertEqual(len(celestia["rpc_endpoints"]), len(set(celestia["rpc_endpoints"])))
+
+
 if __name__ == "__main__":
     unittest.main()
 
