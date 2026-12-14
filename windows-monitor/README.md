@@ -376,3 +376,9 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - 빗썸의 정확한 `ROBINHOOD`, `HPP`, `LWP` 식별자를 각각 Robinhood Chain Mainnet, HPP Mainnet, LumiWave Protocol Mainnet에 연결했습니다.
 - Robinhood Chain과 HPP는 EVM `eth_blockNumber`, LumiWave는 CometBFT/Tendermint `/status`로 높이를 확인합니다.
 - Robinhood는 공식 공개 RPC와 OnFinality 공개 RPC를 사용합니다. HPP와 LumiWave는 공개 Mainnet RPC 1곳을 사용하므로 단일 공급자 신호입니다.
+
+
+## Katana, Stable, Ritual, Pharos 추가 후보 (2026-12-14)
+- 빗썸의 정확한 `KAT`, `STABLE_USDT`, `RITUAL`, `PROS` 식별자를 각각 Katana Mainnet, Stable Mainnet, Ritual Mainnet, Pharos Mainnet에 연결했습니다.
+- 네트워크별 공식 문서의 Chain ID와 공개 RPC 안내를 기준으로 등록했으며, EVM `eth_blockNumber`를 조회합니다.
+- Katana, Stable, Pharos는 복수 공개 RPC를, Ritual은 공식 공개 RPC 1곳을 사용합니다. 실제 연결과 높이 일치는 CI 보고서로 확인합니다.
