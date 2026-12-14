@@ -98,6 +98,26 @@ class RpcAdapterTests(unittest.TestCase):
         self.assertEqual(app.rpc_height(FakeClient(get_response=FakeResponse(payload)), "hedera_mirror", "https://mirror.example"), 321)
 
 
+
+class UpbitWalletStatusTests(unittest.TestCase):
+    def test_wallet_status_parser_keeps_network_and_block_fields(self):
+        payload = [{
+            "currency": "ETH", "net_type": "ETH", "network_name": "Ethereum",
+            "wallet_state": "working", "block_state": "normal",
+            "block_height": 123456, "block_updated_at": "2026-12-14T00:00:00Z",
+            "block_elapsed_minutes": 1,
+        }]
+        result = app.parse_upbit_wallet_status(payload)
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]["currency"], "ETH")
+        self.assertEqual(result[0]["net_type"], "ETH")
+        self.assertEqual(result[0]["block_height"], 123456)
+        self.assertEqual(result[0]["block_state"], "normal")
+
+    def test_wallet_status_parser_rejects_unexpected_shape(self):
+        with self.assertRaises(ValueError):
+            app.parse_upbit_wallet_status({"error": "bad response"})
+
 class ChainConfigTests(unittest.TestCase):
     def test_chain_ids_are_unique_and_adapters_exist(self):
         config_path = Path(__file__).resolve().parents[1] / "chains.json"
