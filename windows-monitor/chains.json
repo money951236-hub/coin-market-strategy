@@ -873,6 +873,54 @@
       ],
       "stall_multiplier": 5,
       "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "sei_evm",
+      "name": "Sei EVM",
+      "ticker": "SEI",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://evm-rpc.sei-apis.com",
+        "https://sei-evm-rpc.publicnode.com"
+      ],
+      "avg_block_time": 0.4,
+      "tickers_affected": [
+        "SEI"
+      ],
+      "stall_multiplier": 5,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "world_chain",
+      "name": "World Chain",
+      "ticker": "WLD",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://worldchain-mainnet.g.alchemy.com/public",
+        "https://worldchain.drpc.org"
+      ],
+      "avg_block_time": 2,
+      "tickers_affected": [
+        "WLD"
+      ],
+      "stall_multiplier": 4,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "bob",
+      "name": "BOB",
+      "ticker": "BOB",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://rpc.gobob.xyz",
+        "https://bob.drpc.org"
+      ],
+      "avg_block_time": 2,
+      "tickers_affected": [
+        "BOB"
+      ],
+      "stall_multiplier": 4,
+      "minimum_stall_seconds": 60
     }
   ]
 }
