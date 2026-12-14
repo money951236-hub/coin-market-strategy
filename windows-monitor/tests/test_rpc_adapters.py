@@ -92,7 +92,7 @@ class RpcAdapterTests(unittest.TestCase):
 
     def test_stellar_latest_ledger(self):
         payload = {"_embedded": {"records": [{"sequence": 654}]}}
-        self.assertEqual(app.rpc_height(FakeClient(get_response=FakeResponse(payload)), "stellar", "https://horizon.example"), 654)
+        self.assertEqual(app.rpc_height(FakeClient(get_response=FakeResponse(payload)), "stellar_horizon", "https://horizon.example"), 654)
 
     def test_hedera_latest_block(self):
         payload = {"blocks": [{"number": 321}]}
@@ -241,7 +241,7 @@ class ChainConfigTests(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         supported = {"evm", "tendermint", "solana", "sui_graphql", "aptos", "tezos",
                      "algorand", "cardano", "substrate", "bitcoin_esplora",
-                     "tron", "xrpl", "near", "stellar", "hedera_mirror"}
+                     "tron", "xrpl", "near", "stellar_horizon", "stellar_soroban", "hedera_mirror"}
         self.assertTrue(all(chain["rpc_type"] in supported for chain in chains))
         self.assertTrue(all(chain.get("rpc_endpoints") for chain in chains))
         self.assertTrue(all(float(chain.get("stall_multiplier", 0)) > 0 for chain in chains))
