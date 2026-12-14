@@ -1196,6 +1196,21 @@
       ],
       "stall_multiplier": 3,
       "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "qtum",
+      "name": "Qtum Mainnet",
+      "ticker": "QTUM",
+      "rpc_type": "qtum_info",
+      "rpc_endpoints": [
+        "https://qtum.info/api/info"
+      ],
+      "avg_block_time": 32,
+      "tickers_affected": [
+        "QTUM"
+      ],
+      "stall_multiplier": 4,
+      "minimum_stall_seconds": 180
     }
   ]
 }
