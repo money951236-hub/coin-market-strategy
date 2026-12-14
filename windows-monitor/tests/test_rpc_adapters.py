@@ -672,7 +672,7 @@ class CasperAndMinaAdapterTests(unittest.TestCase):
     def test_exact_casper_and_mina_bithumb_mappings(self):
         config_path = Path(__file__).resolve().parents[1] / "chains.json"
         chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
-        for net_type, expected in (("CSPR","casper"),("MINA","mina"),("BFC","bifrost_network"),("MON","monad"),("SOMI","somnia"),("XPL","plasma"),("0G","zero_g"),("MERL_BTC","merlin")):
+        for net_type, expected in (("CSPR","casper"),("MINA","mina"),("BFC","bifrost_network"),("MON","monad"),("SOMI","somnia"),("XPL","plasma"),("0G","zero_g"),("MERL_BTC","merlin"),("INIT","initia"),("VANA","vana"),("MAPO","map_protocol"),("VERONA","verona")):
             resolved = app.resolve_exchange_network({"currency":"unrelated-token","net_type":net_type}, chains)
             self.assertEqual(resolved["chain_id"], expected)
 
