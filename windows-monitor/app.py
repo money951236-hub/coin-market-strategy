@@ -229,7 +229,6 @@ class Monitor(threading.Thread):
             self.events.put(("info",None,f"업비트 공식 지갑 상태 {len(entries)}개 네트워크 갱신 완료"))
         except Exception as exc:
             self.events.put(("info",None,f"업비트 공식 상태 조회 실패: {str(exc)[:180]} · 외부 RPC 감시는 계속"))
-        self.last_upbit_sync=time.monotonic()
 
     def sync_bithumb_wallet_status(self):
         access_key=keyring.get_password("ChainPulse", "bithumb_access_key")
@@ -261,19 +260,22 @@ class Monitor(threading.Thread):
             self.events.put(("info",None,f"빗썸 공식 입출금 상태 {len(entries)}개 네트워크 갱신 완료"))
         except Exception as exc:
             self.events.put(("info",None,f"빗썸 공식 상태 조회 실패: {str(exc)[:180]} · 외부 RPC 감시는 계속"))
-        self.last_bithumb_sync=time.monotonic()
 
     def run(self):
         self.events.put(("info",None,f"등록된 {len(self.chains)}개 네트워크 감시 시작"))
-        with ThreadPoolExecutor(max_workers=12) as pool:
+        with ThreadPoolExecutor(max_workers=12) as pool, ThreadPoolExecutor(max_workers=2) as status_pool:
             while not self.stop.is_set():
                 started=time.monotonic()
                 if time.monotonic()-self.last_market_sync >= MARKET_REFRESH_SECONDS:
                     self.sync_markets()
+                # Exchange status requests run separately so slow authenticated APIs
+                # never block the 10-second chain RPC polling loop.
                 if time.monotonic()-self.last_upbit_sync >= 60:
-                    self.sync_upbit_wallet_status()
+                    self.last_upbit_sync=time.monotonic()
+                    status_pool.submit(self.sync_upbit_wallet_status)
                 if time.monotonic()-self.last_bithumb_sync >= 60:
-                    self.sync_bithumb_wallet_status()
+                    self.last_bithumb_sync=time.monotonic()
+                    status_pool.submit(self.sync_bithumb_wallet_status)
                 futures=[pool.submit(read_chain,self.client,c) for c in self.chains]
                 for future in as_completed(futures):
                     if self.stop.is_set(): break
