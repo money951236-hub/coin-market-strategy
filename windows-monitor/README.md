@@ -105,7 +105,7 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - 실측 응답은 `data` 배열이며 542개 자산-네트워크 행을 반환했습니다. 각 행의 필드는 `currency`, `net_type`, `deposit_status`, `withdrawal_status`였습니다.
 - `/public/network-info`도 인증 없이 조회해 HTTP 200, API 상태 코드 `0000`으로 확인했습니다. 이 API는 131개 네트워크의 `net_type`과 표시명 `net_name`을 반환합니다. 앱은 `net_name`을 화면 표시용으로만 사용하고, 체인 매핑은 계속 `net_type`의 명시적 매핑으로만 수행합니다.
 - 현재 확인된 네트워크 매핑에는 `ARB_ETH`→Arbitrum One, `OP_ETH`→Optimism, `AVAX`→Avalanche C-Chain, `BSC`→BNB Smart Chain, `BASE_ETH`→Base, `DOT`→Polkadot Asset Hub 등이 포함됩니다. `DOT`은 Polkadot Relay Chain과 별도 등록했습니다. 두 Polkadot 네트워크는 같은 것으로 취급하지 않습니다.
-- 현재 ChainPulse는 58개 네트워크 설정을 보유합니다. 이 수가 빗썸의 131개 네트워크를 모두 지원한다는 뜻은 아니며, 미지원 네트워크는 이름과 식별자를 표시하고 미매핑으로 남깁니다.
+- 현재 ChainPulse는 62개 네트워크 설정을 보유합니다. 빗썸의 131개 고유 net_type 중 59개를 정확한 식별자로 매핑했으며, 72개는 미지원 상태로 남겨둡니다. 이 수는 상장 코인 수가 아니라 네트워크 식별자 수입니다.
 - 앱은 입금/출금 플래그를 각각 표시하고, 두 플래그 조합을 `working`, `withdraw_only`, `deposit_only`, `paused`로 변환합니다. 블록 높이나 블록 생성 상태로 해석하지 않습니다.
 - 네트워크 매핑은 `net_type`만 사용합니다. 확인되지 않은 식별자는 미매핑으로 표시하며, 자산 티커나 네트워크 표시명으로 추측하지 않습니다.
 
@@ -147,3 +147,11 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - CI 실시간 보고서는 단순 HTTP/RPC 응답 성공 외에 네트워크별 블록 높이 합의 상태도 기록합니다.
 - 두 곳 이상이 1블록 이내로 일치하면 `quorum`, 한 곳만 응답하면 `single`, 복수 응답 높이가 크게 벌어지면 `divergent`로 분류합니다.
 - 연결은 되지만 오래된 블록 높이를 반환하는 RPC를 정상적인 독립 확인자로 오인하지 않도록 하는 진단 기능입니다. 이 검사는 CI 스냅샷이며 연속적인 체인 생존 보증은 아닙니다.
+
+
+## 추가 네트워크 (2026-12-14)
+- Chiliz Chain(`CHZ`): 공식 문서에 공개된 Ankr 및 PublicNode EVM RPC를 등록했습니다.
+- MANTRA Chain(`MANTRA`): 공식 문서의 메인넷 EVM RPC를 등록했습니다. 현재 공식 단일 공급자이므로 단일 RPC 신뢰도로 분류됩니다.
+- Allora(`ALLO`): 공식 문서의 mainnet CometBFT RPC를 등록했습니다. 현재 단일 공급자입니다.
+- Babylon Genesis(`BABY`): PublicNode와 Polkachu의 CometBFT RPC를 등록했습니다.
+- 테스트넷 주소는 메인넷 감시에 사용하지 않으며, 빗썸 net_type 식별자 기준으로만 매핑합니다.
