@@ -54,10 +54,18 @@ def rpc_height(client, kind, url):
         r = client.post(url + "/wallet/getnowblock", json={}); r.raise_for_status()
         return int(r.json()["block_header"]["raw_data"]["number"])
     if kind == "xrpl":
-        r = client.post(url, json={"method":"ledger_current","params":[{"ledger_index":"validated"}]})
+        r = client.post(url, json={"method":"ledger","params":[{"ledger_index":"validated","transactions":False}]})
         r.raise_for_status()
-        result=r.json()["result"]
-        return int(result.get("ledger_current_index") or result["ledger"]["ledger_index"])
+        return int(r.json()["result"]["ledger_index"])
+    if kind == "near":
+        r = client.post(url, json={"jsonrpc":"2.0","id":"chainpulse","method":"block","params":{"finality":"final"}})
+        r.raise_for_status(); return int(r.json()["result"]["header"]["height"])
+    if kind == "stellar":
+        r = client.get(url + "/ledgers", params={"order":"desc","limit":1})
+        r.raise_for_status(); return int(r.json()["_embedded"]["records"][0]["sequence"])
+    if kind == "hedera_mirror":
+        r = client.get(url + "/api/v1/blocks", params={"limit":1,"order":"desc"})
+        r.raise_for_status(); return int(r.json()["blocks"][0]["number"])
     raise ValueError("지원하지 않는 RPC 방식: " + kind)
 
 def read_chain(client, chain):
@@ -78,7 +86,7 @@ def load_exchange_markets(client):
         for item in response.json():
             pair=item.get("market","")
             ticker=pair.split("-")[-1].upper()
-            if ticker and ticker not in ("KRW","BTC","USDT"):
+            if ticker and ticker != "KRW":
                 all_markets.append({"exchange":exchange,"ticker":ticker,"pair":pair,
                     "name":item.get("korean_name") or item.get("english_name") or ticker})
     return all_markets
