@@ -342,3 +342,10 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - 빗썸의 정확한 `BFC` 식별자를 Bifrost Network Mainnet에 연결했습니다. Bifrost Network 공식 문서는 Mainnet Chain ID 3068과 두 공개 RPC를 안내합니다.
 - Bifrost Network의 네이티브 토큰은 BFC이며, 별개의 Bifrost Polkadot parachain 토큰 BNC와 혼동하지 않습니다.
 - 두 RPC의 EVM `eth_blockNumber` 응답 및 높이 일치 여부는 CI 라이브 검사로 확인합니다.
+
+
+## EVM mainnet 확장 후보 5개 추가 (2026-12-14)
+- 빗썸의 정확한 식별자 `MON`, `SOMI`, `XPL`, `0G`, `MERL_BTC`를 각각 Monad, Somnia Global L1, Plasma, 0G Aristotle, Merlin Chain에 연결했습니다.
+- EVM 표준 `eth_blockNumber`로 최신 높이를 조회합니다.
+- Monad는 공식 문서에 기재된 3개 공개 RPC를 사용합니다. Somnia, Plasma, 0G, Merlin은 이번 단계에서 확인한 공개 Mainnet RPC를 각각 1개씩 등록했으며 단일 공급자 신호로 취급합니다.
+- 실제 응답/체인 높이와 실행 파일 생성 여부는 CI 라이브 검사 후 보고합니다.
