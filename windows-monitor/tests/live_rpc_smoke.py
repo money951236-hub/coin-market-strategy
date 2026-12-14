@@ -135,6 +135,10 @@ def probe_bithumb_network_info():
         if isinstance(data, list):
             result["sample_keys"] = [str(i) for i in range(min(10, len(data)))]
             result["sample_values"] = data[:10]
+            result["network_catalog"] = [
+                {"net_type": str(item.get("net_type", "")), "net_name": str(item.get("net_name", ""))}
+                for item in data if isinstance(item, dict) and item.get("net_type")
+            ]
         elif isinstance(data, dict):
             result["sample_keys"] = [str(k) for k in list(data.keys())[:10]]
             for key, value in list(data.items())[:10]:
