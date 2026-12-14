@@ -94,6 +94,13 @@ def rpc_height(client, kind, url, headers=None):
         if height is None:
             raise ValueError(f"Bitcoin Cash node response missing blocks: {str(payload)[:180]}")
         return int(height)
+    if kind == "qtum_info":
+        r = client.get(url); r.raise_for_status()
+        payload = r.json()
+        height = payload.get("height") if isinstance(payload, dict) else None
+        if height is None:
+            raise ValueError(f"Qtum info API response missing height: {str(payload)[:180]}")
+        return int(height)
     if kind == "bch_blockchair":
         r = client.get(url); r.raise_for_status()
         payload = r.json()
@@ -310,7 +317,7 @@ NETWORK_ALIASES = {
     "ASTR": "astar", "KSM": "kusama", "AVAIL": "avail", "POLYX": "polymesh",
     "MEV": "meverse", "XEC": "ecash", "VET": "vechain",
     "DYDX": "dydx", "POKT": "pocket", "XPLA": "xpla",
-    "DOGE": "dogecoin", "BCH": "bitcoincash",
+    "DOGE": "dogecoin", "BCH": "bitcoincash", "QTUM": "qtum",
     "TRX": "tron", "TRON": "tron", "TRC20": "tron",
     "XRP": "xrpl", "XRPL": "xrpl", "XRPLEDGER": "xrpl",
     "SOL": "solana", "SOLANA": "solana",
