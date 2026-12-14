@@ -141,6 +141,8 @@ def parse_upbit_wallet_status(payload):
         raise ValueError("업비트 지갑 상태 응답 형식이 예상과 다릅니다.")
     parsed = []
     for item in payload:
+        if not isinstance(item, dict):
+            continue
         currency = item.get("currency")
         net_type = item.get("net_type")
         if not currency or not net_type:
@@ -153,7 +155,7 @@ def parse_upbit_wallet_status(payload):
             "block_state": item.get("block_state"),
             "block_height": item.get("block_height"),
             "block_updated_at": item.get("block_updated_at"),
-            "block_elapsed_minutes": item.get("block_elapsed_minute", item.get("block_elapsed_minutes")),
+            "block_elapsed_minutes": item.get("block_elapsed_minutes"),
         })
     return parsed
 
@@ -257,6 +259,30 @@ def resolve_exchange_network(item, chains):
     if chain_id and chain_id in by_id:
         return by_id[chain_id]
     return None
+
+def summarize_wallet_network_coverage(entries, chains):
+    """Count exact exchange wallet networks resolved by explicit net_type.
+
+    Market tickers alone are deliberately excluded because they cannot identify
+    a token's chain.
+    """
+    unique = {}
+    for item in entries:
+        if not isinstance(item, dict):
+            continue
+        currency = str(item.get("currency") or "").upper()
+        net_type = str(item.get("net_type") or "")
+        if not currency or not net_type:
+            continue
+        unique.setdefault((currency, net_type), item)
+    mapped, unmapped = [], []
+    for (currency, net_type), item in unique.items():
+        chain = resolve_exchange_network(item, chains)
+        record = {"currency": currency, "net_type": net_type,
+                  "chain_id": chain["chain_id"] if chain else None,
+                  "chain_name": chain["name"] if chain else None}
+        (mapped if chain else unmapped).append(record)
+    return {"total": len(unique), "mapped": mapped, "unmapped": unmapped}
 
 
 def parse_exchange_market_assets(exchange, payload):
@@ -372,7 +398,12 @@ class Monitor(threading.Thread):
                     self.events.put(("exchange_warning",row,detail+" · 거래소 측 경고이며 실제 체인 중단 확정은 아님"))
                 else:
                     self.events.put(("exchange_status",row,detail))
-            self.events.put(("info",None,f"업비트 공식 지갑 상태 {len(entries)}개 네트워크 갱신 완료"))
+            coverage=summarize_wallet_network_coverage(entries,self.chains)
+            self.events.put(("info",None,f"업비트 공식 지갑 상태 {coverage['total']}개 네트워크 · RPC 연결 {len(coverage['mapped'])}개 · 미연결 {len(coverage['unmapped'])}개"))
+            for item in coverage["unmapped"]:
+                row={"chain_id":f"upbit-unmapped-{item['currency']}-{item['net_type']}",
+                     "name":f"{item['currency']} · {item['net_type']}","ticker":item["currency"]}
+                self.events.put(("unmapped",row,"업비트 공식 입출금 네트워크는 확인됐지만 ChainPulse RPC 설정에 연결되지 않음 · 자동 추정 금지"))
         except Exception as exc:
             self.events.put(("info",None,f"업비트 공식 상태 조회 실패: {str(exc)[:180]} · 외부 RPC 감시는 계속"))
 
@@ -392,6 +423,12 @@ class Monitor(threading.Thread):
             entries=parse_bithumb_wallet_status(response.json())
             if not entries:
                 self.events.put(("info",None,"빗썸 인증 상태 API 응답에서 네트워크 목록을 읽지 못했습니다. 응답 형식 확인이 필요하며 외부 RPC 감시는 계속됩니다."))
+            coverage=summarize_wallet_network_coverage(entries,self.chains)
+            self.events.put(("info",None,f"빗썸 공식 지갑 상태 {coverage['total']}개 네트워크 · RPC 연결 {len(coverage['mapped'])}개 · 미연결 {len(coverage['unmapped'])}개"))
+            for item in coverage["unmapped"]:
+                row={"chain_id":f"bithumb-unmapped-{item['currency']}-{item['net_type']}",
+                     "name":f"{item['currency']} · {item['net_type']}","ticker":item["currency"]}
+                self.events.put(("unmapped",row,"빗썸 공식 입출금 네트워크는 확인됐지만 ChainPulse RPC 설정에 연결되지 않음 · 자동 추정 금지"))
             for item in entries:
                 row={"chain_id":f"bithumb-{item['currency']}-{item['net_type']}",
                      "name":f"{item['currency']} · {item['network_name']}","ticker":item["currency"]}
@@ -400,7 +437,7 @@ class Monitor(threading.Thread):
                 detail=(f"빗썸 공식 상태 · 네트워크 {item['net_type']} · 입출금 {item['wallet_state'] or '정보 없음'} · "
                         f"블록 {item['block_state'] or '정보 없음'} · 높이 {item['block_height'] if item['block_height'] is not None else '정보 없음'} · "
                         f"마지막 갱신 {item['block_updated_at'] or '정보 없음'} · {mapping}")
-                if item.get("block_state") in ("delayed","inactive") or item.get("wallet_state") == "paused":
+                if is_exchange_status_warning(item):
                     self.events.put(("exchange_warning",row,detail+" · 거래소 측 경고이며 실제 체인 중단 확정은 아님"))
                 else:
                     self.events.put(("exchange_status",row,detail))
