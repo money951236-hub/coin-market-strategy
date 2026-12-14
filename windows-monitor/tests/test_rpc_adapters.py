@@ -493,6 +493,26 @@ class MultiNetworkAssetResolutionTests(unittest.TestCase):
         )
         self.assertIsNone(resolved)
 
+    def test_bithumb_network_ids_map_to_exact_supported_chains(self):
+        cases = {
+            "ARB_ETH": "arbitrum",
+            "OP_ETH": "optimism",
+            "AVAX": "avalanche",
+        }
+        for net_type, expected in cases.items():
+            with self.subTest(net_type=net_type):
+                resolved = app.resolve_exchange_network(
+                    {"currency": "USDT", "net_type": net_type}, self.chains
+                )
+                self.assertEqual(resolved["chain_id"], expected)
+
+    def test_poladot_asset_hub_is_not_misrouted_to_relay_chain(self):
+        resolved = app.resolve_exchange_network(
+            {"currency": "DOT", "net_type": "DOT", "network_name": "Polkadot Asset Hub"},
+            self.chains,
+        )
+        self.assertIsNone(resolved)
+
 
 class ExchangeWalletStatusParsingTests(unittest.TestCase):
     def test_upbit_wallet_status_uses_official_network_identifier(self):
