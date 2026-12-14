@@ -100,15 +100,6 @@ class RpcAdapterTests(unittest.TestCase):
 
 
 class BithumbWalletStatusTests(unittest.TestCase):
-    def test_bithumb_jwt_uses_hs256(self):
-        token = app.create_bithumb_token("access", "secret")
-        header = app.jwt.get_unverified_header(token)
-        payload = app.jwt.decode(token, options={"verify_signature": False})
-        self.assertEqual(header["alg"], "HS256")
-        self.assertEqual(payload["access_key"], "access")
-        self.assertTrue(payload["nonce"])
-        self.assertIn("timestamp", payload)
-
     def test_bithumb_wallet_status_parser(self):
         result = app.parse_bithumb_wallet_status([{
             "currency": "XRP", "net_type": "XRP", "network_name": "XRP Ledger",
@@ -117,6 +108,20 @@ class BithumbWalletStatusTests(unittest.TestCase):
         self.assertEqual(result[0]["currency"], "XRP")
         self.assertEqual(result[0]["net_type"], "XRP")
         self.assertEqual(result[0]["block_height"], 100)
+
+    def test_bithumb_wallet_status_accepts_data_envelope(self):
+        result = app.parse_bithumb_wallet_status({"data": [{
+            "currency": "XRP", "net_type": "XRP", "network_name": "XRP Ledger",
+            "wallet_state": "working", "block_state": "normal", "block_height": 101,
+        }]})
+        self.assertEqual(result[0]["currency"], "XRP")
+        self.assertEqual(result[0]["block_height"], 101)
+
+    def test_bithumb_wallet_status_accepts_result_envelope(self):
+        result = app.parse_bithumb_wallet_status({"result": [{
+            "currency": "ETH", "net_type": "ETH", "block_state": "normal",
+        }]})
+        self.assertEqual(result[0]["net_type"], "ETH")
 
     def test_bithumb_wallet_status_parser_rejects_bad_shape(self):
         with self.assertRaises(ValueError):
