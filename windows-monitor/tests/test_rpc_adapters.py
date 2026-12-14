@@ -301,6 +301,16 @@ class CelestiaFallbackConfigTests(unittest.TestCase):
         self.assertEqual(len(celestia["rpc_endpoints"]), len(set(celestia["rpc_endpoints"])))
 
 
+class MediBlocFallbackConfigTests(unittest.TestCase):
+    def test_medibloc_has_publicnode_fallback(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        medibloc = next(chain for chain in chains if chain["chain_id"] == "medibloc")
+        self.assertIn("https://rpc.gopanacea.org", medibloc["rpc_endpoints"])
+        self.assertIn("https://medibloc-rpc.publicnode.com", medibloc["rpc_endpoints"])
+        self.assertEqual(len(medibloc["rpc_endpoints"]), len(set(medibloc["rpc_endpoints"])))
+
+
 if __name__ == "__main__":
     unittest.main()
 
