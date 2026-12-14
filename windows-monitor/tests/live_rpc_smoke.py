@@ -156,6 +156,19 @@ def main():
 
     bithumb_public_status = probe_bithumb_multichain_status()
     bithumb_network_info = probe_bithumb_network_info()
+    bithumb_catalog = bithumb_network_info.get("network_catalog", [])
+    bithumb_mapping = []
+    for item in bithumb_catalog:
+        net_type = item.get("net_type")
+        resolved = app.resolve_exchange_network({"net_type": net_type}, chains) if net_type else None
+        bithumb_mapping.append({
+            "net_type": net_type,
+            "net_name": item.get("net_name"),
+            "chain_id": resolved["chain_id"] if resolved else None,
+            "chain_name": resolved["name"] if resolved else None,
+        })
+    bithumb_mapped = [item for item in bithumb_mapping if item["chain_id"]]
+    bithumb_unmapped = [item for item in bithumb_mapping if not item["chain_id"]]
     report = {
         "checked_at_utc": datetime.now(timezone.utc).isoformat(),
         "meaning": "Endpoint reachability snapshot only; not proof of chain health or halt.",
@@ -163,6 +176,13 @@ def main():
         "networks": [],
         "bithumb_public_multichain_status": bithumb_public_status,
         "bithumb_public_network_info": bithumb_network_info,
+        "bithumb_network_mapping": {
+            "total_network_types": len(bithumb_mapping),
+            "mapped_count": len(bithumb_mapped),
+            "unmapped_count": len(bithumb_unmapped),
+            "mapped": bithumb_mapped,
+            "unmapped": bithumb_unmapped,
+        },
     }
     lines = [
         "## ChainPulse live RPC smoke test", "",
@@ -203,6 +223,8 @@ def main():
               f"Bithumb public network-info endpoint: {'PASS' if bithumb_network_info.get('ok') else 'CHECK'} · "
               f"HTTP {bithumb_network_info.get('http_status', 'n/a')} · data type {bithumb_network_info.get('data_type', 'n/a')} · "
               f"records {bithumb_network_info.get('data_count', 'n/a')}", "",
+              f"Bithumb network mapping: {len(bithumb_mapped)}/{len(bithumb_mapping)} network identifiers mapped; "
+              f"{len(bithumb_unmapped)} remain unmapped.", "",
               "Detailed endpoint report: live_rpc_report.json"]
     summary = "\n".join(lines) + "\n"
     print(summary)
