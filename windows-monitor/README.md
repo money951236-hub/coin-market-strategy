@@ -245,3 +245,5 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - 빗썸 `ZIL` 네트워크 식별자를 Zilliqa 2 Mainnet에 정확히 연결했습니다.
 - Zilliqa 공식 문서의 메인넷 RPC 두 곳과 EVM 호환 `eth_blockNumber` API를 사용합니다.
 - 현재 Zilliqa 공식 안내에는 기존 ZIL의 Ethereum 이전 일정도 공지되어 있으므로, 거래소가 실제로 어떤 네트워크로 입출금을 지원하는지 별도 확인이 필요합니다. 이 감시 항목은 현재 공식 Zilliqa 2 Mainnet을 가리킵니다.
+
+- CI 트리거: Zilliqa 2 Mainnet RPC 어댑터 단위 테스트 및 실시간 검사를 추가했습니다.
