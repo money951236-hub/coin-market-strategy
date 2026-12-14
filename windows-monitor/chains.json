@@ -331,7 +331,7 @@
       "rpc_endpoints": [
         "https://rpc.tzbeta.net",
         "https://rpc.tzkt.io/mainnet",
-        "https://mainnet.smartpy.io"
+        "https://tezos-mainnet.octez.io"
       ],
       "avg_block_time": 10,
       "tickers_affected": [
