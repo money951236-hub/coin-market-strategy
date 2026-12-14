@@ -316,3 +316,33 @@ class MultiNetworkAssetResolutionTests(unittest.TestCase):
             {"currency": "USDT", "net_type": "UNKNOWN", "network_name": "Ethereum"}, self.chains
         )
         self.assertIsNone(resolved)
+
+
+class ExchangeWalletStatusParsingTests(unittest.TestCase):
+    def test_upbit_wallet_status_uses_official_network_identifier(self):
+        entries = app.parse_upbit_wallet_status([{
+            "currency": "USDT", "net_type": "TRX", "network_name": "Tron",
+            "wallet_state": "working", "block_state": "normal",
+            "block_height": 123, "block_elapsed_minutes": 2,
+        }])
+        self.assertEqual(len(entries), 1)
+        self.assertEqual(entries[0]["currency"], "USDT")
+        self.assertEqual(entries[0]["net_type"], "TRX")
+        self.assertEqual(entries[0]["block_elapsed_minutes"], 2)
+
+    def test_bithumb_wallet_status_parses_authenticated_response_shape(self):
+        entries = app.parse_bithumb_wallet_status([{
+            "currency": "USDT", "net_type": "ETH", "network_name": "Ethereum",
+            "wallet_state": "working", "block_state": "normal",
+            "block_height": 456, "block_elapsed_minutes": 1,
+        }])
+        self.assertEqual(len(entries), 1)
+        self.assertEqual(entries[0]["net_type"], "ETH")
+        self.assertEqual(entries[0]["block_height"], 456)
+
+    def test_exchange_mapping_does_not_guess_from_display_name(self):
+        chains = json.loads((Path(__file__).resolve().parents[1] / "chains.json").read_text(encoding="utf-8"))["chains"]
+        resolved = app.resolve_exchange_network(
+            {"currency": "USDT", "net_type": "NOT_A_CHAIN", "network_name": "Ethereum"}, chains
+        )
+        self.assertIsNone(resolved)
