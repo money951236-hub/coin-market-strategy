@@ -521,6 +521,10 @@ class MultiNetworkAssetResolutionTests(unittest.TestCase):
             "ETHW": "ethereum_pow",
             "META": "metadium",
             "MTL_ETH": "metal_l2",
+            "OSMO": "osmosis",
+            "IOTX": "iotex",
+            "ZRC_ETH": "zircuit",
+            "MEGA_ETH": "megaeth",
         }
         for net_type, expected in cases.items():
             with self.subTest(net_type=net_type):
