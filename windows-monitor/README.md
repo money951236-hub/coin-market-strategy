@@ -10,14 +10,14 @@
 
 ## 네트워크 감시와 거래소 입출금 상태의 차이
 - 거래소 공개 마켓 목록은 거래 페어/티커 목록이지, 해당 자산의 실제 입출금 네트워크 목록이 아닙니다.
-- 업비트의 전체 입출금 네트워크 상태 조회는 인증 API(`/v1/status/wallet`)이고, 빗썸의 지갑 상태 조회도 계정 API 기능입니다. 업비트와 빗썸의 입출금 네트워크 상태 조회에는 각 거래소의 API 키가 필요합니다. 키는 앱에서 선택적으로 입력하며 Windows 자격 증명 관리자에 저장합니다.
+- 업비트의 전체 입출금 네트워크 상태 조회는 인증 API(`/v1/status/wallet`)라 API 키가 필요합니다. 빗썸은 인증 없는 공개 멀티체인 API(`/public/assetsstatus/multichain/ALL`)를 사용하므로 키가 필요하지 않습니다.
 - 따라서 공개 마켓 목록에서 티커가 확인되더라도 실제 체인 연결이 확인되지 않으면 네트워크 미매핑으로 남겨둡니다.
 
 ## 선택적 업비트 공식 상태 연동
 - 업비트 API 키를 앱의 '업비트 API 설정'에서 선택적으로 등록하면 `/v1/status/wallet`을 60초 간격으로 조회합니다. API 키는 Windows 자격 증명 관리자에 저장하고 저장소나 채팅으로 전송하지 않습니다. 업비트 공식 문서상 이 API는 별도 권한 그룹 없이 호출 가능하며, 호출 PC의 공인 IP를 API 키 허용 목록에 등록해야 합니다. 이 기능은 읽기 전용으로 지갑/블록 상태를 조회하며 매매 기능은 없습니다.
 - 업비트 공식 상태는 거래소가 제공하는 보조 신호입니다. `delayed`/`inactive`는 거래소 측 이상 상태로 경고하며, 외부 RPC 결과와 교차 확인해야 실제 체인 중단으로 판단할 수 있습니다.
 
-- 빗썸 API 키는 앱의 '빗썸 API 설정'에서 선택적으로 저장합니다. 공식 문서상 `/v1/status/wallet`은 JWT 인증이 필요합니다. 키는 Windows 자격 증명 관리자에 저장하며, API 발급 시 입출금 현황 조회에 필요한 권한만 선택하고 주문·출금 권한은 부여하지 마세요. 응답에서 `currency`, `net_type`, `wallet_state`, `block_state` 등 예상 가능한 키를 선택적으로 읽도록 준비했지만, 빗썸 공개 문서에는 필드별 JSON 스키마가 표시되지 않습니다. 따라서 실제 인증 응답을 확인하기 전까지 필드 구조와 값의 의미를 확정하지 않습니다.
+- 빗썸은 공개 멀티체인 API(`/public/assetsstatus/multichain/ALL`)를 60초 간격으로 조회합니다. 응답의 `currency`, `net_type`, `deposit_status`, `withdrawal_status`를 사용해 자산별 네트워크와 입출금 가능 상태를 분리합니다. 이 공개 API는 API 키 없이 동작합니다.
 
 - 업비트 응답의 공식 필드명 `block_elapsed_minutes`를 읽어 마지막 블록 갱신 후 경과한 분도 표시합니다. 네트워크 매핑은 식별자 `net_type`만 사용하며 티커나 표시용 이름으로 추측하지 않습니다. 코인 티커만으로 체인을 추정하지 않습니다.
 
@@ -39,7 +39,7 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 
 
 ## 공식 거래소 API 문서 확인 (2026-12-14)
-- 업비트와 빗썸 모두 `/v1/status/wallet` 요청에 JWT Authorization이 필요합니다. 빗썸은 공개 API가 아닙니다.
+- 업비트 `/v1/status/wallet`은 JWT 인증이 필요합니다. 빗썸의 멀티체인 상태는 인증 없는 공개 API를 사용합니다.
 - `currency`는 자산 티커, `net_type`은 실제 입출금 체인 식별자입니다. 동일 자산이 여러 네트워크에 존재하면 `currency + net_type` 조합별로 별도 항목을 유지합니다.
 - `network_name`은 화면 표시용이며 네트워크 자동 매핑의 기준으로 사용하지 않습니다. 미확인 `net_type`은 미매핑 상태로 남깁니다.
 - 거래소의 `block_state` 및 `block_elapsed_minutes`는 거래소가 제공하는 참고 신호이며, 외부 RPC 합의 결과와 독립적으로 표시합니다.
@@ -48,7 +48,7 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 ## Tezos RPC failover update (2026-12-14)
 - Live probe recorded a timeout on `https://mainnet.api.tez.ie`; it has been removed from the active Tezos list.
 - Added TezBeta (`https://rpc.tzbeta.net`) and SmartPy (`https://mainnet.smartpy.io`) alongside TzKT (`https://rpc.tzkt.io/mainnet`). Tezos documentation lists TezBeta, SmartPy, and TzKT as public mainnet RPC providers. These remain subject to our own CI probe and operational checks.
-- Bithumb status-query failure text now correctly identifies the endpoint as authenticated/private, not public.
+- 빗썸 공개 멀티체인 상태 API는 별도 인증 없이 조회하며, API 오류·응답 형식 오류는 체인 중단과 분리해 표시합니다.
 
 
 ## Celestia secondary RPC (2026-12-14)
@@ -94,14 +94,14 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 
 
 ## 거래소 블록 높이와 외부 RPC 비교 (2026-12-14)
-- 업비트와 빗썸 공식 지갑 상태 응답에 블록 높이/마지막 갱신 경과 정보가 있을 때, 동일한 명시적 `net_type`으로 매핑된 체인의 외부 RPC 합의 높이와 비교합니다.
+- 업비트 공식 지갑 상태의 블록 높이/마지막 갱신 경과 정보가 있을 때, 동일한 명시적 `net_type`으로 매핑된 체인의 외부 RPC 합의 높이와 비교합니다. 빗썸 공개 멀티체인 API는 입금/출금 가능 여부만 제공하므로 블록 높이 비교에는 사용하지 않습니다.
 - 외부 RPC가 최소 2곳에서 같은 높이에 합의하고, 그 관측이 2분 이내이며, 거래소의 블록 갱신 경과가 5분 이상이고 외부 높이가 더 높은 경우에만 "갱신 지연 후보" 참고 경고를 냅니다.
 - RPC 응답 불일치, 한 곳만 응답, 오래된 관측, 거래소 높이 누락 시 비교 경고를 내지 않습니다. 이 신호만으로 체인 중단을 확정하지 않습니다.
-- 업비트 문서는 입출금 상태 정보가 실제 상태보다 수 분 지연될 수 있다고 명시합니다. 빗썸 공식 API 레퍼런스는 이 엔드포인트가 입출금 현황과 블록 상태를 조회한다고 설명하지만, 현재 문서 페이지에는 응답 필드별 JSON 스키마가 공개되어 있지 않습니다. 따라서 실제 인증 응답으로 확인되기 전까지 빗썸 블록 높이는 업비트와 같은 RPC 높이 비교에 사용하지 않습니다.
+- 업비트 문서는 입출금 상태 정보가 실제 상태보다 수 분 지연될 수 있다고 명시합니다. 빗썸 공개 멀티체인 API는 블록 높이가 아니라 네트워크별 입금/출금 플래그를 제공합니다.
 
 
-## 빗썸 응답 스키마 검증 상태 (2026-12-14)
-- 빗썸 공식 문서는 `/v1/status/wallet`이 입출금 현황과 블록 상태를 조회하며 JWT 인증이 필요하다고 확인해 줍니다.
-- 다만 공개 문서 페이지의 응답 본문에는 필드별 JSON 스키마가 표시되지 않습니다. 현재 앱 파서는 일반적으로 예상되는 키가 실제 응답에 존재할 경우만 선택적으로 읽으며, 이를 공식 스키마로 단정하지 않습니다.
-- 실제 계정 API 응답을 검증하기 전에는 빗썸의 블록 높이와 외부 RPC를 비교해 지연 경고를 만들지 않습니다. 업비트의 문서화된 필드 비교 기능은 그대로 유지합니다.
-- 빗썸 API 키는 로컬 앱에만 입력하고, 읽기 전용 입출금/서비스 상태 조회 권한만 부여하세요. 주문 및 출금 권한은 필요하지 않습니다.
+## 빗썸 공개 멀티체인 API 실측 (2026-12-14)
+- 인증 없는 `/public/assetsstatus/multichain/ALL` 호출이 HTTP 200, API 상태 코드 `0000`으로 응답했습니다.
+- 실측 응답은 `data` 배열이며 542개 자산-네트워크 행을 반환했습니다. 각 행의 필드는 `currency`, `net_type`, `deposit_status`, `withdrawal_status`였습니다.
+- 앱은 입금/출금 플래그를 각각 표시하고, 두 플래그 조합을 `working`, `withdraw_only`, `deposit_only`, `paused`로 변환합니다. 블록 높이나 블록 생성 상태로 해석하지 않습니다.
+- 네트워크 매핑은 `net_type`만 사용합니다. 확인되지 않은 식별자는 미매핑으로 표시하며, 자산 티커나 네트워크 표시명으로 추측하지 않습니다.
