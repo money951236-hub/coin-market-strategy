@@ -123,6 +123,8 @@ def rpc_height(client, kind, url, headers=None):
             value = body
         if isinstance(value, dict):
             value = next((value.get(k) for k in ("blockHeight", "block_height", "height", "blockheight") if value.get(k) is not None), None)
+        if value is None:
+            value = body
         if isinstance(value, str):
             value = value.strip().strip("\\\"")
         if value is None or not str(value).isdigit():
@@ -627,7 +629,7 @@ NETWORK_ALIASES = {
     "ASTR": "astar", "KSM": "kusama", "AVAIL": "avail", "POLYX": "polymesh",
     "MEV": "meverse", "XEC": "ecash", "VET": "vechain",
     "DYDX": "dydx", "POKT": "pocket", "XPLA": "xpla",
-    "DOGE": "dogecoin", "BCH": "bitcoincash", "BSV": "bsv", "FCT2": "firmachain", "XPR": "xpr", "VAULTA": "vaulta", "QTUM": "qtum", "WAXP": "wax", "THETA": "theta", "STEEM": "steem", "WAVES": "waves", "IOST": "iost", "ELF": "aelf", "CKB": "ckb", "HIVE": "hive", "ONT": "ontology", "ZIL": "zilliqa", "NEO": "neo", "EGLD": "multiversx", "AR": "arweave", "FIL": "filecoin", "STX": "stacks", "TAO": "bittensor", "LUNA2": "terra_phoenix", "IOTA": "iota_mainnet", "STRK": "starknet", "TON": "ton_mainnet", "CSPR": "casper", "MINA": "mina", "BFC": "bifrost_network", "MON": "monad", "SOMI": "somnia", "XPL": "plasma", "0G": "zero_g", "MERLBTC": "merlin", "INIT": "initia", "VANA": "vana", "MAPO": "map_protocol", "VERONA": "verona", "ENJ": "enjin_relaychain", "ARK": "ark", "SC": "siacoin", "ROBINHOOD": "robinhood", "HPP": "hpp", "LWP": "lumiwave", "QKC": "qkc_root", "KAT": "katana", "STABLEUSDT": "stable", "RITUAL": "ritual", "PROS": "pharos", "PEAQ": "peaq", "DATA": "data_network", "HP": "hippo", "GENSYN": "gensyn", "ICP": "icp_nns_subnet", "STRAX": "stratis_evm", "ARC": "arc", "ARDR": "ardor", "CC": "canton",
+    "DOGE": "dogecoin", "BCH": "bitcoincash", "BSV": "bsv", "FCT2": "firmachain", "XPR": "xpr", "VAULTA": "vaulta", "QTUM": "qtum", "WAXP": "wax", "THETA": "theta", "STEEM": "steem", "WAVES": "waves", "IOST": "iost", "ELF": "aelf", "CKB": "ckb", "HIVE": "hive", "ONT": "ontology", "ZIL": "zilliqa", "NEO": "neo", "EGLD": "multiversx", "AR": "arweave", "FIL": "filecoin", "STX": "stacks", "TAO": "bittensor", "LUNA2": "terra_phoenix", "IOTA": "iota_mainnet", "STRK": "starknet", "TON": "ton_mainnet", "CSPR": "casper", "MINA": "mina", "BFC": "bifrost_network", "MON": "monad", "PCI": "payprotocol", "SOMI": "somnia", "XPL": "plasma", "0G": "zero_g", "MERLBTC": "merlin", "INIT": "initia", "VANA": "vana", "MAPO": "map_protocol", "VERONA": "verona", "ENJ": "enjin_relaychain", "ARK": "ark", "SC": "siacoin", "ROBINHOOD": "robinhood", "HPP": "hpp", "LWP": "lumiwave", "QKC": "qkc_root", "KAT": "katana", "STABLEUSDT": "stable", "RITUAL": "ritual", "PROS": "pharos", "PEAQ": "peaq", "DATA": "data_network", "HP": "hippo", "GENSYN": "gensyn", "ICP": "icp_nns_subnet", "STRAX": "stratis_evm", "ARC": "arc", "ARDR": "ardor", "CC": "canton",
     "TRX": "tron", "TRON": "tron", "TRC20": "tron",
     "XRP": "xrpl", "XRPL": "xrpl", "XRPLEDGER": "xrpl",
     "SOL": "solana", "SOLANA": "solana",
