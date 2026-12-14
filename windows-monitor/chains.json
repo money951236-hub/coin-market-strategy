@@ -7,7 +7,7 @@
       "rpc_type": "tendermint",
       "rpc_endpoints": [
         "https://cosmos-rpc.publicnode.com",
-        "https://rpc.cosmos.network"
+        "https://cosmos-rpc.polkachu.com"
       ],
       "avg_block_time": 6.5,
       "tickers_affected": [
@@ -149,7 +149,7 @@
       "rpc_type": "evm",
       "rpc_endpoints": [
         "https://polygon-bor-rpc.publicnode.com",
-        "https://polygon-rpc.com"
+        "https://polygon.drpc.org"
       ],
       "avg_block_time": 2,
       "tickers_affected": [
@@ -404,7 +404,7 @@
       "rpc_type": "near",
       "rpc_endpoints": [
         "https://rpc.mainnet.near.org",
-        "https://1rpc.io/near"
+        "https://free.rpc.fastnear.com"
       ],
       "avg_block_time": 1,
       "tickers_affected": [
