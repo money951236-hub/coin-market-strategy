@@ -247,14 +247,18 @@
       "ticker": "SUI",
       "rpc_type": "sui_graphql",
       "rpc_endpoints": [
-        "https://graphql.mainnet.sui.io/graphql"
+        "https://graphql.mainnet.sui.io/graphql",
+        "https://rpc.ankr.com/premium-http/sui_graphql/{api_key}"
       ],
       "avg_block_time": 0.5,
       "tickers_affected": [
         "SUI"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "endpoint_auth": {
+        "https://rpc.ankr.com/premium-http/sui_graphql/{api_key}": "ankr_sui_graphql_key"
+      }
     },
     {
       "chain_id": "aptos",
