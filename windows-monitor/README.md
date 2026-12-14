@@ -407,3 +407,8 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - 빗썸의 정확한 `STRAX` 식별자는 2025년 거래소 네트워크 업그레이드와 Stratis EVM 메인넷 사양을 대조해 Stratis/Xertra EVM Mainnet(Chain ID 105105)에 연결했습니다.
 - `ARC`는 Arc Mainnet(Chain ID 5042)에 연결했습니다.
 - 두 네트워크 모두 EVM `eth_blockNumber`를 사용하며, 각 2~3개 공개 RPC의 실제 응답과 체인 높이는 CI에서 확인합니다.
+
+
+## 공개 RPC 목록 정리 (2026-12-14)
+- 라이브 점검에서 429/403, DNS 실패 또는 연결 시간 초과가 확인된 중복 공개 RPC 5개를 제거했습니다.
+- 각 네트워크의 나머지 정상 응답 노드는 유지했으며, 단일 노드만 남은 네트워크는 낮은 신뢰도 신호로 분류합니다. 한 제공자의 장애를 체인 중단으로 오인하지 않도록 합니다.
