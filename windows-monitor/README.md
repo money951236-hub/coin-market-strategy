@@ -382,3 +382,11 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - 빗썸의 정확한 `KAT`, `STABLE_USDT`, `RITUAL`, `PROS` 식별자를 각각 Katana Mainnet, Stable Mainnet, Ritual Mainnet, Pharos Mainnet에 연결했습니다.
 - 네트워크별 공식 문서의 Chain ID와 공개 RPC 안내를 기준으로 등록했으며, EVM `eth_blockNumber`를 조회합니다.
 - Katana, Stable, Pharos는 복수 공개 RPC를, Ritual은 공식 공개 RPC 1곳을 사용합니다. 실제 연결과 높이 일치는 CI 보고서로 확인합니다.
+
+
+## QuarkChain QKC 루트 체인 및 8개 샤드 분리 감시
+- 빗썸의 정확한 `net_type=QKC`를 QuarkChain Root Chain에 연결했습니다. 티커만으로 네트워크를 추측하지 않습니다.
+- 공식 개발자 API 문서에 따라 루트 체인은 JSON-RPC `getRootBlockByHeight`(높이 인자를 생략하면 최신 높이)로 조회합니다. 루트 RPC는 공식 Explorer가 게시한 fullnode 두 곳입니다.
+- Shard 0~7은 각각 별도 EVM RPC와 별도 ChainPulse 항목으로 추가했습니다. 공식 문서의 Chain ID는 100001~100008입니다. 샤드 높이를 서로 합산하거나 루트 높이와 직접 비교하지 않습니다.
+- 루트 RPC 2곳은 높이 교차확인을 시도하고, 샤드별 RPC는 각 1곳뿐이므로 단일 제공자 신뢰도로 취급합니다. RPC 실패만으로 체인 중단을 확정하지 않습니다.
+- 샤드 구조는 변경될 수 있으므로 CI 라이브 RPC 결과를 확인하고, 공식 Explorer의 샤드 목록이 바뀌면 설정도 갱신해야 합니다.
