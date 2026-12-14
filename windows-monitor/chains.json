@@ -1538,6 +1538,71 @@
       ],
       "stall_multiplier": 5,
       "minimum_stall_seconds": 180
+    },
+    {
+      "chain_id": "firmachain",
+      "name": "FirmaChain Mainnet",
+      "ticker": "FCT",
+      "rpc_type": "tendermint",
+      "rpc_endpoints": [
+        "https://lcd-mainnet.firmachain.dev:26657",
+        "https://rpc.firmachain.chaintools.tech"
+      ],
+      "avg_block_time": 6.5,
+      "tickers_affected": [
+        "FCT",
+        "FCT2"
+      ],
+      "stall_multiplier": 5,
+      "minimum_stall_seconds": 180
+    },
+    {
+      "chain_id": "bsv",
+      "name": "Bitcoin SV Mainnet",
+      "ticker": "BSV",
+      "rpc_type": "bitcoin_jsonrpc",
+      "rpc_endpoints": [
+        "https://bsv-rpc.publicnode.com"
+      ],
+      "avg_block_time": 600,
+      "tickers_affected": [
+        "BSV"
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 1800
+    },
+    {
+      "chain_id": "xpr",
+      "name": "XPR Network Mainnet",
+      "ticker": "XPR",
+      "rpc_type": "antelope_info",
+      "rpc_endpoints": [
+        "https://proton.eosusa.io",
+        "https://api.protonnz.com",
+        "https://proton.protonuk.io"
+      ],
+      "avg_block_time": 0.5,
+      "tickers_affected": [
+        "XPR"
+      ],
+      "stall_multiplier": 5,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "vaulta",
+      "name": "Vaulta Mainnet",
+      "ticker": "A",
+      "rpc_type": "antelope_info",
+      "rpc_endpoints": [
+        "https://api.eossupport.io"
+      ],
+      "avg_block_time": 0.5,
+      "tickers_affected": [
+        "A",
+        "VAULTA"
+      ],
+      "stall_multiplier": 5,
+      "minimum_stall_seconds": 60
     }
   ]
 }
