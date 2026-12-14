@@ -1895,6 +1895,71 @@
       ],
       "stall_multiplier": 5,
       "minimum_stall_seconds": 180
+    },
+    {
+      "chain_id": "katana",
+      "name": "Katana Mainnet",
+      "ticker": "KAT",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://rpc.katana.network/",
+        "https://rpc.katanarpc.com/"
+      ],
+      "avg_block_time": 1,
+      "tickers_affected": [
+        "KAT"
+      ],
+      "stall_multiplier": 10,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "stable",
+      "name": "Stable Mainnet",
+      "ticker": "STABLE",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://rpc.stable.xyz",
+        "https://stable-mainnet.rpc.sentio.xyz",
+        "https://stable.drpc.org",
+        "https://988.rpc.thirdweb.com"
+      ],
+      "avg_block_time": 2,
+      "tickers_affected": [
+        "STABLE_USDT"
+      ],
+      "stall_multiplier": 10,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "ritual",
+      "name": "Ritual Mainnet",
+      "ticker": "RITUAL",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://rpc.ritualfoundation.org"
+      ],
+      "avg_block_time": 0.35,
+      "tickers_affected": [
+        "RITUAL"
+      ],
+      "stall_multiplier": 20,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "pharos",
+      "name": "Pharos Mainnet",
+      "ticker": "PROS",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://rpc.pharos.xyz",
+        "https://pharos.drpc.org"
+      ],
+      "avg_block_time": 1,
+      "tickers_affected": [
+        "PROS"
+      ],
+      "stall_multiplier": 10,
+      "minimum_stall_seconds": 60
     }
   ]
 }
