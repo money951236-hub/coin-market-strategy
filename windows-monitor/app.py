@@ -326,7 +326,7 @@ class Monitor(threading.Thread):
                     self.events.put(("exchange_status",row,detail))
             self.events.put(("info",None,f"빗썸 공식 입출금 상태 {len(entries)}개 네트워크 갱신 완료"))
         except Exception as exc:
-            self.events.put(("info",None,f"빗썸 공개 상태 조회 실패: {str(exc)[:180]} · 외부 RPC 감시는 계속"))
+            self.events.put(("info",None,f"빗썸 인증 상태 조회 실패: {str(exc)[:180]} · 외부 RPC 감시는 계속"))
 
     def run(self):
         self.events.put(("info",None,f"등록된 {len(self.chains)}개 네트워크 감시 시작"))
