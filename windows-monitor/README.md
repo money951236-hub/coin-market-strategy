@@ -275,3 +275,5 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - CI에서 단위 테스트와 실제 공개 RPC 응답을 검증한 뒤 실행 파일을 배포합니다.
 
 - CI trigger: run adapter tests and live RPC checks for the 91-network build.
+
+- Bittensor Finney Mainnet: official Bittensor documentation identifies Finney as mainnet and describes Subtensor as Substrate-based with a 12-second block target. HTTP JSON-RPC at the documented public endpoint hostname is included only subject to live CI verification; if it does not answer, the mapping will be withheld.

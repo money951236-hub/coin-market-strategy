@@ -845,6 +845,20 @@ class ExchangeRpcHeightComparisonTests(unittest.TestCase):
 
 
 
+
+class BittensorMappingTests(unittest.TestCase):
+    def test_bittensor_substrate_header(self):
+        client = FakeClient(post_response=FakeResponse({"jsonrpc":"2.0","result":{"number":"0x12345"}}))
+        self.assertEqual(app.rpc_height(client, "substrate", "https://entrypoint-finney.opentensor.ai:443"), 74565)
+        self.assertEqual(client.last_post_kwargs["json"]["method"], "chain_getHeader")
+
+    def test_bittensor_exact_net_type_mapping(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        resolved = app.resolve_exchange_network({"currency":"unrelated-token","net_type":"TAO"}, chains)
+        self.assertEqual(resolved["chain_id"], "bittensor")
+
+
 class ArweaveFilecoinStacksAdapterTests(unittest.TestCase):
     def test_arweave_info_height(self):
         client = FakeClient(get_response=FakeResponse({"height": 1700000}))

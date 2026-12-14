@@ -1458,6 +1458,21 @@
       ],
       "stall_multiplier": 6,
       "minimum_stall_seconds": 180
+    },
+    {
+      "chain_id": "bittensor",
+      "name": "Bittensor Finney Mainnet",
+      "ticker": "TAO",
+      "rpc_type": "substrate",
+      "rpc_endpoints": [
+        "https://entrypoint-finney.opentensor.ai:443"
+      ],
+      "avg_block_time": 12,
+      "tickers_affected": [
+        "TAO"
+      ],
+      "stall_multiplier": 5,
+      "minimum_stall_seconds": 180
     }
   ]
 }
