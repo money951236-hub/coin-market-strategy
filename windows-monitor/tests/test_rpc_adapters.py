@@ -680,7 +680,7 @@ class CasperAndMinaAdapterTests(unittest.TestCase):
 class ArkAndEnjinMappingTests(unittest.TestCase):
     def test_ark_public_api_blockchain_height(self):
         client = FakeClient(get_response=FakeResponse({"data":{"block":{"height":1234567,"id":"abc"},"supply":"1"}}))
-        self.assertEqual(app.rpc_height(client, "ark_public_api", "https://api.ark.io/api"), 183338588)
+        self.assertEqual(app.rpc_height(client, "ark_public_api", "https://api.ark.io/api"), 1234567)
         self.assertEqual(client.last_get_args[0], "https://api.ark.io/api/blockchain")
 
     def test_exact_enjin_and_ark_exchange_mappings(self):
