@@ -101,6 +101,21 @@ def rpc_height(client, kind, url, headers=None):
         if height is None:
             raise ValueError(f"WAX get_info response missing head_block_num: {str(payload)[:180]}")
         return int(height)
+    if kind == "iost_chain_info":
+        r = client.get(url.rstrip("/") + "/getChainInfo"); r.raise_for_status()
+        payload = r.json()
+        height = payload.get("head_block") if isinstance(payload, dict) else None
+        if height is None:
+            raise ValueError(f"IOST getChainInfo response missing head_block: {str(payload)[:180]}")
+        return int(height)
+    if kind == "aelf_block_height":
+        r = client.get(url.rstrip("/") + "/api/blockChain/blockHeight"); r.raise_for_status()
+        payload = r.json()
+        if isinstance(payload, dict):
+            payload = payload.get("BestChainHeight", payload.get("bestChainHeight", payload.get("height")))
+        if payload is None:
+            raise ValueError(f"aelf blockHeight response missing height: {str(r.text)[:180]}")
+        return int(payload)
     if kind == "waves_height":
         r = client.get(url.rstrip("/") + "/blocks/height"); r.raise_for_status()
         payload = r.json()
@@ -340,7 +355,7 @@ NETWORK_ALIASES = {
     "ASTR": "astar", "KSM": "kusama", "AVAIL": "avail", "POLYX": "polymesh",
     "MEV": "meverse", "XEC": "ecash", "VET": "vechain",
     "DYDX": "dydx", "POKT": "pocket", "XPLA": "xpla",
-    "DOGE": "dogecoin", "BCH": "bitcoincash", "QTUM": "qtum", "WAXP": "wax", "THETA": "theta", "STEEM": "steem", "WAVES": "waves",
+    "DOGE": "dogecoin", "BCH": "bitcoincash", "QTUM": "qtum", "WAXP": "wax", "THETA": "theta", "STEEM": "steem", "WAVES": "waves", "IOST": "iost", "ELF": "aelf",
     "TRX": "tron", "TRON": "tron", "TRC20": "tron",
     "XRP": "xrpl", "XRPL": "xrpl", "XRPLEDGER": "xrpl",
     "SOL": "solana", "SOLANA": "solana",

@@ -67,6 +67,23 @@ class RpcAdapterTests(unittest.TestCase):
         self.assertEqual(app.rpc_height(client, "wax_get_info", "https://wax.example"), 467332426)
         self.assertEqual(client.last_get_args[0], "https://wax.example/v1/chain/get_info")
 
+    def test_iost_chain_info_height(self):
+        client = FakeClient(get_response=FakeResponse({"head_block":"123456789","net_name":"mainnet"}))
+        self.assertEqual(app.rpc_height(client, "iost_chain_info", "http://iost.example:30001"), 123456789)
+        self.assertEqual(client.last_get_args[0], "http://iost.example:30001/getChainInfo")
+
+    def test_aelf_block_height(self):
+        client = FakeClient(get_response=FakeResponse(7654321))
+        self.assertEqual(app.rpc_height(client, "aelf_block_height", "https://aelf.example"), 7654321)
+        self.assertEqual(client.last_get_args[0], "https://aelf.example/api/blockChain/blockHeight")
+
+    def test_iost_and_aelf_network_ids_are_exact(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        for net_type, expected in (("IOST","iost"),("ELF","aelf")):
+            resolved = app.resolve_exchange_network({"currency":"unrelated-token","net_type":net_type}, chains)
+            self.assertEqual(resolved["chain_id"], expected)
+
     def test_waves_height_endpoint(self):
         client = FakeClient(get_response=FakeResponse({"height": 4000000}))
         self.assertEqual(app.rpc_height(client, "waves_height", "https://waves.example"), 4000000)
@@ -464,7 +481,7 @@ class ChainConfigTests(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         supported = {"evm", "tendermint", "solana", "sui_graphql", "aptos", "tezos",
                      "algorand", "cardano", "substrate", "bitcoin_esplora",
-                     "tron", "xrpl", "near", "stellar_horizon", "stellar_soroban", "hedera_mirror", "vechain_rest", "dogecoin_jsonrpc", "dogecoin_blockcypher", "bch_bitcore", "bch_biggestfan", "bch_blockchair", "qtum_info", "wax_get_info", "steem_dynamic_properties", "waves_height"}
+                     "tron", "xrpl", "near", "stellar_horizon", "stellar_soroban", "hedera_mirror", "vechain_rest", "dogecoin_jsonrpc", "dogecoin_blockcypher", "bch_bitcore", "bch_biggestfan", "bch_blockchair", "qtum_info", "wax_get_info", "steem_dynamic_properties", "waves_height", "iost_chain_info", "aelf_block_height"}
         self.assertTrue(all(chain["rpc_type"] in supported for chain in chains))
         self.assertTrue(all(chain.get("rpc_endpoints") for chain in chains))
         self.assertTrue(all(float(chain.get("stall_multiplier", 0)) > 0 for chain in chains))

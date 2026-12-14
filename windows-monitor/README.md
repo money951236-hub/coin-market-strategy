@@ -219,3 +219,10 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - 기본 공개 엔드포인트는 1곳이므로 단일 제공자 상태로 취급합니다. 공식 문서가 공개 노드의 응답 캐시와 요청 제한 가능성을 안내하므로 단일 조회 실패는 체인 중단으로 확정하지 않습니다.
 
 - WAX의 최소 경보 기준은 초당 블록 생성 특성을 고려하되, 오탐 방지를 위해 최소 60초로 설정했습니다.
+
+
+## IOST 및 aelf 추가 (2026-12-14)
+- IOST: 공식 IOST 문서의 `/getChainInfo` 응답에서 `head_block`을 읽습니다. 문서에 게시된 US·한국·영국 메인넷 노드 주소 3개를 사용합니다.
+- ELF: aelf Main Chain의 공개 풀노드 `aelf-public-node.aelf.io`에서 공식 Web API `/api/blockChain/blockHeight`를 조회합니다. dApp sidechain 주소는 ELF 메인체인과 혼동하지 않도록 제외했습니다.
+- 두 네트워크 모두 정확한 빗썸 `net_type` 식별자로만 매핑합니다.
+- IOST와 aelf는 현재 공개 문서에서 안내된 블록 조회 방식으로 구성했으며, CI 실시간 검사에서 실제 응답 여부를 추가 검증합니다.

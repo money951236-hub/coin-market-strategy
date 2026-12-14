@@ -1273,6 +1273,38 @@
       ],
       "stall_multiplier": 4,
       "minimum_stall_seconds": 240
+    },
+    {
+      "chain_id": "iost",
+      "name": "IOST Mainnet",
+      "ticker": "IOST",
+      "rpc_type": "iost_chain_info",
+      "rpc_endpoints": [
+        "http://18.209.137.246:30001",
+        "http://54.180.196.80:30001",
+        "http://35.176.24.11:30001"
+      ],
+      "avg_block_time": 0.5,
+      "tickers_affected": [
+        "IOST"
+      ],
+      "stall_multiplier": 8,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "aelf",
+      "name": "aelf Main Chain",
+      "ticker": "ELF",
+      "rpc_type": "aelf_block_height",
+      "rpc_endpoints": [
+        "https://aelf-public-node.aelf.io"
+      ],
+      "avg_block_time": 0.5,
+      "tickers_affected": [
+        "ELF"
+      ],
+      "stall_multiplier": 8,
+      "minimum_stall_seconds": 60
     }
   ]
 }
