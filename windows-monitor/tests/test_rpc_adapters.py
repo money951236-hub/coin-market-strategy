@@ -137,6 +137,38 @@ class RpcAdapterTests(unittest.TestCase):
 
 
 
+class ExchangeNetworkResolutionTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        cls.chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+
+    def test_resolves_by_explicit_net_type(self):
+        result = app.resolve_exchange_network({
+            "currency": "USDT", "net_type": "ETH", "network_name": "Ethereum"
+        }, self.chains)
+        self.assertEqual(result["chain_id"], "ethereum")
+
+    def test_falls_back_to_explicit_network_name_when_net_type_is_new(self):
+        result = app.resolve_exchange_network({
+            "currency": "USDT", "net_type": "EXCHANGE_ALIAS_2026",
+            "network_name": "Avalanche C-Chain"
+        }, self.chains)
+        self.assertEqual(result["chain_id"], "avalanche")
+
+    def test_does_not_guess_chain_from_asset_ticker(self):
+        result = app.resolve_exchange_network({
+            "currency": "USDT", "net_type": "UNKNOWN", "network_name": "Unknown Network"
+        }, self.chains)
+        self.assertIsNone(result)
+
+    def test_does_not_resolve_unknown_net_type_from_ticker_even_if_ticker_is_chain_coin(self):
+        result = app.resolve_exchange_network({
+            "currency": "ETH", "net_type": "UNMAPPED", "network_name": "Unmapped Network"
+        }, self.chains)
+        self.assertIsNone(result)
+
+
 class BithumbWalletStatusTests(unittest.TestCase):
     def test_bithumb_jwt_uses_hs256_and_timestamp(self):
         token = app.create_bithumb_token("access", "secret")
