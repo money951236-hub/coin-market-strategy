@@ -95,6 +95,27 @@ def rpc_height(client, kind, url, headers=None):
         if number is None:
             raise ValueError(f"VeChain response missing block number: {str(payload)[:180]}")
         return int(number, 16) if isinstance(number, str) and number.startswith("0x") else int(number)
+    if kind == "ardor_status":
+        r = client.get(url.rstrip("/") + "/nxt", params={"requestType":"getBlockchainStatus"})
+        r.raise_for_status()
+        payload = r.json()
+        if not isinstance(payload, dict) or payload.get("isTestnet") is True:
+            raise ValueError(f"Ardor endpoint did not identify mainnet: {str(payload)[:180]}")
+        number_of_blocks = payload.get("numberOfBlocks")
+        if number_of_blocks is None:
+            raise ValueError(f"Ardor response missing numberOfBlocks: {str(payload)[:180]}")
+        return int(number_of_blocks) - 1
+    if kind == "sia_explorer_tip":
+        r = client.get(url.rstrip("/") + "/explorer/tip")
+        r.raise_for_status()
+        payload = r.json()
+        height = payload.get("height") if isinstance(payload, dict) else None
+        if height is None and isinstance(payload, dict):
+            index = payload.get("index", payload.get("tip", {}))
+            height = index.get("height") if isinstance(index, dict) else None
+        if height is None:
+            raise ValueError(f"Sia explorer tip response missing height: {str(payload)[:180]}")
+        return int(height)
     if kind == "ark_public_api":
         r = client.get(url.rstrip("/") + "/blockchain", headers={"Content-Type":"application/json"})
         r.raise_for_status()
@@ -512,7 +533,7 @@ NETWORK_ALIASES = {
     "ASTR": "astar", "KSM": "kusama", "AVAIL": "avail", "POLYX": "polymesh",
     "MEV": "meverse", "XEC": "ecash", "VET": "vechain",
     "DYDX": "dydx", "POKT": "pocket", "XPLA": "xpla",
-    "DOGE": "dogecoin", "BCH": "bitcoincash", "BSV": "bsv", "FCT2": "firmachain", "XPR": "xpr", "VAULTA": "vaulta", "QTUM": "qtum", "WAXP": "wax", "THETA": "theta", "STEEM": "steem", "WAVES": "waves", "IOST": "iost", "ELF": "aelf", "CKB": "ckb", "HIVE": "hive", "ONT": "ontology", "ZIL": "zilliqa", "NEO": "neo", "EGLD": "multiversx", "AR": "arweave", "FIL": "filecoin", "STX": "stacks", "TAO": "bittensor", "LUNA2": "terra_phoenix", "IOTA": "iota_mainnet", "STRK": "starknet", "TON": "ton_mainnet", "CSPR": "casper", "MINA": "mina", "BFC": "bifrost_network", "MON": "monad", "SOMI": "somnia", "XPL": "plasma", "0G": "zero_g", "MERLBTC": "merlin", "INIT": "initia", "VANA": "vana", "MAPO": "map_protocol", "VERONA": "verona", "ENJ": "enjin_relaychain", "ARK": "ark",
+    "DOGE": "dogecoin", "BCH": "bitcoincash", "BSV": "bsv", "FCT2": "firmachain", "XPR": "xpr", "VAULTA": "vaulta", "QTUM": "qtum", "WAXP": "wax", "THETA": "theta", "STEEM": "steem", "WAVES": "waves", "IOST": "iost", "ELF": "aelf", "CKB": "ckb", "HIVE": "hive", "ONT": "ontology", "ZIL": "zilliqa", "NEO": "neo", "EGLD": "multiversx", "AR": "arweave", "FIL": "filecoin", "STX": "stacks", "TAO": "bittensor", "LUNA2": "terra_phoenix", "IOTA": "iota_mainnet", "STRK": "starknet", "TON": "ton_mainnet", "CSPR": "casper", "MINA": "mina", "BFC": "bifrost_network", "MON": "monad", "SOMI": "somnia", "XPL": "plasma", "0G": "zero_g", "MERLBTC": "merlin", "INIT": "initia", "VANA": "vana", "MAPO": "map_protocol", "VERONA": "verona", "ENJ": "enjin_relaychain", "ARK": "ark", "ARDR": "ardor", "SC": "siacoin",
     "TRX": "tron", "TRON": "tron", "TRC20": "tron",
     "XRP": "xrpl", "XRPL": "xrpl", "XRPLEDGER": "xrpl",
     "SOL": "solana", "SOLANA": "solana",
