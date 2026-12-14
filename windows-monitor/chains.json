@@ -1791,6 +1791,36 @@
       ],
       "stall_multiplier": 10,
       "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "enjin_relaychain",
+      "name": "Enjin Relaychain Mainnet",
+      "ticker": "ENJ",
+      "rpc_type": "substrate",
+      "rpc_endpoints": [
+        "https://rpc.relay.blockchain.enjin.io"
+      ],
+      "avg_block_time": 6,
+      "tickers_affected": [
+        "ENJ"
+      ],
+      "stall_multiplier": 5,
+      "minimum_stall_seconds": 180
+    },
+    {
+      "chain_id": "ark",
+      "name": "ARK Mainnet",
+      "ticker": "ARK",
+      "rpc_type": "ark_public_api",
+      "rpc_endpoints": [
+        "https://api.ark.io/api"
+      ],
+      "avg_block_time": 8,
+      "tickers_affected": [
+        "ARK"
+      ],
+      "stall_multiplier": 5,
+      "minimum_stall_seconds": 180
     }
   ]
 }
