@@ -517,6 +517,10 @@ class MultiNetworkAssetResolutionTests(unittest.TestCase):
             "HYPE": "hyperevm",
             "FRAX": "fraxtal",
             "RON": "ronin",
+            "REI": "rei",
+            "ETHW": "ethereum_pow",
+            "META": "metadium",
+            "MTL_ETH": "metal_l2",
         }
         for net_type, expected in cases.items():
             with self.subTest(net_type=net_type):
