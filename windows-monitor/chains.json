@@ -920,6 +920,68 @@
       ],
       "stall_multiplier": 4,
       "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "chiliz",
+      "name": "Chiliz Chain",
+      "ticker": "CHZ",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://rpc.ankr.com/chiliz",
+        "https://chiliz-rpc.publicnode.com"
+      ],
+      "avg_block_time": 2,
+      "tickers_affected": [
+        "CHZ"
+      ],
+      "stall_multiplier": 5,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "mantra",
+      "name": "MANTRA Chain",
+      "ticker": "OM",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://evm.mantrachain.io"
+      ],
+      "avg_block_time": 2,
+      "tickers_affected": [
+        "OM"
+      ],
+      "stall_multiplier": 5,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "allora",
+      "name": "Allora",
+      "ticker": "ALLO",
+      "rpc_type": "tendermint",
+      "rpc_endpoints": [
+        "https://allora-rpc.mainnet.allora.network/"
+      ],
+      "avg_block_time": 6,
+      "tickers_affected": [
+        "ALLO"
+      ],
+      "stall_multiplier": 4,
+      "minimum_stall_seconds": 90
+    },
+    {
+      "chain_id": "babylon",
+      "name": "Babylon Genesis",
+      "ticker": "BABY",
+      "rpc_type": "tendermint",
+      "rpc_endpoints": [
+        "https://babylon-rpc.publicnode.com",
+        "https://babylon-rpc.polkachu.com"
+      ],
+      "avg_block_time": 6,
+      "tickers_affected": [
+        "BABY"
+      ],
+      "stall_multiplier": 4,
+      "minimum_stall_seconds": 90
     }
   ]
 }
