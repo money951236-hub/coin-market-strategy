@@ -73,7 +73,7 @@ def rpc_height(client, kind, url):
         r = client.get(url.rstrip("/") + "/ledgers", params={"order":"desc","limit":1})
         r.raise_for_status(); return int(r.json()["_embedded"]["records"][0]["sequence"])
     if kind == "stellar_soroban":
-        r = client.post(url, json={"jsonrpc":"2.0","id":1,"method":"getLatestLedger","params":[]})
+        r = client.post(url, json={"jsonrpc":"2.0","id":1,"method":"getLatestLedger","params":{}})
         r.raise_for_status()
         payload = r.json()
         if payload.get("error"):
