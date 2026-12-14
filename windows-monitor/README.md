@@ -58,3 +58,9 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 ## MediBloc secondary RPC (2026-12-14)
 - Added `https://medibloc-rpc.publicnode.com` as an additional Panacea mainnet CometBFT RPC. PublicNode lists this endpoint as MediBloc mainnet RPC; MediBloc's own mainnet repository continues to identify `https://rpc.gopanacea.org` as its RPC endpoint.
 - This is an independently operated community provider, not a MediBloc-operated node. Live CI probing is informational and does not establish an uptime guarantee.
+
+
+## Cronos POS fallback RPC and Stellar adapter preparation (2026-12-14)
+- Added `https://cryptocom-rpc.polkachu.com` as a second Cronos POS mainnet CometBFT endpoint. The endpoint is listed for Cronos POS Mainnet by Cosmos Directory and CompareNodes; it is operated by Polkachu, separate from the existing PublicNode/Allnodes endpoint.
+- Added a Stellar Soroban `getLatestLedger` adapter path and mocked unit tests. No mainnet Soroban URL is configured yet: Stellar's ecosystem infrastructure list says there is no SDF-hosted public mainnet RPC and points users to third-party providers. Do not treat the Horizon endpoint as a Soroban RPC endpoint.
+- Sui Foundation's public mainnet GraphQL URL is documented but rate-limited; Hedera Hgraph REST requires an API key. These are not added as unauthenticated alternatives.
