@@ -141,7 +141,13 @@ class Monitor(threading.Thread):
                     except Exception as exc:
                         self.events.put(("info",None,f"감시 작업 오류: {str(exc)[:120]}")); continue
                     if not good:
-                        self.events.put(("error",c,"RPC 응답 실패: "+(errors[0] if errors else "알 수 없는 오류")))
+                        # A monitoring/API outage is not evidence that the chain stopped.
+                        # Restart the no-new-block timer after the next successful observation.
+                        previous=self.state.get(c["chain_id"])
+                        if previous is not None:
+                            previous["changed"]=time.monotonic()
+                            previous["stalls"]=0
+                        self.events.put(("error",c,"RPC 응답 실패: "+(errors[0] if errors else "알 수 없는 오류")+" · 연결 복구 후 다시 판정"))
                         continue
                     heights=sorted(good); height=heights[len(heights)//2]
                     now=time.monotonic(); key=c["chain_id"]
