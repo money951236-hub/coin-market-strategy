@@ -48,14 +48,14 @@ class RpcAdapterTests(unittest.TestCase):
         client = FakeClient(post_response=FakeResponse({"result": 300}))
         self.assertEqual(app.rpc_height(client, "solana", "https://rpc.example"), 300)
 
-    def test_sui_checkpoint(self):
-        client = FakeClient(post_response=FakeResponse({"result": "456"}))
-        self.assertEqual(app.rpc_height(client, "sui", "https://rpc.example"), 456)
+    def test_sui_graphql_checkpoint(self):
+        client = FakeClient(post_response=FakeResponse({"data": {"checkpoint": {"sequenceNumber": "456"}}}))
+        self.assertEqual(app.rpc_height(client, "sui_graphql", "https://graphql.example/graphql"), 456)
 
-    def test_sui_rpc_error_is_reported_clearly(self):
-        client = FakeClient(post_response=FakeResponse({"error": {"code": -32601, "message": "Method not found"}}))
-        with self.assertRaisesRegex(RuntimeError, "Method not found"):
-            app.rpc_height(client, "sui", "https://rpc.example")
+    def test_sui_graphql_error_is_reported_clearly(self):
+        client = FakeClient(post_response=FakeResponse({"errors": [{"message": "Service unavailable"}]}))
+        with self.assertRaisesRegex(RuntimeError, "Service unavailable"):
+            app.rpc_height(client, "sui_graphql", "https://graphql.example/graphql")
 
     def test_aptos_block_height(self):
         client = FakeClient(get_response=FakeResponse({"block_height": "789"}))
@@ -105,7 +105,7 @@ class ChainConfigTests(unittest.TestCase):
         chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
         ids = [chain["chain_id"] for chain in chains]
         self.assertEqual(len(ids), len(set(ids)))
-        supported = {"evm", "tendermint", "solana", "sui", "aptos", "tezos",
+        supported = {"evm", "tendermint", "solana", "sui_graphql", "aptos", "tezos",
                      "algorand", "cardano", "substrate", "bitcoin_esplora",
                      "tron", "xrpl", "near", "stellar", "hedera_mirror"}
         self.assertTrue(all(chain["rpc_type"] in supported for chain in chains))
