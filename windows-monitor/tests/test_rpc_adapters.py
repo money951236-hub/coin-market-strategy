@@ -105,15 +105,18 @@ class ChainConfigTests(unittest.TestCase):
                      "tron", "xrpl", "near", "stellar", "hedera_mirror"}
         self.assertTrue(all(chain["rpc_type"] in supported for chain in chains))
         self.assertTrue(all(chain.get("rpc_endpoints") for chain in chains))
+        self.assertTrue(all(float(chain.get("stall_multiplier", 0)) > 0 for chain in chains))
+        self.assertTrue(all(float(chain.get("minimum_stall_seconds", 0)) >= 60 for chain in chains))
 
 
 class AlertAndThresholdTests(unittest.TestCase):
-    def test_chain_threshold_uses_ten_block_intervals_with_sixty_second_floor(self):
-        def threshold(avg):
-            return max(float(avg) * 10, 60)
+    def test_chain_threshold_uses_configured_multiplier_and_floor(self):
+        def threshold(avg, multiplier=3, floor=60):
+            return max(float(avg) * float(multiplier), float(floor))
         self.assertEqual(threshold(1), 60)
-        self.assertEqual(threshold(6.5), 65)
-        self.assertEqual(threshold(600), 6000)
+        self.assertEqual(threshold(6.5), 60)
+        self.assertEqual(threshold(30), 90)
+        self.assertEqual(threshold(600), 1800)
 
     def test_repeated_halt_does_not_create_duplicate_popup_logic(self):
         source=(Path(__file__).resolve().parents[1] / "app.py").read_text(encoding="utf-8")
