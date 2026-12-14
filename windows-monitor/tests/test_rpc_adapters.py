@@ -208,6 +208,16 @@ class ExchangeNetworkResolutionTests(unittest.TestCase):
 
 
 class ChainConfigTests(unittest.TestCase):
+    def test_selected_networks_have_independent_fallback_rpc_endpoints(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        import json
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        by_id = {chain["chain_id"]: chain for chain in chains}
+        for chain_id in ("cosmoshub", "arbitrum", "optimism", "avalanche", "celo", "bitcoin", "ethereum"):
+            endpoints = by_id[chain_id]["rpc_endpoints"]
+            self.assertGreaterEqual(len(endpoints), 2, chain_id)
+            self.assertEqual(len(endpoints), len(set(endpoints)), chain_id)
+
     def test_chain_ids_are_unique_and_adapters_exist(self):
         config_path = Path(__file__).resolve().parents[1] / "chains.json"
         import json
