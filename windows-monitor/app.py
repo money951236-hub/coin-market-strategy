@@ -465,11 +465,16 @@ class Monitor(threading.Thread):
                      "name":f"{item['currency']} · {item['network_name']}","ticker":item["currency"]}
                 matched=resolve_exchange_network(item,self.chains)
                 mapping=(f"RPC 감시 연결: {matched['name']}" if matched else "RPC 감시 미연결: 등록된 체인 설정 없음")
+                with self.tip_lock:
+                    rpc_tip=self.latest_rpc_tips.get(matched["chain_id"]) if matched else None
+                height_note=compare_exchange_rpc_height(item,rpc_tip)
                 detail=(f"빗썸 공식 상태 · 네트워크 {item['net_type']} · 입출금 {item['wallet_state'] or '정보 없음'} · "
                         f"블록 {item['block_state'] or '정보 없음'} · 높이 {item['block_height'] if item['block_height'] is not None else '정보 없음'} · "
-                        f"마지막 갱신 {item['block_updated_at'] or '정보 없음'} · {mapping}")
-                if is_exchange_status_warning(item):
-                    self.events.put(("exchange_warning",row,detail+" · 거래소 측 경고이며 실제 체인 중단 확정은 아님"))
+                        f"마지막 갱신 {item['block_updated_at'] or '정보 없음'} · {mapping}" +
+                        (f" · {height_note}" if height_note else ""))
+                if is_exchange_status_warning(item) or height_note:
+                    reason=("거래소 측 경고이며 실제 체인 중단 확정은 아님" if is_exchange_status_warning(item) else "외부 RPC와의 비교 참고 경고")
+                    self.events.put(("exchange_warning",row,detail+" · "+reason))
                 else:
                     self.events.put(("exchange_status",row,detail))
             self.events.put(("info",None,f"빗썸 공식 입출금 상태 {len(entries)}개 네트워크 갱신 완료"))
