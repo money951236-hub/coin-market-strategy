@@ -469,25 +469,27 @@ class App:
         self.start_btn.configure(state="disabled"); self.stop_btn.configure(state="normal")
     def pause(self):
         self.stop.set(); self.start_btn.configure(state="normal"); self.stop_btn.configure(state="disabled")
-    def show_halt_window(self,c,detail):
+    def show_halt_window(self,c,detail,title="블록 생성 중단 의심",footer="RPC 제공자 장애 가능성도 있습니다."):
         key=c["chain_id"]
         win=self.alert_windows.get(key)
         if win is not None and win.winfo_exists():
+            win.title(title)
             for child in win.winfo_children():
                 if isinstance(child,ttk.Label):
-                    child.configure(text=f"{c['name']} ({c['ticker']})\n{detail}\n\nRPC 제공자 장애 가능성도 있습니다.")
+                    child.configure(text=f"{c['name']} ({c['ticker']})\n{detail}\n\n{footer}")
             win.deiconify()
             win.lift()
             win.attributes("-topmost",True)
             return
         win=tk.Toplevel(self.root)
-        win.title("블록 생성 중단 의심")
+        win.title(title)
         win.attributes("-topmost",True)
-        win.geometry("430x190")
+        win.geometry("460x210")
         ttk.Label(win,text=f"{c['name']} ({c['ticker']})",font=("맑은 고딕",12,"bold")).pack(padx=16,pady=(16,6))
-        ttk.Label(win,text=f"{detail}\n\nRPC 제공자 장애 가능성도 있습니다.",wraplength=390).pack(padx=16,pady=6)
+        ttk.Label(win,text=f"{detail}\n\n{footer}",wraplength=420).pack(padx=16,pady=6)
         ttk.Button(win,text="확인 (감시는 계속)",command=win.withdraw).pack(pady=10)
         self.alert_windows[key]=win
+
     def close_halt_window(self,key):
         win=self.alert_windows.pop(key,None)
         if win is not None:
@@ -507,16 +509,26 @@ class App:
                     if key in self.rows: self.tree.item(self.rows[key],values=values,tags=(tag,))
                     else: self.rows[key]=self.tree.insert("","end",values=values,tags=(tag,))
                 else: self.summary.configure(text=detail)
-                if kind=="halt" and c:
+                if kind in ("halt","exchange_warning") and c:
                     now=time.time()
-                    if now-self.last_alert.get(c["chain_id"],0)>=30:
+                    interval=30 if kind=="halt" else 60
+                    if now-self.last_alert.get(c["chain_id"],0)>=interval:
                         self.last_alert[c["chain_id"]]=now
                         try:
                             import winsound
                             winsound.MessageBeep(winsound.MB_ICONHAND)
                         except Exception:
                             self.root.bell()
-                        self.show_halt_window(c,detail)
+                        if kind=="halt":
+                            self.show_halt_window(c,detail)
+                        else:
+                            self.show_halt_window(
+                                c,detail,
+                                title="거래소 네트워크 경고",
+                                footer="거래소의 입출금/블록 상태 경고입니다. 실제 체인 중단 여부는 외부 RPC로 교차 확인하세요."
+                            )
+                elif kind=="exchange_status" and c:
+                    self.close_halt_window(c["chain_id"])
                 elif kind=="복구" and c:
                     self.close_halt_window(c["chain_id"])
                     try:
