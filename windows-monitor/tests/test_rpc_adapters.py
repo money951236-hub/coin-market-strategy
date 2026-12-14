@@ -99,6 +99,30 @@ class RpcAdapterTests(unittest.TestCase):
 
 
 
+class BithumbWalletStatusTests(unittest.TestCase):
+    def test_bithumb_jwt_uses_hs256(self):
+        token = app.create_bithumb_token("access", "secret")
+        header = app.jwt.get_unverified_header(token)
+        payload = app.jwt.decode(token, options={"verify_signature": False})
+        self.assertEqual(header["alg"], "HS256")
+        self.assertEqual(payload["access_key"], "access")
+        self.assertTrue(payload["nonce"])
+        self.assertIn("timestamp", payload)
+
+    def test_bithumb_wallet_status_parser(self):
+        result = app.parse_bithumb_wallet_status([{
+            "currency": "XRP", "net_type": "XRP", "network_name": "XRP Ledger",
+            "wallet_state": "working", "block_state": "normal", "block_height": 100,
+        }])
+        self.assertEqual(result[0]["currency"], "XRP")
+        self.assertEqual(result[0]["net_type"], "XRP")
+        self.assertEqual(result[0]["block_height"], 100)
+
+    def test_bithumb_wallet_status_parser_rejects_bad_shape(self):
+        with self.assertRaises(ValueError):
+            app.parse_bithumb_wallet_status({"error": "bad"})
+
+
 class UpbitWalletStatusTests(unittest.TestCase):
     def test_upbit_jwt_uses_hs512_and_nonce(self):
         token = app.create_upbit_token("access", "secret")
