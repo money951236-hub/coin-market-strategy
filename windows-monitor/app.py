@@ -30,7 +30,15 @@ def rpc_height(client, kind, url):
         r.raise_for_status(); return int(r.json()["result"])
     if kind == "sui":
         r = client.post(url, json={"jsonrpc":"2.0","method":"sui_getLatestCheckpointSequenceNumber","params":[],"id":1})
-        r.raise_for_status(); return int(r.json()["result"])
+        r.raise_for_status()
+        payload = r.json()
+        if "error" in payload:
+            error = payload["error"]
+            raise RuntimeError(f"Sui RPC error {error.get('code', '')}: {error.get('message', str(error))}")
+        result = payload.get("result")
+        if result is None:
+            raise ValueError(f"Sui RPC response missing result: {str(payload)[:180]}")
+        return int(result)
     if kind == "aptos":
         base = url if url.endswith("/v1") else url + "/v1"
         r = client.get(base); r.raise_for_status(); return int(r.json()["block_height"])
