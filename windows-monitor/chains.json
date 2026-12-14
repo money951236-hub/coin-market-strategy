@@ -86,8 +86,7 @@
       "ticker": "AXL",
       "rpc_type": "tendermint",
       "rpc_endpoints": [
-        "https://axelar-rpc.publicnode.com",
-        "https://axelar-rpc.pops.one",
+        "https://axelar-rpc.qubelabs.io",
         "https://axelar.publicnode.com"
       ],
       "avg_block_time": 6.5,
@@ -512,7 +511,7 @@
       "rpc_type": "evm",
       "rpc_endpoints": [
         "https://public-en.node.kaia.io",
-        "https://kaia.blockpi.network/v1/rpc/public"
+        "https://klaytn.api.onfinality.io/public"
       ],
       "avg_block_time": 1,
       "tickers_affected": [
@@ -528,7 +527,7 @@
       "rpc_type": "evm",
       "rpc_endpoints": [
         "https://etc.blockscout.com/api/eth-rpc",
-        "https://rpc.etcplanets.com"
+        "https://etc.etcdesktop.com/"
       ],
       "avg_block_time": 13,
       "tickers_affected": [
