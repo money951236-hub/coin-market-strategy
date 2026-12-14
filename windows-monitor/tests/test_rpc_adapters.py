@@ -507,6 +507,11 @@ class MultiNetworkAssetResolutionTests(unittest.TestCase):
             "CFX": "conflux_espace",
             "CORE": "core_dao",
             "CRO": "cronos_pos",
+            "LINEA": "linea",
+            "SCROLL_ETH": "scroll",
+            "ZK_ETH": "zksync_era",
+            "TAIKO_ETH": "taiko",
+            "MANTA_ETH": "manta_pacific",
         }
         for net_type, expected in cases.items():
             with self.subTest(net_type=net_type):
