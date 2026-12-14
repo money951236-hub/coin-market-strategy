@@ -336,3 +336,9 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - Mina는 Mainnet GraphQL의 `networkID`가 반드시 `mina:mainnet`인지 확인한 다음 `daemonStatus.blockchainLength`를 읽습니다. Devnet 응답은 거부합니다.
 - 두 체인 모두 공개 엔드포인트를 1곳만 등록했으므로 라이브 보고서에 단일 공급자 신호로 표시됩니다. 독립 노드 합의가 아닙니다.
 - 실제 응답 및 실행 파일 생성은 CI 라이브 RPC 검사와 빌드가 끝난 후에만 완료로 간주합니다.
+
+
+## Bifrost Network BFC 추가 후보 (2026-12-14)
+- 빗썸의 정확한 `BFC` 식별자를 Bifrost Network Mainnet에 연결했습니다. Bifrost Network 공식 문서는 Mainnet Chain ID 3068과 두 공개 RPC를 안내합니다.
+- Bifrost Network의 네이티브 토큰은 BFC이며, 별개의 Bifrost Polkadot parachain 토큰 BNC와 혼동하지 않습니다.
+- 두 RPC의 EVM `eth_blockNumber` 응답 및 높이 일치 여부는 CI 라이브 검사로 확인합니다.
