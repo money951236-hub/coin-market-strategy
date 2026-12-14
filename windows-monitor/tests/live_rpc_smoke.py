@@ -20,7 +20,7 @@ def probe(chain):
         endpoint_auth = chain.get("endpoint_auth", {})
         for endpoint in chain.get("rpc_endpoints", []):
             started = time.perf_counter()
-            if endpoint_auth.get(endpoint) in ("hgraph_api_key", "ankr_sui_graphql_key"):
+            if endpoint_auth.get(endpoint) in ("hgraph_api_key", "ankr_sui_graphql_key", "luniverse_environment_id"):
                 auth_label = endpoint_auth[endpoint]
                 results.append({
                     "endpoint": endpoint, "ok": False, "skipped": True,
