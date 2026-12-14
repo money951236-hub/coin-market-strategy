@@ -211,3 +211,9 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - STEEM: Steem 공식 `condenser_api.get_dynamic_global_properties` 응답의 `head_block_number`를 읽습니다. 공개 RPC 1곳만 등록했으므로 단일 제공자 상태입니다.
 - THETA: Theta 공식 문서에 안내된 Ethereum 호환 메인넷 RPC의 `eth_blockNumber`를 사용합니다. 공개 호스팅 RPC 1곳이므로 단일 제공자 상태입니다.
 - 빗썸의 정확한 `net_type` 식별자만 매핑하며 티커를 근거로 네트워크를 추측하지 않습니다.
+
+
+## Waves 추가 (2026-12-14)
+- 빗썸의 정확한 `WAVES` 네트워크 식별자를 Waves Mainnet에 연결했습니다.
+- Waves 공식 공개 노드 풀 `nodes.wavesnodes.com`의 `/blocks/height` 응답을 읽습니다.
+- 기본 공개 엔드포인트는 1곳이므로 단일 제공자 상태로 취급합니다. 공식 문서가 공개 노드의 응답 캐시와 요청 제한 가능성을 안내하므로 단일 조회 실패는 체인 중단으로 확정하지 않습니다.

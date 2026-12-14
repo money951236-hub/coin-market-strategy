@@ -101,6 +101,13 @@ def rpc_height(client, kind, url, headers=None):
         if height is None:
             raise ValueError(f"WAX get_info response missing head_block_num: {str(payload)[:180]}")
         return int(height)
+    if kind == "waves_height":
+        r = client.get(url.rstrip("/") + "/blocks/height"); r.raise_for_status()
+        payload = r.json()
+        height = payload.get("height") if isinstance(payload, dict) else payload
+        if height is None:
+            raise ValueError(f"Waves /blocks/height response missing height: {str(payload)[:180]}")
+        return int(height)
     if kind == "steem_dynamic_properties":
         r = client.post(url, json={"jsonrpc":"2.0","method":"condenser_api.get_dynamic_global_properties","params":[],"id":1})
         r.raise_for_status()
@@ -333,7 +340,7 @@ NETWORK_ALIASES = {
     "ASTR": "astar", "KSM": "kusama", "AVAIL": "avail", "POLYX": "polymesh",
     "MEV": "meverse", "XEC": "ecash", "VET": "vechain",
     "DYDX": "dydx", "POKT": "pocket", "XPLA": "xpla",
-    "DOGE": "dogecoin", "BCH": "bitcoincash", "QTUM": "qtum", "WAXP": "wax", "THETA": "theta", "STEEM": "steem",
+    "DOGE": "dogecoin", "BCH": "bitcoincash", "QTUM": "qtum", "WAXP": "wax", "THETA": "theta", "STEEM": "steem", "WAVES": "waves",
     "TRX": "tron", "TRON": "tron", "TRC20": "tron",
     "XRP": "xrpl", "XRPL": "xrpl", "XRPLEDGER": "xrpl",
     "SOL": "solana", "SOLANA": "solana",
