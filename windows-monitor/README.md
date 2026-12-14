@@ -412,3 +412,9 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 ## 공개 RPC 목록 정리 (2026-12-14)
 - 라이브 점검에서 429/403, DNS 실패 또는 연결 시간 초과가 확인된 중복 공개 RPC 5개를 제거했습니다.
 - 각 네트워크의 나머지 정상 응답 노드는 유지했으며, 단일 노드만 남은 네트워크는 낮은 신뢰도 신호로 분류합니다. 한 제공자의 장애를 체인 중단으로 오인하지 않도록 합니다.
+
+
+## ICP 네트워크 범위 지정 모니터 추가 (2026-12-14)
+- ICP 전체를 단일 체인 높이로 취급하지 않습니다. 공식 시스템 캐니스터 문서상 ICP Ledger(`ryjl3-tyaaa-aaaaa-aaaba-cai`)는 NNS 서브넷(`tdb26-…-eqe`)에서 실행됩니다.
+- 따라서 빗썸의 `ICP` 식별자는 전체 Internet Computer가 아니라 ICP Ledger가 위치한 NNS 서브넷의 공개 Dashboard API 블록 높이를 감시합니다.
+- 이 값은 공식 IC Dashboard의 서브넷별 block-heights API에서 읽는 지표입니다. 단일 API 공급자이며 일반 RPC 노드 합의가 아니므로 낮은 신뢰도 상태로 표시합니다.
