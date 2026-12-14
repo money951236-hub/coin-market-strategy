@@ -1235,7 +1235,11 @@
       "ticker": "STEEM",
       "rpc_type": "steem_dynamic_properties",
       "rpc_endpoints": [
-        "https://api.steemit.com"
+        "https://api.steemitdev.com",
+        "https://steemd.steemworld.org",
+        "https://api.campingclub.me",
+        "https://api2.steemyy.com",
+        "https://api.steem.fans"
       ],
       "avg_block_time": 3,
       "tickers_affected": [
