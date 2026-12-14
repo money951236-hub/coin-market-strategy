@@ -260,3 +260,6 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - 빗썸의 정확한 `NEO` 식별자를 Neo N3 메인넷에 연결했습니다. Neo 공식 RPC 문서의 `getblockcount` 메서드를 사용하며, 공개 RPC 후보 3곳을 등록했습니다.
 - 빗썸의 정확한 `EGLD` 식별자를 MultiversX 메인넷에 연결했습니다. 메타체인의 `erd_highest_final_nonce`를 최종 확정 하이퍼블록 높이로 조회합니다. 메타체인 높이는 모든 샤드의 개별 높이를 대신하지 않으므로, 현재는 네트워크 공통 finality 신호로만 표시합니다.
 - 두 네트워크 모두 CI live probe에서 실제 응답을 확인하기 전까지는 현재 연결 가능 여부를 확정하지 않습니다.
+
+
+- CI rebuild trigger: NEO N3 and MultiversX adapters added; verify the latest live RPC report before treating them as available.
