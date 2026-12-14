@@ -500,6 +500,13 @@ class MultiNetworkAssetResolutionTests(unittest.TestCase):
             "AVAX": "avalanche",
             "BSC": "bnb_smart_chain",
             "BASE_ETH": "base",
+            "KAIA": "kaia",
+            "ETC": "ethereum_classic",
+            "FLR": "flare",
+            "SGB": "songbird",
+            "CFX": "conflux_espace",
+            "CORE": "core_dao",
+            "CRO": "cronos_pos",
         }
         for net_type, expected in cases.items():
             with self.subTest(net_type=net_type):
