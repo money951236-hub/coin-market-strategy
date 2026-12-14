@@ -69,9 +69,20 @@ def rpc_height(client, kind, url):
     if kind == "near":
         r = client.post(url, json={"jsonrpc":"2.0","id":"chainpulse","method":"block","params":{"finality":"final"}})
         r.raise_for_status(); return int(r.json()["result"]["header"]["height"])
-    if kind == "stellar":
-        r = client.get(url + "/ledgers", params={"order":"desc","limit":1})
+    if kind == "stellar_horizon":
+        r = client.get(url.rstrip("/") + "/ledgers", params={"order":"desc","limit":1})
         r.raise_for_status(); return int(r.json()["_embedded"]["records"][0]["sequence"])
+    if kind == "stellar_soroban":
+        r = client.post(url, json={"jsonrpc":"2.0","id":1,"method":"getLatestLedger","params":[]})
+        r.raise_for_status()
+        payload = r.json()
+        if payload.get("error"):
+            raise RuntimeError(f"Stellar Soroban RPC error: {str(payload['error'])[:160]}")
+        result = payload.get("result") or {}
+        sequence = result.get("sequence")
+        if sequence is None:
+            raise ValueError(f"Stellar Soroban response missing ledger sequence: {str(payload)[:180]}")
+        return int(sequence)
     if kind == "hedera_mirror":
         r = client.get(url + "/api/v1/blocks", params={"limit":1,"order":"desc"})
         r.raise_for_status(); return int(r.json()["blocks"][0]["number"])
@@ -92,8 +103,9 @@ def rpc_consensus(values, max_skew=1):
 
 def read_chain(client, chain):
     values=[]; errors=[]
+    endpoint_types = chain.get("rpc_type_by_endpoint", {})
     for endpoint in chain.get("rpc_endpoints", []):
-        try: values.append(rpc_height(client, chain["rpc_type"], endpoint))
+        try: values.append(rpc_height(client, endpoint_types.get(endpoint, chain["rpc_type"]), endpoint))
         except Exception as exc: errors.append(str(exc)[:100])
     return chain, values, errors
 
