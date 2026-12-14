@@ -199,15 +199,19 @@ def main():
         status = "PASS" if good else ("NEEDS_CREDENTIALS" if skipped and not bad else "UNAVAILABLE")
         passed += bool(good)
         failed += not bool(good)
+        height_consensus = app.summarize_rpc_endpoint_heights(endpoints)
         details = "; ".join(
             f"height {r['height']} ({r['latency_ms']} ms)" if r["ok"] else
             f"{('SKIPPED' if r.get('skipped') else r['error'])} ({r['latency_ms']} ms)" for r in endpoints
         ) or "No RPC endpoint configured"
+        details += f"; height agreement {height_consensus['status']} ({height_consensus['agreeing']}/{height_consensus['responding']}, spread {height_consensus['height_spread']})"
         lines.append(f"| {chain['name']} | {chain['ticker']} | {status} | {details.replace('|', '/')} |")
+        height_consensus = app.summarize_rpc_endpoint_heights(endpoints)
         report["networks"].append({
             "chain_id": chain["chain_id"], "name": chain["name"],
             "ticker": chain["ticker"], "rpc_type": chain["rpc_type"],
-            "status": status, "endpoints": endpoints,
+            "status": status, "height_consensus": height_consensus,
+            "endpoints": endpoints,
         })
 
     report["responding_networks"] = int(passed)
