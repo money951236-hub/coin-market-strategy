@@ -349,3 +349,9 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - EVM 표준 `eth_blockNumber`로 최신 높이를 조회합니다.
 - Monad는 공식 문서에 기재된 3개 공개 RPC를 사용합니다. Somnia, Plasma, 0G, Merlin은 이번 단계에서 확인한 공개 Mainnet RPC를 각각 1개씩 등록했으며 단일 공급자 신호로 취급합니다.
 - 실제 응답/체인 높이와 실행 파일 생성 여부는 CI 라이브 검사 후 보고합니다.
+
+
+## Initia, Vana, MAP Protocol, Verona 추가 후보 (2026-12-14)
+- 빗썸의 정확한 `INIT`, `VANA`, `MAPO`, `VERONA` 식별자를 각각 Initia Mainnet, Vana Mainnet, MAP Protocol Mainnet, Verona Mainnet(XION)으로 연결했습니다.
+- Initia와 Verona는 CometBFT/Tendermint `/status`, Vana와 MAP Protocol은 EVM `eth_blockNumber`를 조회합니다.
+- 각 체인은 2~3개 공개 RPC를 등록했으며, 실제 높이 응답과 일치 여부는 CI 보고서로 확인합니다.
