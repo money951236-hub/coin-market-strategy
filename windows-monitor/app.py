@@ -332,6 +332,7 @@ class App:
         self.tree.pack(fill="both",expand=True,padx=10,pady=10)
         self.tree.tag_configure("halt",foreground="#b00020"); self.tree.tag_configure("ok",foreground="#167c3a")
         self.tree.tag_configure("unmapped",foreground="#9a5b00")
+        self.tree.tag_configure("exchange_warning",foreground="#b05a00")
         self.tree.tag_configure("candidate",foreground="#8a6d00")
         ttk.Label(root,text=f"10초 간격 조회 · 거래소 목록 15분마다 갱신 · 기록: {LOGFILE}",padding=8).pack(anchor="w")
         self.root.after(300,self.drain); self.root.protocol("WM_DELETE_WINDOW",self.close)
@@ -443,7 +444,7 @@ class App:
                     key=c["chain_id"]
                     status={"ok":"정상","halt":"중단 의심","error":"연결 오류","warn":"확인 중","unmapped":"네트워크 미매핑","candidate":"티커 일치 후보","exchange_status":"거래소 공식 상태","exchange_warning":"거래소 경고"}.get(kind,kind)
                     values=(c["name"],c["ticker"],status,detail)
-                    tag=kind if kind in ("ok","halt","unmapped","candidate") else ""
+                    tag=kind if kind in ("ok","halt","unmapped","candidate","exchange_warning") else ""
                     if key in self.rows: self.tree.item(self.rows[key],values=values,tags=(tag,))
                     else: self.rows[key]=self.tree.insert("","end",values=values,tags=(tag,))
                 else: self.summary.configure(text=detail)
