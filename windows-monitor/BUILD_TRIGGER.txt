@@ -1,1 +1,2 @@
 Build trigger for the current exchange-discovery and parallel polling version.
+Automated adapter tests enabled before packaging.
