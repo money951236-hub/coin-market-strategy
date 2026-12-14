@@ -227,6 +227,35 @@ def resolve_exchange_network(item, chains):
     return None
 
 
+def parse_exchange_market_assets(exchange, payload):
+    """Return only the listed/base asset in quote-base market codes.
+
+    Upbit and Bithumb market identifiers use QUOTE-BASE ordering (for example
+    KRW-BTC and BTC-ETH). The quote asset is not itself newly listed by that
+    market, so counting both sides creates false listing coverage.
+    """
+    if not isinstance(payload, list):
+        raise ValueError(f"{exchange} 상장목록 응답 형식이 예상과 다릅니다.")
+    assets = []
+    for item in payload:
+        if not isinstance(item, dict):
+            continue
+        pair = str(item.get("market") or "")
+        parts = [part.upper() for part in pair.split("-") if part]
+        if len(parts) < 2:
+            continue
+        ticker = parts[-1]
+        if ticker in ("KRW", "USD"):
+            continue
+        assets.append({
+            "exchange": exchange,
+            "ticker": ticker,
+            "pair": pair,
+            "name": item.get("korean_name") or item.get("english_name") or ticker,
+        })
+    return assets
+
+
 def load_exchange_markets(client):
     sources = {
         "업비트":"https://api.upbit.com/v1/market/all?isDetails=true",
@@ -235,16 +264,7 @@ def load_exchange_markets(client):
     all_markets=[]
     for exchange, url in sources.items():
         response=client.get(url); response.raise_for_status()
-        for item in response.json():
-            pair=item.get("market","")
-            parts=[p.upper() for p in pair.split("-") if p]
-            # A market pair can contain two crypto assets (for example BTC-ETH).
-            # Keep both as listed assets; exclude fiat quote currencies only.
-            for ticker in parts:
-                if ticker not in ("KRW","USD"):
-                    all_markets.append({"exchange":exchange,"ticker":ticker,"pair":pair,
-                        "name":(item.get("korean_name") or item.get("english_name") or ticker)
-                        if ticker == parts[-1] else ticker})
+        all_markets.extend(parse_exchange_market_assets(exchange, response.json()))
     return all_markets
 
 class Monitor(threading.Thread):
