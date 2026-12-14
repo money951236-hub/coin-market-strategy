@@ -67,6 +67,17 @@ class RpcAdapterTests(unittest.TestCase):
         self.assertEqual(app.rpc_height(client, "wax_get_info", "https://wax.example"), 467332426)
         self.assertEqual(client.last_get_args[0], "https://wax.example/v1/chain/get_info")
 
+    def test_zilliqa_evm_block_height(self):
+        client = FakeClient(post_response=FakeResponse({"result":"0x1234"}))
+        self.assertEqual(app.rpc_height(client, "evm", "https://api.zilliqa.com"), 4660)
+        self.assertEqual(client.last_post_kwargs["json"]["method"], "eth_blockNumber")
+
+    def test_zilliqa_net_type_is_exact(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        resolved = app.resolve_exchange_network({"currency":"unrelated-token","net_type":"ZIL"}, chains)
+        self.assertEqual(resolved["chain_id"], "zilliqa")
+
     def test_ckb_tip_block_number_hex(self):
         client = FakeClient(post_response=FakeResponse({"result":"0x2cb4","id":1}))
         self.assertEqual(app.rpc_height(client, "ckb_tip", "https://ckb.example/rpc"), 11444)
