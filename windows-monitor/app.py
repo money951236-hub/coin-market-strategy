@@ -26,6 +26,17 @@ def is_expected_terminal_state(chain, height):
 
 def rpc_height(client, kind, url, headers=None):
     url = url.rstrip("/")
+    if kind == "quarkchain_root":
+        r = client.post(url, json={"jsonrpc":"2.0","method":"getRootBlockByHeight","params":[],"id":1})
+        r.raise_for_status()
+        payload = r.json()
+        if not isinstance(payload, dict) or payload.get("error"):
+            raise RuntimeError(f"QuarkChain root RPC error: {str(payload)[:180]}")
+        result = payload.get("result")
+        height = result.get("height") if isinstance(result, dict) else None
+        if height is None:
+            raise ValueError(f"QuarkChain root response missing result.height: {str(payload)[:180]}")
+        return int(height, 16) if isinstance(height, str) and height.startswith("0x") else int(height)
     if kind == "evm":
         r = client.post(url, json={"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1})
         r.raise_for_status(); return int(r.json()["result"], 16)
@@ -533,7 +544,7 @@ NETWORK_ALIASES = {
     "ASTR": "astar", "KSM": "kusama", "AVAIL": "avail", "POLYX": "polymesh",
     "MEV": "meverse", "XEC": "ecash", "VET": "vechain",
     "DYDX": "dydx", "POKT": "pocket", "XPLA": "xpla",
-    "DOGE": "dogecoin", "BCH": "bitcoincash", "BSV": "bsv", "FCT2": "firmachain", "XPR": "xpr", "VAULTA": "vaulta", "QTUM": "qtum", "WAXP": "wax", "THETA": "theta", "STEEM": "steem", "WAVES": "waves", "IOST": "iost", "ELF": "aelf", "CKB": "ckb", "HIVE": "hive", "ONT": "ontology", "ZIL": "zilliqa", "NEO": "neo", "EGLD": "multiversx", "AR": "arweave", "FIL": "filecoin", "STX": "stacks", "TAO": "bittensor", "LUNA2": "terra_phoenix", "IOTA": "iota_mainnet", "STRK": "starknet", "TON": "ton_mainnet", "CSPR": "casper", "MINA": "mina", "BFC": "bifrost_network", "MON": "monad", "SOMI": "somnia", "XPL": "plasma", "0G": "zero_g", "MERLBTC": "merlin", "INIT": "initia", "VANA": "vana", "MAPO": "map_protocol", "VERONA": "verona", "ENJ": "enjin_relaychain", "ARK": "ark", "ARDR": "ardor", "SC": "siacoin", "ROBINHOOD": "robinhood", "HPP": "hpp", "LWP": "lumiwave", "KAT": "katana", "STABLEUSDT": "stable", "RITUAL": "ritual", "PROS": "pharos",
+    "DOGE": "dogecoin", "BCH": "bitcoincash", "BSV": "bsv", "FCT2": "firmachain", "XPR": "xpr", "VAULTA": "vaulta", "QTUM": "qtum", "WAXP": "wax", "THETA": "theta", "STEEM": "steem", "WAVES": "waves", "IOST": "iost", "ELF": "aelf", "CKB": "ckb", "HIVE": "hive", "ONT": "ontology", "ZIL": "zilliqa", "NEO": "neo", "EGLD": "multiversx", "AR": "arweave", "FIL": "filecoin", "STX": "stacks", "TAO": "bittensor", "LUNA2": "terra_phoenix", "IOTA": "iota_mainnet", "STRK": "starknet", "TON": "ton_mainnet", "CSPR": "casper", "MINA": "mina", "BFC": "bifrost_network", "MON": "monad", "SOMI": "somnia", "XPL": "plasma", "0G": "zero_g", "MERLBTC": "merlin", "INIT": "initia", "VANA": "vana", "MAPO": "map_protocol", "VERONA": "verona", "ENJ": "enjin_relaychain", "ARK": "ark", "ARDR": "ardor", "SC": "siacoin", "ROBINHOOD": "robinhood", "HPP": "hpp", "LWP": "lumiwave", "QKC": "qkc_root", "KAT": "katana", "STABLEUSDT": "stable", "RITUAL": "ritual", "PROS": "pharos",
     "TRX": "tron", "TRON": "tron", "TRC20": "tron",
     "XRP": "xrpl", "XRPL": "xrpl", "XRPLEDGER": "xrpl",
     "SOL": "solana", "SOLANA": "solana",
