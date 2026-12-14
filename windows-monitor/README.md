@@ -49,3 +49,7 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - Live probe recorded a timeout on `https://mainnet.api.tez.ie`; it has been removed from the active Tezos list.
 - Added TezBeta (`https://rpc.tzbeta.net`) and SmartPy (`https://mainnet.smartpy.io`) alongside TzKT (`https://rpc.tzkt.io/mainnet`). Tezos documentation lists TezBeta, SmartPy, and TzKT as public mainnet RPC providers. These remain subject to our own CI probe and operational checks.
 - Bithumb status-query failure text now correctly identifies the endpoint as authenticated/private, not public.
+
+
+## Celestia secondary RPC (2026-12-14)
+- Added `https://rpc.celestia.pops.one` as a second Celestia mainnet CometBFT RPC. The endpoint is listed by Celestia's Mainnet Beta documentation as a community consensus endpoint. It is a community-operated endpoint without a production SLA; it must pass the live CI probe before being treated as currently reachable.
