@@ -2158,6 +2158,21 @@
       ],
       "stall_multiplier": 10,
       "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "icp_nns_subnet",
+      "name": "Internet Computer NNS Subnet (ICP Ledger)",
+      "ticker": "ICP",
+      "rpc_type": "icp_subnet_blocks",
+      "rpc_endpoints": [
+        "https://ic-api.internetcomputer.org/api/v3/block-heights?subnet=tdb26-jop6k-aogll-7ltgs-eruif-6kk7m-qpktf-gdiqx-mxtrf-vb5e6-eqe"
+      ],
+      "avg_block_time": 1,
+      "tickers_affected": [
+        "ICP"
+      ],
+      "stall_multiplier": 20,
+      "minimum_stall_seconds": 180
     }
   ]
 }
