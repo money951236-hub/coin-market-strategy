@@ -127,5 +127,30 @@ class AlertAndThresholdTests(unittest.TestCase):
 
 
 
+class ExchangeMarketParsingTests(unittest.TestCase):
+    def test_crypto_quote_pair_extracts_both_assets(self):
+        class PairClient:
+            def __init__(self):
+                self.calls = 0
+            def get(self, *args, **kwargs):
+                self.calls += 1
+                if self.calls == 1:
+                    return FakeResponse([{"market":"BTC-ETH","korean_name":"이더리움","english_name":"Ethereum"}])
+                return FakeResponse([{"market":"KRW-ETH","korean_name":"이더리움","english_name":"Ethereum"}])
+        markets = app.load_exchange_markets(PairClient())
+        upbit = {m["ticker"] for m in markets if m["exchange"] == "업비트"}
+        bithumb = {m["ticker"] for m in markets if m["exchange"] == "빗썸"}
+        self.assertEqual(upbit, {"BTC","ETH"})
+        self.assertEqual(bithumb, {"ETH"})
+
+    def test_fiat_quote_is_not_counted_as_coin(self):
+        class PairClient:
+            def get(self, *args, **kwargs):
+                return FakeResponse([{"market":"KRW-ABC","korean_name":"테스트","english_name":"Test"}])
+        markets = app.load_exchange_markets(PairClient())
+        self.assertEqual({m["ticker"] for m in markets}, {"ABC"})
+
+
+
 if __name__ == "__main__":
     unittest.main()
