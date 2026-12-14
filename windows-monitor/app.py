@@ -160,45 +160,53 @@ def parse_upbit_wallet_status(payload):
     return parsed
 
 
-def create_bithumb_token(access_key, secret_key):
-    payload = {
-        "access_key": access_key,
-        "nonce": str(uuid.uuid4()),
-        "timestamp": round(time.time() * 1000),
-    }
-    return jwt.encode(payload, secret_key, algorithm="HS256")
+def parse_bithumb_public_multichain_status(payload):
+    """Parse Bithumb's public network-by-network assetsstatus response.
 
-
-def parse_bithumb_wallet_status(payload):
-    # Bithumb wallet-status requires JWT authentication. Accept the documented
-    # top-level array and common enveloped array responses defensively.
-    entries = payload
-    if isinstance(payload, dict):
-        if payload.get("error"):
-            raise ValueError(f"빗썸 API 오류: {payload['error']}")
-        entries = payload.get("data", payload.get("result"))
+    The live endpoint returns {"status":"0000","data":[{"currency":...,
+    "net_type":...,"deposit_status":0|1,"withdrawal_status":0|1}, ...]}.
+    """
+    if not isinstance(payload, dict) or str(payload.get("status")) != "0000":
+        raise ValueError("빗썸 공개 멀티체인 API 상태 코드가 정상이 아닙니다.")
+    entries = payload.get("data")
     if not isinstance(entries, list):
-        raise ValueError("빗썸 입출금 상태 응답 형식이 예상과 다릅니다.")
-    parsed = []
+        raise ValueError("빗썸 공개 멀티체인 API data가 배열이 아닙니다.")
+    parsed = {}
+    state_by_flags = {
+        (1, 1): "working",
+        (0, 1): "withdraw_only",
+        (1, 0): "deposit_only",
+        (0, 0): "paused",
+    }
     for item in entries:
         if not isinstance(item, dict):
             continue
-        currency = item.get("currency") or item.get("symbol")
-        net_type = item.get("net_type") or item.get("network_type") or item.get("network")
+        currency = item.get("currency")
+        net_type = item.get("net_type")
         if not currency or not net_type:
             continue
-        parsed.append({
-            "currency": str(currency).upper(),
-            "net_type": str(net_type),
-            "network_name": item.get("network_name") or str(net_type),
-            "wallet_state": item.get("wallet_state") or item.get("deposit_withdraw_status"),
-            "block_state": item.get("block_state"),
-            "block_height": item.get("block_height"),
-            "block_updated_at": item.get("block_updated_at"),
-            "block_elapsed_minutes": item.get("block_elapsed_minutes"),
-        })
-    return parsed
-
+        def flag(value):
+            try:
+                value = int(value)
+            except (TypeError, ValueError):
+                return None
+            return value if value in (0, 1) else None
+        deposit = flag(item.get("deposit_status"))
+        withdrawal = flag(item.get("withdrawal_status"))
+        key = (str(currency).upper(), str(net_type).strip())
+        parsed[key] = {
+            "currency": key[0],
+            "net_type": key[1],
+            "network_name": key[1],
+            "deposit_status": deposit,
+            "withdrawal_status": withdrawal,
+            "wallet_state": state_by_flags.get((deposit, withdrawal)),
+            "block_state": None,
+            "block_height": None,
+            "block_updated_at": None,
+            "block_elapsed_minutes": None,
+        }
+    return list(parsed.values())
 
 
 NETWORK_ALIASES = {
@@ -439,48 +447,35 @@ class Monitor(threading.Thread):
             self.events.put(("info",None,f"업비트 공식 상태 조회 실패: {str(exc)[:180]} · 외부 RPC 감시는 계속"))
 
     def sync_bithumb_wallet_status(self):
-        access_key=keyring.get_password("ChainPulse", "bithumb_access_key")
-        secret_key=keyring.get_password("ChainPulse", "bithumb_secret_key")
-        if not access_key or not secret_key:
-            return
         try:
-            token=create_bithumb_token(access_key, secret_key)
             response=self.client.get(
-                "https://api.bithumb.com/v1/status/wallet",
-                headers={"Authorization": f"Bearer {token}", "Accept":"application/json"},
+                "https://api.bithumb.com/public/assetsstatus/multichain/ALL",
+                headers={"Accept":"application/json"},
                 timeout=12.0,
             )
             response.raise_for_status()
-            entries=parse_bithumb_wallet_status(response.json())
-            if not entries:
-                self.events.put(("info",None,"빗썸 인증 상태 API 응답에서 네트워크 목록을 읽지 못했습니다. 응답 형식 확인이 필요하며 외부 RPC 감시는 계속됩니다."))
+            entries=parse_bithumb_public_multichain_status(response.json())
             coverage=summarize_wallet_network_coverage(entries,self.chains)
-            self.events.put(("info",None,f"빗썸 공식 지갑 상태 {coverage['total']}개 네트워크 · RPC 연결 {len(coverage['mapped'])}개 · 미연결 {len(coverage['unmapped'])}개"))
+            self.events.put(("info",None,f"빗썸 공개 멀티체인 상태 {coverage['total']}개 자산·네트워크 조합 · RPC 연결 {len(coverage['mapped'])}개 · 미연결 {len(coverage['unmapped'])}개"))
             for item in coverage["unmapped"]:
                 row={"chain_id":f"bithumb-unmapped-{item['currency']}-{item['net_type']}",
                      "name":f"{item['currency']} · {item['net_type']}","ticker":item["currency"]}
-                self.events.put(("unmapped",row,"빗썸 공식 입출금 네트워크는 확인됐지만 ChainPulse RPC 설정에 연결되지 않음 · 자동 추정 금지"))
+                self.events.put(("unmapped",row,"빗썸 공개 API 네트워크 식별자는 확인됐지만 ChainPulse RPC 설정에 연결되지 않음 · 자동 추정 금지"))
             for item in entries:
                 row={"chain_id":f"bithumb-{item['currency']}-{item['net_type']}",
                      "name":f"{item['currency']} · {item['network_name']}","ticker":item["currency"]}
                 matched=resolve_exchange_network(item,self.chains)
                 mapping=(f"RPC 감시 연결: {matched['name']}" if matched else "RPC 감시 미연결: 등록된 체인 설정 없음")
-                # Bithumb's current public API reference confirms that this endpoint
-                # reports wallet and block status, but does not expose a field-level
-                # response schema. Do not compare speculative height fields with RPC
-                # until a real authenticated response has been validated.
-                elapsed=item.get("block_elapsed_minutes")
-                elapsed_text=(f" · 경과 {elapsed}분" if elapsed is not None else "")
-                detail=(f"빗썸 상태 API(응답 필드 검증 전) · 네트워크 {item['net_type']} · 입출금 {item['wallet_state'] or '정보 없음'} · "
-                        f"블록 {item['block_state'] or '정보 없음'} · 높이 {item['block_height'] if item['block_height'] is not None else '정보 없음'} · "
-                        f"마지막 갱신 {item['block_updated_at'] or '정보 없음'}{elapsed_text} · {mapping}")
+                deposit={1:"가능",0:"중단"}.get(item["deposit_status"],"정보 없음")
+                withdrawal={1:"가능",0:"중단"}.get(item["withdrawal_status"],"정보 없음")
+                detail=(f"빗썸 공개 멀티체인 API · 네트워크 {item['net_type']} · 입금 {deposit} · 출금 {withdrawal} · {mapping}")
                 if is_exchange_status_warning(item):
-                    self.events.put(("exchange_warning",row,detail+" · 거래소 측 경고이며 실제 체인 중단 확정은 아님"))
+                    self.events.put(("exchange_warning",row,detail+" · 거래소 입출금 경고이며 실제 체인 중단 확정은 아님"))
                 else:
                     self.events.put(("exchange_status",row,detail))
-            self.events.put(("info",None,f"빗썸 공식 입출금 상태 {len(entries)}개 네트워크 갱신 완료"))
+            self.events.put(("info",None,f"빗썸 공개 멀티체인 상태 {len(entries)}개 네트워크 갱신 완료"))
         except Exception as exc:
-            self.events.put(("info",None,f"빗썸 인증 상태 조회 실패: {str(exc)[:180]} · 외부 RPC 감시는 계속"))
+            self.events.put(("info",None,f"빗썸 공개 멀티체인 상태 조회 실패: {str(exc)[:180]} · 외부 RPC 감시는 계속"))
 
     def run(self):
         self.events.put(("info",None,f"등록된 {len(self.chains)}개 네트워크 감시 시작"))
@@ -566,7 +561,6 @@ class App:
         top=ttk.Frame(root,padding=10); top.pack(fill="x")
         ttk.Label(top,text="업비트·빗썸 상장 코인 블록 생성 감시",font=("맑은 고딕",14,"bold")).pack(side="left")
         ttk.Button(top,text="업비트 API 설정",command=self.upbit_settings).pack(side="right",padx=4)
-        ttk.Button(top,text="빗썸 API 설정",command=self.bithumb_settings).pack(side="right",padx=4)
         ttk.Button(top,text="Hedera API 설정",command=self.hedera_settings).pack(side="right",padx=4)
         ttk.Button(top,text="Sui API 설정",command=self.sui_settings).pack(side="right",padx=4)
         self.start_btn=ttk.Button(top,text="감시 시작",command=self.start); self.start_btn.pack(side="right",padx=4)
@@ -671,39 +665,6 @@ class App:
         ttk.Button(buttons,text="저장",command=save).pack(side="right",padx=4)
         ttk.Button(buttons,text="닫기",command=win.destroy).pack(side="right",padx=4)
 
-    def bithumb_settings(self):
-        win=tk.Toplevel(self.root); win.title("빗썸 공식 상태 API 설정"); win.geometry("540x320")
-        win.transient(self.root); win.grab_set()
-        ttk.Label(win,text="빗썸 API 키 (선택 사항)",font=("맑은 고딕",12,"bold")).pack(anchor="w",padx=16,pady=(16,8))
-        ttk.Label(win,text="입출금 현황 API는 JWT 인증이 필요합니다. API 키 발급 시 조회 API에 필요한 권한을 확인하고, 주문·출금 권한은 선택하지 마세요. 현재 PC의 접속 IP를 등록하세요. 키는 Windows 자격 증명 관리자에 저장됩니다.",wraplength=500).pack(anchor="w",padx=16,pady=4)
-        access=tk.StringVar(value=keyring.get_password("ChainPulse","bithumb_access_key") or "")
-        secret=tk.StringVar(value=keyring.get_password("ChainPulse","bithumb_secret_key") or "")
-        frame=ttk.Frame(win,padding=16); frame.pack(fill="x")
-        ttk.Label(frame,text="Access Key").grid(row=0,column=0,sticky="w",pady=5)
-        ttk.Entry(frame,textvariable=access,width=48).grid(row=0,column=1,sticky="ew",pady=5)
-        ttk.Label(frame,text="Secret Key").grid(row=1,column=0,sticky="w",pady=5)
-        ttk.Entry(frame,textvariable=secret,width=48,show="*").grid(row=1,column=1,sticky="ew",pady=5)
-        frame.columnconfigure(1,weight=1)
-        def save():
-            a=access.get().strip(); s=secret.get().strip()
-            try:
-                if a and s:
-                    keyring.set_password("ChainPulse","bithumb_access_key",a)
-                    keyring.set_password("ChainPulse","bithumb_secret_key",s)
-                    messagebox.showinfo("저장 완료","빗썸 API 키를 Windows 자격 증명 관리자에 저장했습니다.\n감시 시작 후 1분 간격으로 공식 상태를 조회합니다.",parent=win)
-                elif not a and not s:
-                    for name in ("bithumb_access_key","bithumb_secret_key"):
-                        try: keyring.delete_password("ChainPulse",name)
-                        except keyring.errors.PasswordDeleteError: pass
-                    messagebox.showinfo("삭제 완료","저장된 빗썸 API 키를 삭제했습니다.",parent=win)
-                else:
-                    messagebox.showwarning("입력 확인","Access Key와 Secret Key를 모두 입력하거나 모두 비워 주세요.",parent=win); return
-            except Exception as exc:
-                messagebox.showerror("저장 실패",f"Windows 자격 증명 관리자에 저장하지 못했습니다.\n{exc}",parent=win); return
-            win.destroy()
-        buttons=ttk.Frame(win,padding=(16,0)); buttons.pack(fill="x")
-        ttk.Button(buttons,text="저장",command=save).pack(side="right",padx=4)
-        ttk.Button(buttons,text="닫기",command=win.destroy).pack(side="right",padx=4)
 
     def start(self):
         if self.monitor and self.monitor.is_alive(): return
