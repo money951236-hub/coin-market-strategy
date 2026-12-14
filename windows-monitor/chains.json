@@ -1211,6 +1211,53 @@
       ],
       "stall_multiplier": 4,
       "minimum_stall_seconds": 180
+    },
+    {
+      "chain_id": "wax",
+      "name": "WAX Mainnet",
+      "ticker": "WAXP",
+      "rpc_type": "wax_get_info",
+      "rpc_endpoints": [
+        "https://wax.greymass.com",
+        "https://wax.eosusa.io",
+        "https://api.waxsweden.org"
+      ],
+      "avg_block_time": 0.5,
+      "tickers_affected": [
+        "WAXP"
+      ],
+      "stall_multiplier": 8,
+      "minimum_stall_seconds": 30
+    },
+    {
+      "chain_id": "steem",
+      "name": "Steem Mainnet",
+      "ticker": "STEEM",
+      "rpc_type": "steem_dynamic_properties",
+      "rpc_endpoints": [
+        "https://api.steemit.com"
+      ],
+      "avg_block_time": 3,
+      "tickers_affected": [
+        "STEEM"
+      ],
+      "stall_multiplier": 5,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "theta",
+      "name": "Theta Mainnet",
+      "ticker": "THETA",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://eth-rpc-api.thetatoken.org/rpc"
+      ],
+      "avg_block_time": 6,
+      "tickers_affected": [
+        "THETA"
+      ],
+      "stall_multiplier": 4,
+      "minimum_stall_seconds": 90
     }
   ]
 }
