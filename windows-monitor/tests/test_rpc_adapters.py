@@ -292,3 +292,27 @@ class ExchangeMarketParsingTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MultiNetworkAssetResolutionTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        cls.chains = __import__("json").loads(config_path.read_text(encoding="utf-8"))["chains"]
+
+    def test_same_asset_on_eth_and_tron_resolves_to_separate_chains(self):
+        eth = app.resolve_exchange_network(
+            {"currency": "USDT", "net_type": "ETH", "network_name": "Ethereum"}, self.chains
+        )
+        tron = app.resolve_exchange_network(
+            {"currency": "USDT", "net_type": "TRX", "network_name": "Tron"}, self.chains
+        )
+        self.assertEqual(eth["chain_id"], "ethereum")
+        self.assertEqual(tron["chain_id"], "tron")
+        self.assertNotEqual(eth["chain_id"], tron["chain_id"])
+
+    def test_unknown_net_type_is_not_resolved_from_familiar_display_name(self):
+        resolved = app.resolve_exchange_network(
+            {"currency": "USDT", "net_type": "UNKNOWN", "network_name": "Ethereum"}, self.chains
+        )
+        self.assertIsNone(resolved)
