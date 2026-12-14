@@ -419,6 +419,22 @@ class BithumbPublicMultichainStatusTests(unittest.TestCase):
 
 
 class UpbitWalletStatusTests(unittest.TestCase):
+    def test_missing_upbit_credentials_are_reported_once_without_stopping_monitoring(self):
+        events = __import__("queue").Queue()
+        stop = __import__("threading").Event()
+        monitor = app.Monitor(events, stop)
+        with __import__("unittest.mock", fromlist=["patch"]).patch.object(
+            app.keyring, "get_password", return_value=None
+        ):
+            monitor.sync_upbit_wallet_status()
+            monitor.sync_upbit_wallet_status()
+        kind, chain, detail = events.get_nowait()
+        self.assertEqual(kind, "info")
+        self.assertIsNone(chain)
+        self.assertIn("업비트 전체 입출금 네트워크 대조", detail)
+        self.assertTrue(events.empty())
+        monitor.client.close()
+
     def test_upbit_jwt_uses_hs512_and_nonce(self):
         token = app.create_upbit_token("access", "secret")
         header = app.jwt.get_unverified_header(token)
