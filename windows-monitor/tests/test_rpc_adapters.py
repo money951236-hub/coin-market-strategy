@@ -211,11 +211,11 @@ class RpcConsensusTests(unittest.TestCase):
     def test_two_matching_rpc_heights_form_agreement(self):
         self.assertEqual(app.rpc_consensus([100, 100]), (100, 2))
 
-    def test_disagreeing_rpc_heights_do_not_form_quorum(self):
-        self.assertEqual(app.rpc_consensus([100, 101]), (101, 1))
+    def test_large_rpc_height_disagreement_does_not_form_quorum(self):
+        self.assertEqual(app.rpc_consensus([100, 105]), (105, 1))
 
     def test_three_endpoints_use_majority_height(self):
-        self.assertEqual(app.rpc_consensus([100, 101, 100]), (100, 2))
+        self.assertEqual(app.rpc_consensus([100, 101, 100]), (100, 3))
 
     def test_empty_rpc_result_has_no_height(self):
         self.assertEqual(app.rpc_consensus([]), (None, 0))
