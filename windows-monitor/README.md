@@ -273,3 +273,5 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - Stacks: Hiro 메인넷 노드의 `/v2/info` 응답 `stacks_tip_height`를 조회합니다. 단일 공개 API이므로 단일 제공자 신뢰도로 표시합니다.
 - 빗썸의 정확한 `AR`, `FIL`, `STX` 네트워크 식별자만 각 체인에 연결합니다. 티커·표시명으로 네트워크를 추측하지 않습니다.
 - CI에서 단위 테스트와 실제 공개 RPC 응답을 검증한 뒤 실행 파일을 배포합니다.
+
+- CI trigger: run adapter tests and live RPC checks for the 91-network build.
