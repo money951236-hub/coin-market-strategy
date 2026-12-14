@@ -426,3 +426,5 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - LUK(Luniverse)는 고객별 private chain 환경이라 공개 공통 RPC가 확인되지 않았고, PCI(PayProtocol)는 공개 설명서상 Hyperledger Fabric 기반의 허가형 체인이므로 일반 공개 RPC로 추측 매핑하지 않습니다. ICP는 IC Dashboard의 NNS Subnet block-height 시계열을 사용하며, 이는 ICP 전체 서브넷이 아닌 거래소 ICP ledger가 위치한 NNS subnet 진행도입니다.
 
 - ICP Dashboard 응답은 `block_height`의 [시각, 높이] 시계열 쌍으로 제공되므로, 각 쌍의 두 번째 값을 읽도록 파서를 보완했습니다.
+
+- Astar의 라이브 검사에서 1RPC가 시간 초과되어, Astar 공식 문서에 안내된 OnFinality 공개 RPC로 교체했습니다.
