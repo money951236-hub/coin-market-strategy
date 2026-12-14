@@ -2187,6 +2187,23 @@
       ],
       "stall_multiplier": 5,
       "minimum_stall_seconds": 300
+    },
+    {
+      "chain_id": "canton",
+      "name": "Canton Network Latest Data Round",
+      "ticker": "CC",
+      "rpc_type": "canton_latest_round",
+      "rpc_endpoints": [
+        "https://api.cantonnodes.com"
+      ],
+      "avg_block_time": 60,
+      "tickers_affected": [
+        "CC"
+      ],
+      "stall_multiplier": 15,
+      "minimum_stall_seconds": 900,
+      "progress_metric": "latest_data_round",
+      "confidence_note": "Single public Scan provider; round progress metric, not a conventional block height."
     }
   ]
 }
