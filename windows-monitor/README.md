@@ -132,7 +132,7 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 
 ## 추가 네트워크 (2026-12-14)
 - Osmosis(OSMO): 공식 RPC와 PublicNode CometBFT RPC를 함께 등록했습니다.
-- IoTeX(IOTX): IoTeX Foundation 공개 EVM RPC와 OnFinality RPC를 등록했습니다. 이전 Ankr 공개 주소는 403 응답으로 검사에서 제외했습니다.
+- IoTeX(IOTX): IoTeX Foundation 공개 EVM RPC와 Fastblocks RPC를 등록했습니다. 이전 Ankr 주소는 403 응답, OnFinality 주소는 블록 높이 지연이 커 검사에서 제외했습니다.
 - Zircuit(ZRC_ETH): 공식 통합 RPC 한 곳만 등록했습니다. dRPC 대체 주소는 400 응답으로 제외했으며, 현재 단일 공급자 신뢰도입니다.
 - MegaETH(MEGA_ETH): MegaETH 공식 RPC와 dRPC RPC를 등록했습니다.
 - 이들 주소는 공개 문서에서 확인한 메인넷 주소이며, 실제 응답/블록 높이 합의 여부는 CI 실시간 검사 결과로 별도 확인합니다. 네트워크별 RPC가 둘 이상 응답하더라도 동일 운영 주체 또는 동일 백엔드일 가능성을 완전히 배제할 수 없으므로, 다중 RPC는 운영 독립성의 절대 보증이 아닙니다.
