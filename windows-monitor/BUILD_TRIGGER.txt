@@ -4,3 +4,5 @@ Automated adapter tests enabled before packaging.
 Non-modal repeating alert improvements and tests.
 
 Chain-specific stall timing thresholds.
+
+Exchange pair parsing regression tests.
