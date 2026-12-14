@@ -268,6 +268,9 @@ def compare_exchange_rpc_height(item, rpc_tip):
     """
     if not rpc_tip or rpc_tip.get("agreeing", 0) < 2:
         return None
+    observed_at = rpc_tip.get("observed_at")
+    if observed_at is None or time.monotonic() - observed_at > 120:
+        return None
     try:
         exchange_height = int(item.get("block_height"))
         rpc_height = int(rpc_tip.get("height"))
@@ -495,6 +498,8 @@ class Monitor(threading.Thread):
                     except Exception as exc:
                         self.events.put(("info",None,f"감시 작업 오류: {str(exc)[:120]}")); continue
                     if not good:
+                        with self.tip_lock:
+                            self.latest_rpc_tips.pop(c["chain_id"], None)
                         # A monitoring/API outage is not evidence that the chain stopped.
                         # Restart the no-new-block timer after the next successful observation.
                         previous=self.state.get(c["chain_id"])
@@ -506,6 +511,8 @@ class Monitor(threading.Thread):
                     height, agreeing = rpc_consensus(good)
                     now=time.monotonic(); key=c["chain_id"]
                     if len(good) >= 2 and agreeing < 2:
+                        with self.tip_lock:
+                            self.latest_rpc_tips.pop(c["chain_id"], None)
                         # Conflicting providers are not evidence of a chain halt.
                         previous=self.state.get(key)
                         if previous is not None:
