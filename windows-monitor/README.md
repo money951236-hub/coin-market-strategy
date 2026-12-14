@@ -142,3 +142,8 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - Sei EVM(`SEIEVM`)은 기존 Cosmos 기반 Sei(`SEI`)와 별도 네트워크 설정으로 분리했습니다. EVM RPC는 Sei Foundation 및 PublicNode 주소를 사용합니다.
 - World Chain(`WLD_ETH`)과 BOB(`BOB`)을 각각 독립된 EVM 네트워크로 등록했습니다.
 - 같은 프로젝트 이름이라도 합의/실행 네트워크가 다르면 별도 감시 대상으로 유지합니다.
+
+## RPC 블록 높이 불일치 검사
+- CI 실시간 보고서는 단순 HTTP/RPC 응답 성공 외에 네트워크별 블록 높이 합의 상태도 기록합니다.
+- 두 곳 이상이 1블록 이내로 일치하면 `quorum`, 한 곳만 응답하면 `single`, 복수 응답 높이가 크게 벌어지면 `divergent`로 분류합니다.
+- 연결은 되지만 오래된 블록 높이를 반환하는 RPC를 정상적인 독립 확인자로 오인하지 않도록 하는 진단 기능입니다. 이 검사는 CI 스냅샷이며 연속적인 체인 생존 보증은 아닙니다.
