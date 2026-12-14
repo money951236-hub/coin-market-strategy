@@ -418,3 +418,9 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - ICP 전체를 단일 체인 높이로 취급하지 않습니다. 공식 시스템 캐니스터 문서상 ICP Ledger(`ryjl3-tyaaa-aaaaa-aaaba-cai`)는 NNS 서브넷(`tdb26-…-eqe`)에서 실행됩니다.
 - 따라서 빗썸의 `ICP` 식별자는 전체 Internet Computer가 아니라 ICP Ledger가 위치한 NNS 서브넷의 공개 Dashboard API 블록 높이를 감시합니다.
 - 이 값은 공식 IC Dashboard의 서브넷별 block-heights API에서 읽는 지표입니다. 단일 API 공급자이며 일반 RPC 노드 합의가 아니므로 낮은 신뢰도 상태로 표시합니다.
+
+## Ardor ARDR 및 Canton CC 추가
+- 빗썸의 정확한 `net_type=ARDR`는 Ardor Mainnet의 `getBlockchainStatus` API에 연결합니다. 응답의 `numberOfBlocks - 1`을 최신 높이로 사용하고 testnet 응답은 거부합니다.
+- 빗썸의 정확한 `net_type=CC`는 Canton의 공개 Scan API에서 `latest_mining_round` 진행도를 읽습니다. 이는 일반적인 EVM 블록 높이가 아니라 Canton의 mining-round 진행 지표로 구분합니다.
+- Canton Scan은 서로 다른 Super Validator 운영자의 3개 공개 엔드포인트를 등록해 단일 제공자 장애에 덜 취약하게 구성했습니다. Scan 데이터는 인덱싱 지연이 있을 수 있으므로 RPC 오류나 단일 응답 지연만으로 네트워크 중단을 확정하지 않습니다.
+- LUK(Luniverse)는 고객별 private chain 환경이라 공개 공통 RPC가 확인되지 않았고, PCI(PayProtocol)는 별도 explorer/API schema를 확인하기 전까지 일반 RPC로 추측 매핑하지 않습니다.
