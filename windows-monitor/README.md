@@ -182,3 +182,10 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - 빗썸의 정확한 `net_type=CTK`를 Shentu 메인넷(`shentu-2.2`)으로 명시 매핑했습니다. CTK 티커가 아니라 네트워크 식별자와 체인 메타데이터를 기준으로 연결합니다.
 - 공개 CometBFT RPC 후보로 Anonstake와 Panthea를 등록했습니다. 두 공급자의 운영 독립성 및 지속 가용성은 보장되지 않으므로 CI 실측 결과를 확인해야 합니다.
 - 빗썸 네트워크 식별자 매핑은 기존 68개에서 69개로 증가하며, 미매핑은 63개에서 62개로 감소합니다. 네트워크 설정 수는 71개에서 72개가 됩니다.
+
+
+## VeChainThor(VET) 네트워크 매핑 추가 (2026-12-14)
+- 빗썸의 정확한 `net_type=VET`를 VeChainThor 메인넷으로 연결했습니다.
+- VeChain은 일반 EVM JSON-RPC 대신 공식 문서가 안내하는 Thor REST API를 사용하므로 전용 `vechain_rest` 어댑터로 `/blocks/best`의 블록 번호를 읽습니다.
+- VeChain 공식 메인넷 노드와 VeThor 공개 노드를 등록했습니다. 실제 두 엔드포인트의 가용성과 높이 일치는 이번 CI 결과로 확인하며, 단순 등록만으로 2중 검증을 보장하지 않습니다.
+- 설정 네트워크 수는 72개에서 73개, 빗썸 매핑은 69/131에서 70/131로 변경됩니다.
