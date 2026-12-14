@@ -201,6 +201,12 @@ class ExchangeNetworkResolutionTests(unittest.TestCase):
         }, self.chains)
         self.assertEqual(result["chain_id"], "ethereum")
 
+    def test_resolves_shentu_by_exact_bithumb_net_type(self):
+        result = app.resolve_exchange_network({
+            "currency": "CTK", "net_type": "CTK", "network_name": "Shentu"
+        }, self.chains)
+        self.assertEqual(result["chain_id"], "shentu")
+
     def test_does_not_resolve_from_display_name_when_net_type_is_unknown(self):
         result = app.resolve_exchange_network({
             "currency": "USDT", "net_type": "EXCHANGE_ALIAS_2026",
