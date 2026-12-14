@@ -913,3 +913,16 @@ class TerraPhoenixMappingTests(unittest.TestCase):
         chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
         resolved = app.resolve_exchange_network({"currency":"unrelated-token","net_type":"LUNA2"}, chains)
         self.assertEqual(resolved["chain_id"], "terra_phoenix")
+
+
+class IotaMainnetAdapterTests(unittest.TestCase):
+    def test_iota_latest_checkpoint_sequence_number(self):
+        client = FakeClient(post_response=FakeResponse({"jsonrpc":"2.0","result":"229858779","id":1}))
+        self.assertEqual(app.rpc_height(client, "iota_checkpoint", "https://api.mainnet.iota.cafe"), 229858779)
+        self.assertEqual(client.last_post_kwargs["json"]["method"], "iota_getLatestCheckpointSequenceNumber")
+
+    def test_iota_exact_net_type_mapping(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        resolved = app.resolve_exchange_network({"currency":"unrelated-token","net_type":"IOTA"}, chains)
+        self.assertEqual(resolved["chain_id"], "iota_mainnet")

@@ -287,3 +287,9 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - 공식 Terra 문서는 `phoenix-1`을 메인넷으로 명시하고, PublicNode는 HTTPS CometBFT RPC를 안내합니다.
 
 - CI trigger: validate Terra Phoenix LUNA2 integration, live RPC, and Windows executable.
+
+
+## IOTA Mainnet 및 Terra RPC 보강 (2026-12-14)
+- 빗썸의 정확한 `net_type=IOTA`를 IOTA Mainnet에 매핑했습니다. IOTA의 진행 지표는 일반적인 블록 높이가 아니라 **최종 실행 체크포인트 번호**입니다. 따라서 화면/알림은 체크포인트 진행으로 표시해야 하며 블록 높이와 동일시하지 않습니다.
+- IOTA JSON-RPC `iota_getLatestCheckpointSequenceNumber`를 사용합니다. 등록한 `https://api.mainnet.iota.cafe`는 커뮤니티 공개 노드이며, 공식 IOTA 문서는 노드가 체크포인트를 저장하고 JSON-RPC를 제공한다고 설명합니다. 공개 RPC 한 곳만으로 합의 검증을 했다고 표시하지 않습니다.
+- Terra Phoenix는 PublicNode 외에 Polkachu와 LavenderFive의 공개 RPC를 추가하여 복수 제공자 교차 확인을 시도합니다. 제공자 간 높이가 다르면 중단이 아니라 높이 불일치로 분류합니다.

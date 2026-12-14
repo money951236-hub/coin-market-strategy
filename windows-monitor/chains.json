@@ -1488,6 +1488,21 @@
       ],
       "stall_multiplier": 5,
       "minimum_stall_seconds": 180
+    },
+    {
+      "chain_id": "iota_mainnet",
+      "name": "IOTA Mainnet",
+      "ticker": "IOTA",
+      "rpc_type": "iota_checkpoint",
+      "rpc_endpoints": [
+        "https://api.mainnet.iota.cafe"
+      ],
+      "avg_block_time": 2,
+      "tickers_affected": [
+        "IOTA"
+      ],
+      "stall_multiplier": 10,
+      "minimum_stall_seconds": 90
     }
   ]
 }

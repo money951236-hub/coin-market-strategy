@@ -62,6 +62,13 @@ def rpc_height(client, kind, url, headers=None):
     if kind == "substrate":
         r = client.post(url, json={"jsonrpc":"2.0","method":"chain_getHeader","params":[],"id":1})
         r.raise_for_status(); return int(r.json()["result"]["number"], 16)
+    if kind == "iota_checkpoint":
+        r = client.post(url, json={"jsonrpc":"2.0","method":"iota_getLatestCheckpointSequenceNumber","params":[],"id":1})
+        r.raise_for_status()
+        result = r.json().get("result")
+        if result is None:
+            raise ValueError("IOTA response missing latest checkpoint sequence number")
+        return int(result)
     if kind == "vechain_rest":
         r = client.get(url + "/blocks/best"); r.raise_for_status()
         payload = r.json()
@@ -425,7 +432,7 @@ NETWORK_ALIASES = {
     "ASTR": "astar", "KSM": "kusama", "AVAIL": "avail", "POLYX": "polymesh",
     "MEV": "meverse", "XEC": "ecash", "VET": "vechain",
     "DYDX": "dydx", "POKT": "pocket", "XPLA": "xpla",
-    "DOGE": "dogecoin", "BCH": "bitcoincash", "QTUM": "qtum", "WAXP": "wax", "THETA": "theta", "STEEM": "steem", "WAVES": "waves", "IOST": "iost", "ELF": "aelf", "CKB": "ckb", "HIVE": "hive", "ONT": "ontology", "ZIL": "zilliqa", "NEO": "neo", "EGLD": "multiversx", "AR": "arweave", "FIL": "filecoin", "STX": "stacks", "TAO": "bittensor", "LUNA2": "terra_phoenix",
+    "DOGE": "dogecoin", "BCH": "bitcoincash", "QTUM": "qtum", "WAXP": "wax", "THETA": "theta", "STEEM": "steem", "WAVES": "waves", "IOST": "iost", "ELF": "aelf", "CKB": "ckb", "HIVE": "hive", "ONT": "ontology", "ZIL": "zilliqa", "NEO": "neo", "EGLD": "multiversx", "AR": "arweave", "FIL": "filecoin", "STX": "stacks", "TAO": "bittensor", "LUNA2": "terra_phoenix", "IOTA": "iota_mainnet",
     "TRX": "tron", "TRON": "tron", "TRC20": "tron",
     "XRP": "xrpl", "XRPL": "xrpl", "XRPLEDGER": "xrpl",
     "SOL": "solana", "SOLANA": "solana",
