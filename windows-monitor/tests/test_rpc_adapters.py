@@ -57,6 +57,11 @@ class SuiAnkrConfigTests(unittest.TestCase):
 
 
 class RpcAdapterTests(unittest.TestCase):
+    def test_vechain_rest_reads_best_block_height(self):
+        client = FakeClient(get_response=FakeResponse({"number": "0x1234"}))
+        self.assertEqual(app.rpc_height(client, "vechain_rest", "https://mainnet.vechain.org"), 4660)
+        self.assertEqual(client.last_get_args[0], "https://mainnet.vechain.org/blocks/best")
+
     def test_rpc_endpoint_height_summary_requires_close_tips_for_quorum(self):
         result = app.summarize_rpc_endpoint_heights([
             {"ok": True, "height": "100"},
