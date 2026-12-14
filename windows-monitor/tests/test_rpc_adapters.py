@@ -498,6 +498,8 @@ class MultiNetworkAssetResolutionTests(unittest.TestCase):
             "ARB_ETH": "arbitrum",
             "OP_ETH": "optimism",
             "AVAX": "avalanche",
+            "BSC": "bnb_smart_chain",
+            "BASE_ETH": "base",
         }
         for net_type, expected in cases.items():
             with self.subTest(net_type=net_type):
@@ -512,6 +514,11 @@ class MultiNetworkAssetResolutionTests(unittest.TestCase):
             self.chains,
         )
         self.assertIsNone(resolved)
+
+    def test_bnb_and_base_have_two_rpc_endpoints(self):
+        by_id = {chain["chain_id"]: chain for chain in self.chains}
+        self.assertEqual(len(by_id["bnb_smart_chain"]["rpc_endpoints"]), 2)
+        self.assertEqual(len(by_id["base"]["rpc_endpoints"]), 2)
 
 
 class ExchangeWalletStatusParsingTests(unittest.TestCase):
