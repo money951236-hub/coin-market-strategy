@@ -458,6 +458,36 @@
       "endpoint_auth": {
         "https://hedera.hgraph.com": "hgraph_api_key"
       }
+    },
+    {
+      "chain_id": "bnb_smart_chain",
+      "name": "BNB Smart Chain",
+      "ticker": "BNB",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://bsc-dataseed.bnbchain.org",
+        "https://bsc-rpc.publicnode.com"
+      ],
+      "avg_block_time": 3,
+      "tickers_affected": [
+        "BNB"
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
+    },
+    {
+      "chain_id": "base",
+      "name": "Base",
+      "ticker": "ETH",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://mainnet.base.org",
+        "https://base.drpc.org"
+      ],
+      "avg_block_time": 0.2,
+      "tickers_affected": [],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 60
     }
   ]
 }
