@@ -440,3 +440,8 @@ GitHub Actions의 "Build Windows installer" 워크플로를 실행하면 Windows
 - Bithumb exact `net_type=PCI` is mapped to PayProtocol Hyperledger Fabric mainnet, not to an EVM token network.
 - Candidate public explorer progress endpoint: `https://scan.payprotocol.io/blockheight`. The adapter accepts only a numeric block height response (plain text or recognized JSON field); HTML/error payloads remain endpoint errors and never count as healthy.
 - This is a single explorer data source. Its reachability and parseable height are not proof of block production; actual halt detection requires observing height changes over time.
+
+## Luniverse LUK 개인별 RPC 설정
+- 빗썸의 정확한 `net_type=LUK`는 Luniverse Mainnet으로 매핑합니다. 루니버스 공식 문서에 따라 메인넷 RPC는 사용자별 Environment ID가 포함된 `https://luniverse-mainnet.luniverse.io/{EnvironmentID}` 형식을 사용합니다.
+- 프로그램 상단의 `Luniverse 설정`에서 Console의 Mainnet Node Dashboard에 표시된 RPC URL 끝의 Environment ID만 입력합니다. 값은 Windows 자격 증명 관리자에 저장되며 GitHub나 평문 설정 파일에 기록하지 않습니다.
+- 감시를 다시 시작하면 `eth_chainId`가 256인지 확인한 뒤 `eth_blockNumber`를 조회합니다. ID가 없거나 체인 ID가 다르면 감시 연결 오류로 표시하며 체인 중단으로 판정하지 않습니다.
