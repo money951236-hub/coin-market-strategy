@@ -442,14 +442,18 @@
       "ticker": "HBAR",
       "rpc_type": "hedera_mirror",
       "rpc_endpoints": [
-        "https://mainnet-public.mirrornode.hedera.com"
+        "https://mainnet-public.mirrornode.hedera.com",
+        "https://hedera.hgraph.com"
       ],
       "avg_block_time": 3,
       "tickers_affected": [
         "HBAR"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "endpoint_auth": {
+        "https://hedera.hgraph.com": "hgraph_api_key"
+      }
     }
   ]
 }
