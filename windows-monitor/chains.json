@@ -2222,6 +2222,26 @@
       "minimum_stall_seconds": 60,
       "progress_metric": "block_height",
       "confidence_note": "Public explorer endpoint candidate; only trust if live response returns numeric height. Explorer source is single provider."
+    },
+    {
+      "chain_id": "luniverse",
+      "name": "Luniverse Mainnet",
+      "ticker": "LUK",
+      "rpc_type": "luniverse_evm",
+      "rpc_endpoints": [
+        "https://luniverse-mainnet.luniverse.io/{environment_id}"
+      ],
+      "endpoint_auth": {
+        "https://luniverse-mainnet.luniverse.io/{environment_id}": "luniverse_environment_id"
+      },
+      "avg_block_time": 5,
+      "tickers_affected": [
+        "LUK"
+      ],
+      "stall_multiplier": 20,
+      "minimum_stall_seconds": 120,
+      "progress_metric": "block_height",
+      "confidence_note": "Environment-specific RPC. Chain ID 256 is verified before reading height; endpoint is skipped in CI without user credentials."
     }
   ]
 }
