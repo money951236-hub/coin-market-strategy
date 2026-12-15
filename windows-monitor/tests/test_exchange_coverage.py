@@ -11,6 +11,7 @@ from audit_exchange_coverage import (
     extract_asset_tickers,
     normalize_name,
     map_bithumb_network_identifiers,
+    build_coingecko_metadata_candidates,
 )
 
 
@@ -119,6 +120,28 @@ class ExchangeCoverageAuditTests(unittest.TestCase):
         self.assertEqual(rows[4]["mapping_status"], "requires_manual_network_review")
         self.assertIsNone(rows[5]["chain_id"])
         self.assertEqual(rows[5]["mapping_status"], "requires_manual_network_review")
+
+    def test_coingecko_candidates_require_exact_name_symbol_and_known_platform(self):
+        markets = {"Upbit": [
+            {"market": "KRW-AAA", "english_name": "Example Token"},
+            {"market": "KRW-BBB", "english_name": "Unknown Token"},
+        ]}
+        coins = [
+            {"id": "example-token", "symbol": "aaa", "name": "Example Token",
+             "platforms": {"ethereum": "0xabc"}},
+            {"id": "wrong-name", "symbol": "aaa", "name": "Other Token",
+             "platforms": {"tron": "T123"}},
+            {"id": "unknown-platform", "symbol": "bbb", "name": "Unknown Token",
+             "platforms": {"not-a-known-chain": "0xdef"}},
+        ]
+        rows = build_coingecko_metadata_candidates(
+            markets, coins, {"ethereum", "tron"}
+        )["Upbit"]
+        self.assertEqual(rows[0]["coingecko_coin_ids"], ["example-token"])
+        self.assertEqual(rows[0]["coingecko_platform_chain_candidates"], ["ethereum"])
+        self.assertEqual(rows[0]["status"], "metadata_candidate")
+        self.assertEqual(rows[1]["coingecko_platform_chain_candidates"], [])
+        self.assertEqual(rows[1]["status"], "no_exact_contract_platform_match")
 
     def test_normalizes_asset_names_without_loose_substring_matching(self):
         self.assertEqual(normalize_name("Aptos (APT)"), "aptosapt")
