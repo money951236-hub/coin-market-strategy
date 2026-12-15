@@ -18,8 +18,9 @@ MARKET_ENDPOINTS = {
 }
 # Exact CoinPaprika contract-platform IDs only. Unknown platforms are never guessed.
 PLATFORM_ID_TO_CHAIN_ID = {
+    # Only platform IDs verified in CoinPaprika's live /contracts list.
     "eth-ethereum": "ethereum",
-    "bsc-binance-smart-chain": "bnb_smart_chain",
+    "etc-ethereum-classic": "ethereum_classic",
     "matic-polygon": "polygon",
     "arb-arbitrum": "arbitrum",
     "op-optimism": "optimism",
@@ -27,22 +28,16 @@ PLATFORM_ID_TO_CHAIN_ID = {
     "avax-avalanche": "avalanche",
     "sol-solana": "solana",
     "trx-tron": "tron",
-    "klay-klaytn": "kaia",
     "near-near-protocol": "near",
     "ada-cardano": "cardano",
-    "dot-polkadot": "polkadot_asset_hub",
-    "kusama-kusama": "kusama",
     "atom-cosmos": "cosmoshub",
     "osmo-osmosis": "osmosis",
-    "inj-injective": "injective",
+    "inj-injective-protocol": "injective",
     "sei-sei": "sei",
-    "tia-celestia": "celestia",
-    "axl-axelar": "axelar",
-    "akt-akash": "akash",
     "kava-kava": "kava",
     "sui-sui": "sui",
     "apt-aptos": "aptos",
-    "ton-toncoin": "ton_mainnet",
+    "toncoin-the-open-network": "ton_mainnet",
     "xtz-tezos": "tezos",
     "algo-algorand": "algorand",
     "hbar-hedera-hashgraph": "hedera",
@@ -58,15 +53,32 @@ PLATFORM_ID_TO_CHAIN_ID = {
     "neo-neo": "neo",
     "egld-elrond": "multiversx",
     "fil-filecoin": "filecoin",
-    "ar-arweave": "arweave",
     "stx-stacks": "stacks",
-    "iota-iota": "iota_mainnet",
     "strk-starknet": "starknet",
     "icp-internet-computer": "icp_nns_subnet",
-    "luna-terra": "terra_phoenix",
-    "dydx-dydx": "dydx",
-    "btt-bittensor": "bittensor",
-    "xpla-xpla": "xpla",
+    "luna-terra-v2": "terra_phoenix",
+    "tao-bittensor": "bittensor",
+    "xpr-proton": "xpr",
+    "wax-wax": "wax",
+    "theta-theta-token": "theta",
+    "ont-ontology": "ontology",
+    "zil-zilliqa": "zilliqa",
+    "ardr-ardor": "ardor",
+    "flr-flare-network": "flare",
+    "sgb-songbird": "songbird",
+    "klay-klaytn": "kaia",
+    "core-core-dao": "core_dao",
+    "chz-chiliz": "chiliz",
+    "astr-astar": "astar",
+    "kusama-kusama": "kusama",
+    "polyx-polymesh": "polymesh",
+    "ron-ronin-token": "ronin",
+    "bera-berachain": "berachain",
+    "s-sonic": "sonic",
+    "scr-scroll": "scroll",
+    "zksync-zksync": "zksync_era",
+    "taiko-taiko": "taiko",
+    "pol-pol-polygon": "polygon",
 }
 USER_AGENT = "ChainPulse-Coverage-Audit/1.0"
 
@@ -121,14 +133,15 @@ def build_metadata_candidates(exchange_markets, coinpaprika_coins, contracts_by_
     return result
 
 
-def fetch_contract_catalog(client):
+def fetch_contract_catalog(client, allowed_chain_ids):
     """Fetch CoinPaprika platform contracts only for explicitly mapped platforms."""
     platforms_response = client.get(f"{COINPAPRIKA_BASE}/contracts")
     platforms_response.raise_for_status()
     platforms = platforms_response.json()
     if not isinstance(platforms, list):
         raise ValueError("Unexpected CoinPaprika platform-list response")
-    selected = sorted(set(platforms).intersection(PLATFORM_ID_TO_CHAIN_ID))
+    selected = sorted(platform_id for platform_id in set(platforms).intersection(PLATFORM_ID_TO_CHAIN_ID)
+                      if PLATFORM_ID_TO_CHAIN_ID[platform_id] in allowed_chain_ids)
     contracts_by_coin = defaultdict(set)
     errors = {}
     def fetch_one(platform_id):
@@ -219,7 +232,7 @@ def main():
             coinpaprika_coins = response.json()
             if not isinstance(coinpaprika_coins, list):
                 raise ValueError("Unexpected CoinPaprika coin-list response")
-            contracts_by_coin, contract_stats = fetch_contract_catalog(client)
+            contracts_by_coin, contract_stats = fetch_contract_catalog(client, {c["chain_id"] for c in chains})
         except Exception as exc:
             metadata_error = str(exc)[:300]
 
@@ -227,6 +240,7 @@ def main():
     report["metadata_source"] = "CoinPaprika public coin list and mapped contract-platform directories"
     report["metadata_fetch_error"] = metadata_error
     report["contract_catalog"] = contract_stats
+    report["chain_catalog_validation"] = "Only contract platforms mapped to an existing chains.json chain_id are queried."
     report["metadata_candidates"] = build_metadata_candidates(fetched, coinpaprika_coins, contracts_by_coin)
     report["fetch_errors"] = errors
     REPORT_FILE.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
