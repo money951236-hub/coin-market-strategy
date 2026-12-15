@@ -24,6 +24,14 @@ def is_expected_terminal_state(chain, height):
     return terminal_height is not None and int(height) >= int(terminal_height)
 
 
+def stall_threshold_seconds(chain):
+    """Use at least 10 minutes, extending the threshold for naturally slow chains."""
+    average = max(0.0, float(chain.get("avg_block_time", 0) or 0))
+    multiplier = max(1.0, float(chain.get("stall_multiplier", 3) or 3))
+    minimum = max(0.0, float(chain.get("minimum_stall_seconds", 60) or 60))
+    return int(max(STALL_THRESHOLD_SECONDS, average * multiplier, minimum) + 0.999999)
+
+
 def rpc_height(client, kind, url, headers=None):
     url = url.rstrip("/")
     if kind == "quarkchain_root":
@@ -658,13 +666,14 @@ class Monitor(threading.Thread):
                         self.events.put(("warn",c,f"{metric_label} 역행 감지 · 재확인 필요 ({height:,})"))
                     else:
                         s["stalls"]+=1; elapsed=now-s["changed"]
-                        if elapsed>=STALL_THRESHOLD_SECONDS and s["stalls"]>=3 and not s["halt"]:
+                        threshold = stall_threshold_seconds(c)
+                        if elapsed>=threshold and s["stalls"]>=3 and not s["halt"]:
                             s["halt"]=True
                             confidence=("복수 RPC 높이 일치" if len(good)>=2 and agreeing>=2 else
                                         "RPC 높이 불일치 — 최신 응답 기준, 체인 중단 미확정" if len(good)>=2 else
                                         "단일 RPC만 응답 — 체인 중단 미확정, 공급자 장애 가능성 있음")
                             self.emit("중단 의심",c,f"{metric_label} {height:,} 변화 없음 {elapsed:.0f}초 · {confidence}")
-                            self.events.put(("halt",c,f"중단 의심 · {elapsed:.0f}초 · {confidence}"))
+                            self.events.put(("halt",c,f"중단 의심 · {elapsed:.0f}초 / 기준 {threshold}초 · {confidence}"))
                         elif s["halt"]:
                             self.events.put(("halt",c,f"중단 의심 지속 · {elapsed:.0f}초 · {metric_label} {height:,}"))
                         else:
@@ -694,7 +703,7 @@ class App:
         self.tree.tag_configure("halt",foreground="#b00020"); self.tree.tag_configure("ok",foreground="#167c3a")
         self.tree.tag_configure("unmapped",foreground="#9a5b00")
         self.tree.tag_configure("candidate",foreground="#8a6d00")
-        ttk.Label(root,text=f"10초마다 블록 높이 확인 · 10분간 변화가 없으면 경고 · 기록: {LOGFILE}",padding=8).pack(anchor="w")
+        ttk.Label(root,text=f"10초마다 블록 높이 확인 · 체인별 기준시간 동안 변화가 없으면 경고 (최소 10분) · 기록: {LOGFILE}",padding=8).pack(anchor="w")
         self.root.after(300,self.drain); self.root.protocol("WM_DELETE_WINDOW",self.close)
     def luniverse_settings(self):
         win=tk.Toplevel(self.root); win.title("Luniverse LUK 네트워크 설정"); win.geometry("590x300")
@@ -819,7 +828,7 @@ class App:
                 kind,c,detail=self.events.get_nowait()
                 if c:
                     key=c["chain_id"]
-                    status={"ok":"정상","halt":"10분 이상 블록 없음","error":"RPC 연결 확인 필요","warn":"확인 중","expected_frozen":"예정된 종료"}.get(kind,kind)
+                    status={"ok":"정상","halt":"기준시간 이상 블록 없음","error":"RPC 연결 확인 필요","warn":"확인 중","expected_frozen":"예정된 종료"}.get(kind,kind)
                     values=(c["name"],c["ticker"],status,detail)
                     tag=kind if kind in ("ok","halt","expected_frozen") else ""
                     if key in self.rows: self.tree.item(self.rows[key],values=values,tags=(tag,))
@@ -836,7 +845,7 @@ class App:
                             winsound.MessageBeep(winsound.MB_ICONHAND)
                         except Exception:
                             self.root.bell()
-                        self.show_halt_window(c,detail,title="블록 생성 10분 이상 정체")
+                        self.show_halt_window(c,detail,title="블록 생성 기준시간 초과")
                 elif kind=="복구" and c:
                     self.close_halt_window(c["chain_id"])
                     try:

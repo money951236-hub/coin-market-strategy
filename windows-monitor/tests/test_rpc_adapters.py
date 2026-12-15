@@ -56,6 +56,20 @@ class SuiAnkrConfigTests(unittest.TestCase):
         self.assertEqual(app.rpc_height(client, "sui_graphql", "https://rpc.ankr.com/premium-http/sui_graphql/test-secret"), 123456)
 
 
+class StallThresholdTests(unittest.TestCase):
+    def test_threshold_is_never_shorter_than_ten_minutes(self):
+        self.assertEqual(app.stall_threshold_seconds({"avg_block_time": 2}), 600)
+        self.assertEqual(app.stall_threshold_seconds({}), 600)
+
+    def test_bitcoin_and_bitcoin_cash_get_longer_thresholds(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        by_id = {chain["chain_id"]: chain for chain in chains}
+        self.assertEqual(app.stall_threshold_seconds(by_id["bitcoin"]), 1800)
+        self.assertEqual(app.stall_threshold_seconds(by_id["bitcoincash"]), 1800)
+        self.assertEqual(app.stall_threshold_seconds(by_id["arweave"]), 4800)
+
+
 class RpcAdapterTests(unittest.TestCase):
     def test_vechain_rest_reads_best_block_height(self):
         client = FakeClient(get_response=FakeResponse({"number": "0x1234"}))
