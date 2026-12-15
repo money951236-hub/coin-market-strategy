@@ -47,6 +47,27 @@ def parse_retry_after_seconds(value, now=None):
         return 0
 
 
+def canton_grofty_status(client):
+    """Return independent Canton Scan ingestion diagnostics; never chain-health evidence."""
+    response = client.get("https://ccscan.grofty.cc/api/v1/status")
+    response.raise_for_status()
+    payload = response.json()
+    coverage = payload.get("coverage") if isinstance(payload, dict) else None
+    if not isinstance(coverage, dict):
+        raise ValueError("Grofty Scan status is missing coverage data")
+    healthy = int(payload.get("sourcesHealthy"))
+    total = int(payload.get("sourcesTotal"))
+    lag_seconds = int(coverage.get("lagSeconds"))
+    if total <= 0 or healthy < 0 or healthy > total or lag_seconds < 0:
+        raise ValueError("Grofty Scan status fields are outside expected ranges")
+    coverage_label = "데이터 커버리지 완전" if coverage.get("complete") is True else "데이터 커버리지 미완전"
+    return (
+        f"Grofty Scan 보조 지표: 인덱서 {healthy}/{total} 정상 · "
+        f"네트워크 대비 지연 {lag_seconds}초 · {coverage_label} "
+        "(체인 중단 판정에는 사용하지 않음)"
+    )
+
+
 def stall_threshold_seconds(chain):
     """Use at least 10 minutes, extending the threshold for naturally slow chains."""
     average = max(0.0, float(chain.get("avg_block_time", 0) or 0))
@@ -648,6 +669,8 @@ class Monitor(threading.Thread):
         # polling every 10 seconds and extending the provider rate limit.
         canton_retry_after = {}
         canton_429_count = 0
+        canton_grofty_next_check = 0.0
+        canton_grofty_last_detail = "Grofty Scan 보조 정보 미확인"
         with ThreadPoolExecutor(max_workers=12) as pool:
             while not self.stop.is_set():
                 started=time.monotonic()
@@ -666,7 +689,17 @@ class Monitor(threading.Thread):
                             provider_wait = parse_retry_after_seconds(retry_header)
                             retry_seconds = max(provider_wait, min(300, 30 * (2 ** (canton_429_count - 1))))
                             canton_retry_after["canton"] = time.monotonic() + retry_seconds
-                            detail = f"RPC 요청 제한(HTTP 429) · {retry_seconds}초 후 재시도 · API 제공자 제한이며 체인 중단 증거 아님"
+                            if now_mono >= canton_grofty_next_check:
+                                canton_grofty_next_check = now_mono + 60
+                                try:
+                                    canton_grofty_last_detail = canton_grofty_status(self.client)
+                                except Exception as grofty_exc:
+                                    canton_grofty_last_detail = f"Grofty Scan 보조 확인 실패: {str(grofty_exc)[:90]}"
+                            detail = (
+                                f"RPC 요청 제한(HTTP 429) · {retry_seconds}초 후 재시도 · "
+                                "API 제공자 제한이며 체인 중단 증거 아님 · "
+                                + canton_grofty_last_detail
+                            )
                             self.events.put(("error",c,detail))
                         # A monitoring/API outage is not evidence that the chain stopped.
                         # Restart the no-new-block timer after the next successful observation.
