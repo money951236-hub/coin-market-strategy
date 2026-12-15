@@ -13,6 +13,7 @@ from audit_exchange_coverage import (
     map_bithumb_network_identifiers,
     build_coingecko_metadata_candidates,
     build_coingecko_manual_review_queue,
+    build_manual_review_csv_rows,
 )
 
 
@@ -159,6 +160,22 @@ class ExchangeCoverageAuditTests(unittest.TestCase):
         self.assertEqual(queue["single_platform_candidates"][0]["review_status"],
                          "unverified_manual_review_required")
         self.assertIn("does not prove", queue["multi_platform_candidates"][0]["warning"])
+
+    def test_manual_review_csv_rows_are_flattened_and_never_preconfirmed(self):
+        rows = build_manual_review_csv_rows({"Upbit": [
+            {"ticker": "AAA", "exchange_asset_name": "Example A",
+             "coingecko_coin_ids": ["aaa"], "coingecko_platform_chain_candidates": ["ethereum"]},
+            {"ticker": "BBB", "exchange_asset_name": "Example B",
+             "coingecko_coin_ids": ["bbb"], "coingecko_platform_chain_candidates": ["ethereum", "base"]},
+            {"ticker": "CCC", "exchange_asset_name": "Example C",
+             "coingecko_coin_ids": [], "coingecko_platform_chain_candidates": []},
+        ]})
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0]["candidate_type"], "single_platform")
+        self.assertEqual(rows[1]["candidate_type"], "multi_platform")
+        self.assertEqual(rows[0]["confirmed_chain_id"], "")
+        self.assertEqual(rows[0]["review_status"], "unverified_manual_review_required")
+        self.assertIn("not proof", rows[0]["warning"])
 
     def test_normalizes_asset_names_without_loose_substring_matching(self):
         self.assertEqual(normalize_name("Aptos (APT)"), "aptosapt")
