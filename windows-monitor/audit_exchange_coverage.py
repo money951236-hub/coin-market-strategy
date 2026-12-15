@@ -81,6 +81,64 @@ PLATFORM_ID_TO_CHAIN_ID = {
 }
 USER_AGENT = "ChainPulse-Coverage-Audit/1.0"
 
+# CoinGecko platform IDs are explicit network identifiers, not exchange wallet data.
+COINGECKO_PLATFORM_ID_TO_CHAIN_ID = {
+    "ethereum":"ethereum", "polygon-pos":"polygon", "arbitrum-one":"arbitrum",
+    "optimistic-ethereum":"optimism", "base":"base", "avalanche":"avalanche",
+    "solana":"solana", "tron":"tron", "near-protocol":"near", "cardano":"cardano",
+    "cosmos":"cosmoshub", "osmosis":"osmosis", "injective":"injective",
+    "sei-network":"sei", "kava":"kava", "sui":"sui", "aptos":"aptos",
+    "the-open-network":"ton_mainnet", "tezos":"tezos", "algorand":"algorand",
+    "hedera-hashgraph":"hedera", "stellar":"stellar", "ripple":"xrpl",
+    "bitcoin":"bitcoin", "dogecoin":"dogecoin", "bitcoincash":"bitcoincash",
+    "ecash":"ecash", "vechain":"vechain", "waves":"waves", "qtum":"qtum",
+    "neo":"neo", "multiversx":"multiversx", "filecoin":"filecoin",
+    "stacks":"stacks", "starknet":"starknet", "internet-computer":"icp_nns_subnet",
+    "terra-2":"terra_phoenix", "bittensor":"bittensor", "proton":"xpr",
+    "wax":"wax", "theta":"theta", "ontology":"ontology", "zilliqa":"zilliqa",
+    "ardor":"ardor", "flare-networks":"flare", "songbird":"songbird",
+    "klay-token":"kaia", "core":"core_dao", "chiliz":"chiliz", "astar":"astar",
+    "kusama":"kusama", "polymesh":"polymesh", "ronin":"ronin",
+    "berachain":"berachain", "sonic":"sonic", "scroll":"scroll",
+    "zksync":"zksync_era", "taiko":"taiko"
+}
+
+
+def build_coingecko_metadata_candidates(exchange_markets, coingecko_coins, allowed_chain_ids):
+    """Build exact name+symbol contract-platform candidates; never verify exchange support."""
+    result = {}
+    for exchange, markets in exchange_markets.items():
+        unique = {}
+        for item in markets:
+            market = str(item.get("market", "")).strip().upper()
+            ticker = market.split("-", 1)[-1] if market else ""
+            if ticker:
+                unique[ticker] = item.get("english_name") or ""
+        rows = []
+        for ticker, name in sorted(unique.items()):
+            matches = [
+                coin for coin in coingecko_coins
+                if str(coin.get("symbol", "")).upper() == ticker
+                and normalize_name(coin.get("name")) == normalize_name(name)
+            ]
+            ids = sorted(str(coin.get("id")) for coin in matches if coin.get("id"))
+            platforms = set()
+            for coin in matches:
+                for platform_id, address in (coin.get("platforms") or {}).items():
+                    chain_id = COINGECKO_PLATFORM_ID_TO_CHAIN_ID.get(platform_id)
+                    if chain_id in allowed_chain_ids and address:
+                        platforms.add(chain_id)
+            rows.append({
+                "ticker": ticker,
+                "exchange_asset_name": name,
+                "coingecko_coin_ids": ids,
+                "coingecko_platform_chain_candidates": sorted(platforms),
+                "status": "metadata_candidate" if platforms else "no_exact_contract_platform_match",
+            })
+        result[exchange] = rows
+    return result
+
+
 
 def extract_asset_tickers(markets):
     """Return unique base-asset tickers from public exchange market-pair data."""
@@ -291,9 +349,11 @@ def main():
     fetched = {}
     errors = {}
     metadata_error = None
+    coingecko_error = None
     contract_stats = {}
     contracts_by_coin = {}
     coinpaprika_coins = []
+    coingecko_coins = []
     with httpx.Client(timeout=30, headers={"User-Agent": USER_AGENT}) as client:
         for exchange, url in MARKET_ENDPOINTS.items():
             try:
@@ -314,8 +374,19 @@ def main():
             contracts_by_coin, contract_stats = fetch_contract_catalog(client, {c["chain_id"] for c in chains})
         except Exception as exc:
             metadata_error = str(exc)[:300]
+        try:
+            response = client.get("https://api.coingecko.com/api/v3/coins/list", params={"include_platform": "true"})
+            response.raise_for_status()
+            coingecko_coins = response.json()
+            if not isinstance(coingecko_coins, list):
+                raise ValueError("Unexpected CoinGecko coin-list response")
+        except Exception as exc:
+            coingecko_error = str(exc)[:300]
 
     metadata_candidates = build_metadata_candidates(fetched, coinpaprika_coins, contracts_by_coin)
+    coingecko_candidates = build_coingecko_metadata_candidates(
+        fetched, coingecko_coins, {c["chain_id"] for c in chains}
+    )
     report = build_coverage_report(fetched, chains, metadata_candidates)
     probe_path = BASE / 'bithumb_network_info_probe.json'
     try:
@@ -340,12 +411,26 @@ def main():
     report["contract_catalog"] = contract_stats
     report["chain_catalog_validation"] = "Only contract platforms mapped to an existing chains.json chain_id are queried."
     report["metadata_candidates"] = metadata_candidates
+    report["coingecko_metadata_source"] = "CoinGecko public /coins/list?include_platform=true"
+    report["coingecko_metadata_fetch_error"] = coingecko_error
+    report["coingecko_platform_mapping"] = {
+        "purpose": "exact asset name+symbol and contract platform candidate discovery only",
+        "platform_ids_mapped": len(COINGECKO_PLATFORM_ID_TO_CHAIN_ID),
+        "candidates": coingecko_candidates,
+        "exchange_network_mapping_verified": False,
+        "coin_to_network_mapping_performed_as_verified": False
+    }
     report["fetch_errors"] = errors
     REPORT_FILE.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps({
         "report": str(REPORT_FILE),
         "fetch_errors": errors,
         "metadata_fetch_error": metadata_error,
+        "coingecko_metadata_fetch_error": coingecko_error,
+        "coingecko_candidate_counts": {
+            name: sum(row["status"] == "metadata_candidate" for row in rows)
+            for name, rows in coingecko_candidates.items()
+        },
         "contract_catalog": contract_stats,
         "metadata_candidate_counts": {
             name: sum(row["status"] == "metadata_candidate" for row in rows)
