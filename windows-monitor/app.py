@@ -638,8 +638,6 @@ class Monitor(threading.Thread):
                     metric_label = c.get("progress_label", "높이")
                     now=time.monotonic(); key=c["chain_id"]
                     if len(good) >= 2 and agreeing < 2:
-                        with self.tip_lock:
-                            self.latest_rpc_tips.pop(c["chain_id"], None)
                         # Conflicting providers are not evidence of a chain halt.
                         previous=self.state.get(key)
                         if previous is not None:
