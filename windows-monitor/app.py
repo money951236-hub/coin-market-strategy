@@ -205,13 +205,6 @@ def rpc_height(client, kind, url, headers=None):
         if not heights:
             raise ValueError(f"ICP dashboard response contains no subnet block heights: {str(payload)[:180]}")
         return max(heights)
-    if kind == "canton_latest_round":
-        r = client.get(url.rstrip("/") + "/v0/round-of-latest-data")
-        r.raise_for_status()
-        payload = r.json()
-        if not isinstance(payload, dict) or payload.get("round") is None:
-            raise ValueError(f"Canton Scan response missing round: {str(payload)[:180]}")
-        return int(payload["round"])
     if kind == "ardor_status":
         r = client.get(url.rstrip("/") + "/nxt", params={"requestType":"getBlockchainStatus"})
         r.raise_for_status()
@@ -624,16 +617,27 @@ class Monitor(threading.Thread):
         except Exception: logging.exception("event log write failed")
     def run(self):
         self.events.put(("info",None,f"등록된 {len(self.chains)}개 네트워크 감시 시작"))
+        # Back off public Canton Scan requests after HTTP 429 instead of
+        # polling every 10 seconds and extending the provider rate limit.
+        canton_retry_after = {}
+        canton_429_count = 0
         with ThreadPoolExecutor(max_workers=12) as pool:
             while not self.stop.is_set():
                 started=time.monotonic()
-                futures=[pool.submit(read_chain,self.client,c) for c in self.chains]
+                now_mono=time.monotonic()
+                futures=[pool.submit(read_chain,self.client,c) for c in self.chains
+                         if c["chain_id"] != "canton" or now_mono >= canton_retry_after.get("canton", 0)]
                 for future in as_completed(futures):
                     if self.stop.is_set(): break
                     try: c,good,errors=future.result()
                     except Exception as exc:
                         self.events.put(("info",None,f"감시 작업 오류: {str(exc)[:120]}")); continue
                     if not good:
+                        if c["chain_id"] == "canton" and any("429" in e or "Too Many Requests" in e for e in errors):
+                            canton_429_count = min(canton_429_count + 1, 5)
+                            retry_seconds = min(300, 30 * (2 ** (canton_429_count - 1)))
+                            canton_retry_after["canton"] = time.monotonic() + retry_seconds
+                            self.events.put(("error",c,f"RPC 요청 제한(HTTP 429) · {retry_seconds}초 후 재시도 · 체인 중단이 아닌 API 제한"))
                         # A monitoring/API outage is not evidence that the chain stopped.
                         # Restart the no-new-block timer after the next successful observation.
                         previous=self.state.get(c["chain_id"])
@@ -643,6 +647,9 @@ class Monitor(threading.Thread):
                             previous["halt"]=False
                         self.events.put(("error",c,"RPC 응답 실패: "+(errors[0] if errors else "알 수 없는 오류")+" · 연결 복구 후 다시 판정"))
                         continue
+                    if c["chain_id"] == "canton":
+                        canton_429_count = 0
+                        canton_retry_after.pop("canton", None)
                     height, agreeing = rpc_consensus(good)
                     metric_label = c.get("progress_label", "높이")
                     now=time.monotonic(); key=c["chain_id"]
