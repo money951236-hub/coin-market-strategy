@@ -2,7 +2,7 @@ import json
 import re
 from datetime import datetime, timezone
 
-import requests
+import httpx
 
 URL = "https://api.bithumb.com/public/network-info"
 SENSITIVE_KEY = re.compile(r"(status|deposit|withdraw|wallet|maintenance|available|enabled|support|suspend|service)", re.I)
@@ -32,7 +32,7 @@ def main():
         "purpose": "network identifier discovery only; no deposit/withdrawal or chain-health use",
     }
     try:
-        response = requests.get(URL, headers={"accept": "application/json"}, timeout=20)
+        response = httpx.get(URL, headers={"accept": "application/json"}, timeout=20)
         report["http_status"] = response.status_code
         report["content_type"] = response.headers.get("content-type", "")
         response.raise_for_status()
