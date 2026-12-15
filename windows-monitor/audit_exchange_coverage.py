@@ -191,6 +191,28 @@ def build_coverage_report(exchange_markets, chains, metadata_candidates=None):
             "not verified exchange deposit-network mappings. No asset is automatically "
             "assigned to a chain. Exchange network identifiers require authoritative confirmation."
         ),
+        "exchange_network_mapping_sources": {
+            "Upbit": {
+                "status": "not_available_from_public_market_list",
+                "source": "GET /v1/market/all",
+                "reason": (
+                    "The public market-list response provides market and asset name, not the "
+                    "exchange-supported blockchain network. The documented network_name/net_type "
+                    "fields are in authenticated wallet-status data, which ChainPulse deliberately "
+                    "does not request because wallet/deposit/withdrawal status monitoring is excluded."
+                ),
+                "authenticated_wallet_status_queried": False,
+                "network_mapping_verified_from_exchange": False,
+            },
+            "Bithumb": {
+                "status": "public_network_identifier_mapping_only",
+                "reason": (
+                    "Public network identifiers may be used to map network names to ChainPulse "
+                    "chain IDs; they are not queried as deposit/withdrawal availability or chain-health status."
+                ),
+                "network_mapping_verified_from_exchange": False,
+            },
+        },
         "exchanges": {},
     }
     for exchange, markets in exchange_markets.items():
