@@ -237,6 +237,8 @@ def main():
 
     report = build_coverage_report(fetched, chains)
     report["metadata_source"] = "CoinPaprika public coin list and mapped contract-platform directories"
+    report["metadata_attribution"] = "Powered by CoinPaprika"
+    report["metadata_source_url"] = "https://coinpaprika.com/api"
     report["metadata_fetch_error"] = metadata_error
     report["contract_catalog"] = contract_stats
     report["chain_catalog_validation"] = "Only contract platforms mapped to an existing chains.json chain_id are queried."
