@@ -23,6 +23,17 @@ jobs:
       - name: Run adapter tests
         run: |
           python -m unittest discover -s windows-monitor/tests -v
+      - name: Audit current Upbit and Bithumb listings
+        continue-on-error: true
+        run: |
+          python windows-monitor/audit_exchange_coverage.py
+      - name: Upload exchange coverage audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChainPulse-Exchange-Coverage
+          path: windows-monitor/exchange_coverage_report.json
+          if-no-files-found: warn
       - name: Probe live public RPC endpoints
         continue-on-error: true
         run: |
