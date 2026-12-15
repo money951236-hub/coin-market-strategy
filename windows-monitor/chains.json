@@ -1398,8 +1398,7 @@
       "ticker": "EGLD",
       "rpc_type": "multiversx_status",
       "rpc_endpoints": [
-        "https://gateway.multiversx.com/network/status/4294967295",
-        "https://multiversx-api.public.blastapi.io/network/status/4294967295"
+        "https://gateway.multiversx.com/network/status/4294967295"
       ],
       "avg_block_time": 6,
       "tickers_affected": [
