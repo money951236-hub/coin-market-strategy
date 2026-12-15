@@ -527,9 +527,13 @@ def read_chain(client, chain):
             values.append(rpc_height(client, endpoint_types.get(endpoint, chain["rpc_type"]), resolved_endpoint, headers=headers))
         except Exception as exc:
             error_text = str(exc)
+            if isinstance(exc, httpx.HTTPStatusError) and exc.response is not None:
+                if exc.response.status_code == 429:
+                    retry_after = exc.response.headers.get("Retry-After", "")
+                    error_text = f"HTTP 429 Too Many Requests; Retry-After={retry_after or 'unknown'}"
             if api_key:
                 error_text = error_text.replace(api_key, "[API KEY REDACTED]")
-            errors.append(error_text[:100])
+            errors.append(error_text[:140])
     return chain, values, errors
 
 NETWORK_ALIASES = {
@@ -635,9 +639,12 @@ class Monitor(threading.Thread):
                     if not good:
                         if c["chain_id"] == "canton" and any("429" in e or "Too Many Requests" in e for e in errors):
                             canton_429_count = min(canton_429_count + 1, 5)
-                            retry_seconds = min(300, 30 * (2 ** (canton_429_count - 1)))
+                            retry_hint = next((re.search(r"Retry-After=([0-9]+)", e) for e in errors if "Retry-After=" in e), None)
+                            provider_wait = int(retry_hint.group(1)) if retry_hint else 0
+                            retry_seconds = max(provider_wait, min(300, 30 * (2 ** (canton_429_count - 1))))
                             canton_retry_after["canton"] = time.monotonic() + retry_seconds
-                            self.events.put(("error",c,f"RPC 요청 제한(HTTP 429) · {retry_seconds}초 후 재시도 · 체인 중단이 아닌 API 제한"))
+                            detail = f"RPC 요청 제한(HTTP 429) · {retry_seconds}초 후 재시도 · API 제공자 제한이며 체인 중단 증거 아님"
+                            self.events.put(("error",c,detail))
                         # A monitoring/API outage is not evidence that the chain stopped.
                         # Restart the no-new-block timer after the next successful observation.
                         previous=self.state.get(c["chain_id"])
@@ -645,7 +652,12 @@ class Monitor(threading.Thread):
                             previous["changed"]=time.monotonic()
                             previous["stalls"]=0
                             previous["halt"]=False
-                        self.events.put(("error",c,"RPC 응답 실패: "+(errors[0] if errors else "알 수 없는 오류")+" · 연결 복구 후 다시 판정"))
+                        if c["chain_id"] == "canton" and any("429" in e or "Too Many Requests" in e for e in errors):
+                            # Keep the explicit rate-limit status above; do not overwrite it
+                            # with the generic RPC connection message in the same cycle.
+                            pass
+                        else:
+                            self.events.put(("error",c,"RPC 응답 실패: "+(errors[0] if errors else "알 수 없는 오류")+" · 연결 복구 후 다시 판정"))
                         continue
                     if c["chain_id"] == "canton":
                         canton_429_count = 0
