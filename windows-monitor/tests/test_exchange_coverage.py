@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from audit_exchange_coverage import build_coverage_report, extract_asset_tickers
+from audit_exchange_coverage import build_coverage_report, build_metadata_candidates, extract_asset_tickers
 
 
 class ExchangeCoverageAuditTests(unittest.TestCase):
@@ -30,6 +30,19 @@ class ExchangeCoverageAuditTests(unittest.TestCase):
         self.assertEqual(usdt["status"], "ambiguous")
         self.assertEqual(usdt["candidate_chain_ids"], ["ethereum", "tron"])
         self.assertIn("not verified network mappings", report["important_limitation"])
+
+    def test_metadata_candidates_require_exact_asset_name_and_symbol(self):
+        markets = {"Upbit": [{"market": "KRW-AAA", "english_name": "Example Token"}]}
+        coins = [
+            {"id": "example-token", "symbol": "aaa", "name": "Example Token",
+             "platforms": {"ethereum": "0x123"}},
+            {"id": "wrong-token", "symbol": "aaa", "name": "Other Token",
+             "platforms": {"tron": "T123"}},
+        ]
+        rows = build_metadata_candidates(markets, coins)["Upbit"]
+        self.assertEqual(rows[0]["metadata_coin_ids"], ["example-token"])
+        self.assertEqual(rows[0]["platform_chain_candidates"], ["ethereum"])
+        self.assertEqual(rows[0]["status"], "metadata_candidate")
 
     def test_does_not_assign_any_chain_for_unmapped_ticker(self):
         report = build_coverage_report(
