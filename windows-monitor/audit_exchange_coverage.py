@@ -171,8 +171,13 @@ def fetch_contract_catalog(client, allowed_chain_ids):
     }
 
 
-def build_coverage_report(exchange_markets, chains):
-    """List existing ticker matches as candidates; never resolve by ticker alone."""
+def build_coverage_report(exchange_markets, chains, metadata_candidates=None):
+    """List exchange assets with separate ticker and metadata candidates; never auto-resolve."""
+    metadata_candidates = metadata_candidates or {}
+    metadata_by_exchange = {
+        exchange: {row["ticker"]: row for row in rows}
+        for exchange, rows in metadata_candidates.items()
+    }
     candidates = defaultdict(set)
     for chain in chains:
         chain_id = chain.get("chain_id")
@@ -194,7 +199,17 @@ def build_coverage_report(exchange_markets, chains):
         for ticker in assets:
             ids = sorted(candidates.get(ticker, set()))
             status = "unmapped" if not ids else "candidate" if len(ids) == 1 else "ambiguous"
-            rows.append({"ticker": ticker, "status": status, "candidate_chain_ids": ids})
+            metadata = metadata_by_exchange.get(exchange, {}).get(ticker, {})
+            metadata_ids = metadata.get("platform_chain_candidates", [])
+            rows.append({
+                "ticker": ticker,
+                "status": status,
+                "candidate_chain_ids": ids,
+                "metadata_candidate_status": metadata.get("status", "not_checked"),
+                "metadata_coin_ids": metadata.get("metadata_coin_ids", []),
+                "metadata_candidate_chain_ids": metadata_ids,
+                "verified_chain_id": None,
+            })
         counts = {key: sum(row["status"] == key for row in rows)
                   for key in ("candidate", "ambiguous", "unmapped")}
         report["exchanges"][exchange] = {
@@ -235,14 +250,15 @@ def main():
         except Exception as exc:
             metadata_error = str(exc)[:300]
 
-    report = build_coverage_report(fetched, chains)
+    metadata_candidates = build_metadata_candidates(fetched, coinpaprika_coins, contracts_by_coin)
+    report = build_coverage_report(fetched, chains, metadata_candidates)
     report["metadata_source"] = "CoinPaprika public coin list and mapped contract-platform directories"
     report["metadata_attribution"] = "Powered by CoinPaprika"
     report["metadata_source_url"] = "https://coinpaprika.com/api"
     report["metadata_fetch_error"] = metadata_error
     report["contract_catalog"] = contract_stats
     report["chain_catalog_validation"] = "Only contract platforms mapped to an existing chains.json chain_id are queried."
-    report["metadata_candidates"] = build_metadata_candidates(fetched, coinpaprika_coins, contracts_by_coin)
+    report["metadata_candidates"] = metadata_candidates
     report["fetch_errors"] = errors
     REPORT_FILE.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps({

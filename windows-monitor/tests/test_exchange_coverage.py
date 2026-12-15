@@ -38,6 +38,24 @@ class ExchangeCoverageAuditTests(unittest.TestCase):
         self.assertEqual(usdt["candidate_chain_ids"], ["ethereum", "tron"])
         self.assertIn("not verified exchange deposit-network mappings", report["important_limitation"])
 
+    def test_joins_metadata_candidates_without_marking_them_verified(self):
+        markets = {"Upbit": [{"market": "KRW-AAA"}, {"market": "KRW-BBB"}]}
+        chains = [{"chain_id": "ethereum", "tickers_affected": ["AAA"]}]
+        metadata = {"Upbit": [
+            {"ticker": "AAA", "status": "metadata_candidate",
+             "metadata_coin_ids": ["aaa-coin"], "platform_chain_candidates": ["base"]},
+            {"ticker": "BBB", "status": "no_exact_contract_platform_match",
+             "metadata_coin_ids": [], "platform_chain_candidates": []},
+        ]}
+        rows = build_coverage_report(markets, chains, metadata)["exchanges"]["Upbit"]["assets"]
+        aaa, bbb = rows
+        self.assertEqual(aaa["candidate_chain_ids"], ["ethereum"])
+        self.assertEqual(aaa["metadata_candidate_chain_ids"], ["base"])
+        self.assertEqual(aaa["metadata_candidate_status"], "metadata_candidate")
+        self.assertIsNone(aaa["verified_chain_id"])
+        self.assertEqual(bbb["metadata_candidate_status"], "no_exact_contract_platform_match")
+        self.assertIsNone(bbb["verified_chain_id"])
+
     def test_does_not_assign_any_chain_for_unmapped_ticker(self):
         report = build_coverage_report(
             {"Bithumb": [{"market": "KRW-NEWCOIN"}]},
