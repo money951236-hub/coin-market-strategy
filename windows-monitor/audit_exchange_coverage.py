@@ -203,6 +203,25 @@ def extract_asset_tickers(markets):
     return sorted(tickers)
 
 
+def build_exchange_asset_name_conflicts(exchange_markets):
+    """Flag a ticker reused for distinct exchange asset names; never silently overwrite it."""
+    result = {}
+    for exchange, markets in exchange_markets.items():
+        names_by_ticker = defaultdict(dict)
+        for item in markets:
+            market = str(item.get("market", "")).strip().upper()
+            ticker = market.split("-", 1)[-1] if market else ""
+            name = str(item.get("english_name") or "").strip()
+            if ticker and name:
+                names_by_ticker[ticker][normalize_name(name)] = name
+        result[exchange] = {
+            ticker: sorted(names.values())
+            for ticker, names in names_by_ticker.items()
+            if len(names) > 1
+        }
+    return result
+
+
 def normalize_name(value):
     return "".join(ch.lower() for ch in str(value or "") if ch.isalnum())
 
@@ -288,6 +307,7 @@ def build_coverage_report(exchange_markets, chains, metadata_candidates=None):
         exchange: {row["ticker"]: row for row in rows}
         for exchange, rows in metadata_candidates.items()
     }
+    name_conflicts = build_exchange_asset_name_conflicts(exchange_markets)
     candidates = defaultdict(set)
     for chain in chains:
         chain_id = chain.get("chain_id")
@@ -333,9 +353,12 @@ def build_coverage_report(exchange_markets, chains, metadata_candidates=None):
             status = "unmapped" if not ids else "candidate" if len(ids) == 1 else "ambiguous"
             metadata = metadata_by_exchange.get(exchange, {}).get(ticker, {})
             metadata_ids = metadata.get("platform_chain_candidates", [])
+            conflicting_names = name_conflicts.get(exchange, {}).get(ticker, [])
             rows.append({
                 "ticker": ticker,
-                "status": status,
+                "exchange_asset_names": conflicting_names,
+                "exchange_asset_name_conflict": bool(conflicting_names),
+                "status": "requires_manual_review_due_to_ticker_name_conflict" if conflicting_names else status,
                 "candidate_chain_ids": ids,
                 "metadata_candidate_status": metadata.get("status", "not_checked"),
                 "metadata_coin_ids": metadata.get("metadata_coin_ids", []),
@@ -348,6 +371,8 @@ def build_coverage_report(exchange_markets, chains, metadata_candidates=None):
             "market_pair_count": len(markets),
             "unique_asset_count": len(assets),
             "counts": counts,
+            "ticker_name_conflicts": name_conflicts.get(exchange, {}),
+            "ticker_name_conflict_count": len(name_conflicts.get(exchange, {})),
             "assets": rows,
         }
     return report
