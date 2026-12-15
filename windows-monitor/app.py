@@ -632,6 +632,7 @@ class Monitor(threading.Thread):
                         if previous is not None:
                             previous["changed"]=time.monotonic()
                             previous["stalls"]=0
+                            previous["halt"]=False
                         self.events.put(("error",c,"RPC 응답 실패: "+(errors[0] if errors else "알 수 없는 오류")+" · 연결 복구 후 다시 판정"))
                         continue
                     height, agreeing = rpc_consensus(good)
@@ -826,7 +827,9 @@ class App:
                     if key in self.rows: self.tree.item(self.rows[key],values=values,tags=(tag,))
                     else: self.rows[key]=self.tree.insert("","end",values=values,tags=(tag,))
                 else: self.summary.configure(text=detail)
-                if kind=="halt" and c:
+                if kind=="error" and c:
+                    self.close_halt_window(c["chain_id"])
+                elif kind=="halt" and c:
                     now=time.time()
                     if now-self.last_alert.get(c["chain_id"],0)>=30:
                         self.last_alert[c["chain_id"]]=now
