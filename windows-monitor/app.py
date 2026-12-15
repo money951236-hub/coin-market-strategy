@@ -805,14 +805,8 @@ class Monitor(threading.Thread):
     def __init__(self, events, stop):
         super().__init__(daemon=True); self.events=events; self.stop=stop
         self.state={}
-        self.latest_rpc_tips={}
-        self.tip_lock=threading.Lock()
         self.chains=json.loads(CONFIG.read_text(encoding="utf-8"))["chains"]
         self.client=httpx.Client(timeout=TIMEOUT, headers={"User-Agent":"ChainPulse-Windows/0.2"})
-        self.last_market_sync=0
-        self.last_upbit_sync=0
-        self.last_bithumb_sync=0
-        self.upbit_credentials_notice=False
     def emit(self, kind, chain, detail):
         self.events.put((kind, chain, detail))
         try:
@@ -822,129 +816,11 @@ class Monitor(threading.Thread):
                 if new: w.writerow(["time_utc","event","chain","ticker","detail"])
                 w.writerow([datetime.now(timezone.utc).isoformat(),kind,chain["name"],chain["ticker"],detail])
         except Exception: logging.exception("event log write failed")
-    def sync_markets(self):
-        try:
-            markets=load_exchange_markets(self.client)
-            known={str(t).upper() for c in self.chains for t in c.get("tickers_affected",[c["ticker"]])}
-            unique={}
-            for m in markets:
-                unique.setdefault((m["exchange"],m["ticker"]),m)
-            unique_tickers={m["ticker"] for m in unique.values()}
-            unknown=[m for m in unique.values() if m["ticker"] not in known]
-            candidates=[m for m in unique.values() if m["ticker"] in known]
-            self.events.put(("info",None,f"거래소 목록 갱신: {len(unique_tickers)}개 고유 티커 / {len(unique)}개 거래소별 티커 항목 · 티커 일치 후보 {len({m['ticker'] for m in candidates})}개 · 미매핑 {len({m['ticker'] for m in unknown})}개"))
-            # Ticker matches are only candidates, not proof of the exchange's
-            # supported deposit/withdrawal network. Keep that distinction visible.
-            for m in candidates:
-                row={"chain_id":"candidate-"+m["ticker"],"name":m["name"],"ticker":m["ticker"]}
-                self.events.put(("candidate",row,f"{m['exchange']} {m['pair']} · {'거래대상' if m.get('market_role') == 'base' else '거래기준'} 티커 후보; 실제 입출금 네트워크는 미확인"))
-            for m in unknown:
-                row={"chain_id":"unmapped-"+m["ticker"],"name":m["name"],"ticker":m["ticker"]}
-                self.events.put(("unmapped",row,f"{m['exchange']} {m['pair']} · {'거래대상' if m.get('market_role') == 'base' else '거래기준'} 티커 후보 · 네트워크 연결 정보가 없어 블록 감시 불가"))
-            self.last_market_sync=time.monotonic()
-        except Exception as exc:
-            self.events.put(("info",None,f"거래소 상장목록 조회 실패: {str(exc)[:160]}"))
-    def sync_upbit_wallet_status(self):
-        access_key=keyring.get_password("ChainPulse", "upbit_access_key")
-        secret_key=keyring.get_password("ChainPulse", "upbit_secret_key")
-        if not access_key or not secret_key:
-            if not self.upbit_credentials_notice:
-                self.events.put(("info",None,"업비트 전체 입출금 네트워크 대조는 아직 시작되지 않았습니다 · '업비트 API 설정'에서 읽기 전용 키를 등록하면 실제 네트워크 목록과 미연결 항목을 확인합니다 · 키가 없어도 외부 RPC 블록 감시는 계속됩니다"))
-                self.upbit_credentials_notice=True
-            return
-        self.upbit_credentials_notice=False
-        try:
-            token=create_upbit_token(access_key, secret_key)
-            response=self.client.get(
-                "https://api.upbit.com/v1/status/wallet",
-                headers={"Authorization": f"Bearer {token}", "Accept":"application/json"},
-                timeout=12.0,
-            )
-            response.raise_for_status()
-            entries=parse_upbit_wallet_status(response.json())
-            for item in entries:
-                key=f"upbit-{item['currency']}-{item['net_type']}"
-                row={"chain_id":key,"name":f"{item['currency']} · {item['network_name']}","ticker":item["currency"]}
-                matched=resolve_exchange_network(item,self.chains)
-                mapping=(f"RPC 감시 연결: {matched['name']}" if matched else "RPC 감시 미연결: 등록된 체인 설정 없음")
-                with self.tip_lock:
-                    rpc_tip=self.latest_rpc_tips.get(matched["chain_id"]) if matched else None
-                height_note=compare_exchange_rpc_height(item,rpc_tip)
-                detail=(f"업비트 공식 상태 · 네트워크 {item['net_type']} · 입출금 {item['wallet_state']} · "
-                        f"블록 {item['block_state'] or '정보 없음'} · 높이 {item['block_height'] if item['block_height'] is not None else '정보 없음'} · "
-                        f"마지막 갱신 {item['block_updated_at'] or '정보 없음'} · 경과 {item['block_elapsed_minutes'] if item['block_elapsed_minutes'] is not None else '정보 없음'}분 · {mapping}" +
-                        (f" · {height_note}" if height_note else ""))
-                if is_exchange_status_warning(item) or height_note:
-                    reason=("거래소 측 경고이며 실제 체인 중단 확정은 아님" if is_exchange_status_warning(item) else "외부 RPC와의 비교 참고 경고")
-                    self.events.put(("exchange_warning",row,detail+" · "+reason))
-                else:
-                    self.events.put(("exchange_status",row,detail))
-            coverage=summarize_wallet_network_coverage(entries,self.chains)
-            self.events.put(("info",None,f"업비트 공식 지갑 상태 {coverage['total']}개 네트워크 · RPC 연결 {len(coverage['mapped'])}개 · 미연결 {len(coverage['unmapped'])}개"))
-            for item in coverage["unmapped"]:
-                row={"chain_id":f"upbit-unmapped-{item['currency']}-{item['net_type']}",
-                     "name":f"{item['currency']} · {item['net_type']}","ticker":item["currency"]}
-                self.events.put(("unmapped",row,"업비트 공식 입출금 네트워크는 확인됐지만 ChainPulse RPC 설정에 연결되지 않음 · 자동 추정 금지"))
-        except Exception as exc:
-            self.events.put(("info",None,f"업비트 공식 상태 조회 실패: {str(exc)[:180]} · 외부 RPC 감시는 계속"))
-
-    def sync_bithumb_wallet_status(self):
-        try:
-            network_catalog={}
-            try:
-                catalog_response=self.client.get(
-                    "https://api.bithumb.com/public/network-info",
-                    headers={"Accept":"application/json"},
-                    timeout=10.0,
-                )
-                catalog_response.raise_for_status()
-                network_catalog=parse_bithumb_public_network_catalog(catalog_response.json())
-            except Exception as catalog_exc:
-                self.events.put(("info",None,f"빗썸 네트워크 이름 목록 조회 실패: {str(catalog_exc)[:120]} · 식별자 원문으로 계속 표시"))
-            response=self.client.get(
-                "https://api.bithumb.com/public/assetsstatus/multichain/ALL",
-                headers={"Accept":"application/json"},
-                timeout=12.0,
-            )
-            response.raise_for_status()
-            entries=parse_bithumb_public_multichain_status(response.json(),network_catalog)
-            coverage=summarize_wallet_network_coverage(entries,self.chains)
-            self.events.put(("info",None,f"빗썸 공개 멀티체인 상태 {coverage['total']}개 자산·네트워크 조합 · RPC 연결 {len(coverage['mapped'])}개 · 미연결 {len(coverage['unmapped'])}개"))
-            for item in coverage["unmapped"]:
-                row={"chain_id":f"bithumb-unmapped-{item['currency']}-{item['net_type']}",
-                     "name":f"{item['currency']} · {item['network_name']}","ticker":item["currency"]}
-                self.events.put(("unmapped",row,f"빗썸 공개 API 네트워크 {item['network_name']}({item['net_type']})는 확인됐지만 ChainPulse RPC 설정에 연결되지 않음 · 자동 추정 금지"))
-            for item in entries:
-                row={"chain_id":f"bithumb-{item['currency']}-{item['net_type']}",
-                     "name":f"{item['currency']} · {item['network_name']}","ticker":item["currency"]}
-                matched=resolve_exchange_network(item,self.chains)
-                mapping=(f"RPC 감시 연결: {matched['name']}" if matched else "RPC 감시 미연결: 등록된 체인 설정 없음")
-                deposit={1:"가능",0:"중단"}.get(item["deposit_status"],"정보 없음")
-                withdrawal={1:"가능",0:"중단"}.get(item["withdrawal_status"],"정보 없음")
-                detail=(f"빗썸 공개 멀티체인 API · 네트워크 {item['network_name']}({item['net_type']}) · 입금 {deposit} · 출금 {withdrawal} · {mapping}")
-                if is_exchange_status_warning(item):
-                    self.events.put(("exchange_warning",row,detail+" · 거래소 입출금 경고이며 실제 체인 중단 확정은 아님"))
-                else:
-                    self.events.put(("exchange_status",row,detail))
-            self.events.put(("info",None,f"빗썸 공개 멀티체인 상태 {len(entries)}개 네트워크 갱신 완료"))
-        except Exception as exc:
-            self.events.put(("info",None,f"빗썸 공개 멀티체인 상태 조회 실패: {str(exc)[:180]} · 외부 RPC 감시는 계속"))
-
     def run(self):
         self.events.put(("info",None,f"등록된 {len(self.chains)}개 네트워크 감시 시작"))
-        with ThreadPoolExecutor(max_workers=12) as pool, ThreadPoolExecutor(max_workers=2) as status_pool:
+        with ThreadPoolExecutor(max_workers=12) as pool:
             while not self.stop.is_set():
                 started=time.monotonic()
-                if time.monotonic()-self.last_market_sync >= MARKET_REFRESH_SECONDS:
-                    self.sync_markets()
-                # Exchange status requests run separately so slow authenticated APIs
-                # never block the 10-second chain RPC polling loop.
-                if time.monotonic()-self.last_upbit_sync >= 60:
-                    self.last_upbit_sync=time.monotonic()
-                    status_pool.submit(self.sync_upbit_wallet_status)
-                if time.monotonic()-self.last_bithumb_sync >= 60:
-                    self.last_bithumb_sync=time.monotonic()
-                    status_pool.submit(self.sync_bithumb_wallet_status)
                 futures=[pool.submit(read_chain,self.client,c) for c in self.chains]
                 for future in as_completed(futures):
                     if self.stop.is_set(): break
@@ -952,8 +828,6 @@ class Monitor(threading.Thread):
                     except Exception as exc:
                         self.events.put(("info",None,f"감시 작업 오류: {str(exc)[:120]}")); continue
                     if not good:
-                        with self.tip_lock:
-                            self.latest_rpc_tips.pop(c["chain_id"], None)
                         # A monitoring/API outage is not evidence that the chain stopped.
                         # Restart the no-new-block timer after the next successful observation.
                         previous=self.state.get(c["chain_id"])
@@ -976,12 +850,6 @@ class Monitor(threading.Thread):
                             previous["halt"]=False
                         self.events.put(("warn",c,f"RPC {metric_label} 불일치 · 응답 {good} · 중단 판정 보류"))
                         continue
-                    if len(good) >= 2 and agreeing >= 2:
-                        with self.tip_lock:
-                            self.latest_rpc_tips[key]={"height":height,"agreeing":agreeing,"observed_at":now}
-                    else:
-                        with self.tip_lock:
-                            self.latest_rpc_tips.pop(key, None)
                     if is_expected_terminal_state(c, height):
                         self.state[key]={"height":height,"changed":now,"stalls":0,"halt":False}
                         self.events.put(("expected_frozen",c,f"예정된 네트워크 동결 확인 · 최종 높이 {height:,} · 중단 경보 제외"))
@@ -997,7 +865,7 @@ class Monitor(threading.Thread):
                         self.events.put(("warn",c,f"{metric_label} 역행 감지 · 재확인 필요 ({height:,})"))
                     else:
                         s["stalls"]+=1; elapsed=now-s["changed"]
-                        threshold=max(float(c.get("avg_block_time",5))*float(c.get("stall_multiplier",3)),float(c.get("minimum_stall_seconds",60)))
+                        threshold=600
                         if elapsed>=threshold and s["stalls"]>=3 and not s["halt"]:
                             s["halt"]=True
                             confidence="복수 RPC 높이 일치" if len(good)>=2 and agreeing>=2 else "단일 RPC만 응답 — 체인 중단 미확정, 공급자 장애 가능성 있음"
@@ -1018,7 +886,6 @@ class App:
         self.rows={}; self.last_alert={}; self.alert_windows={}
         top=ttk.Frame(root,padding=10); top.pack(fill="x")
         ttk.Label(top,text="업비트·빗썸 상장 코인 블록 생성 감시",font=("맑은 고딕",14,"bold")).pack(side="left")
-        ttk.Button(top,text="업비트 API 설정",command=self.upbit_settings).pack(side="right",padx=4)
         ttk.Button(top,text="Hedera API 설정",command=self.hedera_settings).pack(side="right",padx=4)
         ttk.Button(top,text="Luniverse 설정",command=self.luniverse_settings).pack(side="right",padx=4)
         ttk.Button(top,text="Sui API 설정",command=self.sui_settings).pack(side="right",padx=4)
@@ -1034,42 +901,8 @@ class App:
         self.tree.tag_configure("unmapped",foreground="#9a5b00")
         self.tree.tag_configure("exchange_warning",foreground="#b05a00")
         self.tree.tag_configure("candidate",foreground="#8a6d00")
-        ttk.Label(root,text=f"10초 간격 조회 · 거래소 목록 15분마다 갱신 · 기록: {LOGFILE}",padding=8).pack(anchor="w")
+        ttk.Label(root,text=f"10초마다 블록 높이 확인 · 10분간 변화가 없으면 경고 · 기록: {LOGFILE}",padding=8).pack(anchor="w")
         self.root.after(300,self.drain); self.root.protocol("WM_DELETE_WINDOW",self.close)
-    def upbit_settings(self):
-        win=tk.Toplevel(self.root); win.title("업비트 공식 상태 API 설정"); win.geometry("520x300")
-        win.transient(self.root); win.grab_set()
-        ttk.Label(win,text="업비트 API 키 (선택 사항)",font=("맑은 고딕",12,"bold")).pack(anchor="w",padx=16,pady=(16,8))
-        ttk.Label(win,text="읽기 전용으로 지갑/블록 상태만 조회합니다. API 키는 Windows 자격 증명 관리자에 저장됩니다.\n업비트 공식 문서상 이 서비스 상태 조회는 별도 권한 그룹 없이 제공되며, 호출 IP 등록이 필요합니다. 프로그램은 매매·출금 API를 호출하지 않습니다. 채팅이나 GitHub에는 입력하지 마세요.",wraplength=480).pack(anchor="w",padx=16,pady=4)
-        access=tk.StringVar(value=keyring.get_password("ChainPulse","upbit_access_key") or "")
-        secret=tk.StringVar(value=keyring.get_password("ChainPulse","upbit_secret_key") or "")
-        frame=ttk.Frame(win,padding=16); frame.pack(fill="x")
-        ttk.Label(frame,text="Access Key").grid(row=0,column=0,sticky="w",pady=5)
-        ttk.Entry(frame,textvariable=access,width=48).grid(row=0,column=1,sticky="ew",pady=5)
-        ttk.Label(frame,text="Secret Key").grid(row=1,column=0,sticky="w",pady=5)
-        ttk.Entry(frame,textvariable=secret,width=48,show="*").grid(row=1,column=1,sticky="ew",pady=5)
-        frame.columnconfigure(1,weight=1)
-        def save():
-            a=access.get().strip(); s=secret.get().strip()
-            try:
-                if a and s:
-                    keyring.set_password("ChainPulse","upbit_access_key",a)
-                    keyring.set_password("ChainPulse","upbit_secret_key",s)
-                    messagebox.showinfo("저장 완료","업비트 API 키를 Windows 자격 증명 관리자에 저장했습니다.\n감시 시작 후 1분 간격으로 공식 상태를 조회합니다.",parent=win)
-                elif not a and not s:
-                    for name in ("upbit_access_key","upbit_secret_key"):
-                        try: keyring.delete_password("ChainPulse",name)
-                        except keyring.errors.PasswordDeleteError: pass
-                    messagebox.showinfo("삭제 완료","저장된 업비트 API 키를 삭제했습니다.",parent=win)
-                else:
-                    messagebox.showwarning("입력 확인","Access Key와 Secret Key를 모두 입력하거나 모두 비워 주세요.",parent=win); return
-            except Exception as exc:
-                messagebox.showerror("저장 실패",f"Windows 자격 증명 관리자에 저장하지 못했습니다.\n{exc}",parent=win); return
-            win.destroy()
-        buttons=ttk.Frame(win,padding=(16,0)); buttons.pack(fill="x")
-        ttk.Button(buttons,text="저장",command=save).pack(side="right",padx=4)
-        ttk.Button(buttons,text="닫기",command=win.destroy).pack(side="right",padx=4)
-
     def luniverse_settings(self):
         win=tk.Toplevel(self.root); win.title("Luniverse LUK 네트워크 설정"); win.geometry("590x300")
         win.transient(self.root); win.grab_set()
@@ -1193,32 +1026,22 @@ class App:
                 kind,c,detail=self.events.get_nowait()
                 if c:
                     key=c["chain_id"]
-                    status={"ok":"정상","halt":"중단 의심","error":"연결 오류","warn":"확인 중","unmapped":"네트워크 미매핑","candidate":"티커 일치 후보","exchange_status":"거래소 공식 상태","exchange_warning":"거래소 경고","expected_frozen":"예정된 동결"}.get(kind,kind)
+                    status={"ok":"정상","halt":"10분 이상 블록 없음","error":"RPC 연결 확인 필요","warn":"확인 중","expected_frozen":"예정된 종료"}.get(kind,kind)
                     values=(c["name"],c["ticker"],status,detail)
-                    tag=kind if kind in ("ok","halt","unmapped","candidate","exchange_warning","expected_frozen") else ""
+                    tag=kind if kind in ("ok","halt","expected_frozen") else ""
                     if key in self.rows: self.tree.item(self.rows[key],values=values,tags=(tag,))
                     else: self.rows[key]=self.tree.insert("","end",values=values,tags=(tag,))
                 else: self.summary.configure(text=detail)
-                if kind in ("halt","exchange_warning") and c:
+                if kind=="halt" and c:
                     now=time.time()
-                    interval=30 if kind=="halt" else 60
-                    if now-self.last_alert.get(c["chain_id"],0)>=interval:
+                    if now-self.last_alert.get(c["chain_id"],0)>=30:
                         self.last_alert[c["chain_id"]]=now
                         try:
                             import winsound
                             winsound.MessageBeep(winsound.MB_ICONHAND)
                         except Exception:
                             self.root.bell()
-                        if kind=="halt":
-                            self.show_halt_window(c,detail)
-                        else:
-                            self.show_halt_window(
-                                c,detail,
-                                title="거래소 네트워크 경고",
-                                footer="거래소의 입출금/블록 상태 경고입니다. 실제 체인 중단 여부는 외부 RPC로 교차 확인하세요."
-                            )
-                elif kind=="exchange_status" and c:
-                    self.close_halt_window(c["chain_id"])
+                        self.show_halt_window(c,detail,title="블록 생성 10분 이상 정체")
                 elif kind=="복구" and c:
                     self.close_halt_window(c["chain_id"])
                     try:
