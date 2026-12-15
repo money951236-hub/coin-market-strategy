@@ -1,9 +1,8 @@
 from __future__ import annotations
 
 import json
-import os
-import re
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -12,100 +11,170 @@ import httpx
 BASE = Path(__file__).resolve().parent
 CHAINS_FILE = BASE / "chains.json"
 REPORT_FILE = BASE / "exchange_coverage_report.json"
-COINGECKO_ENDPOINT = "https://api.coingecko.com/api/v3/coins/list"
-PLATFORM_TO_CHAIN_ID = {
-    "ethereum": "ethereum", "polygon-pos": "polygon", "arbitrum-one": "arbitrum",
-    "optimistic-ethereum": "optimism", "base": "base", "avalanche": "avalanche",
-    "binance-smart-chain": "bnb_smart_chain", "solana": "solana", "tron": "tron",
-    "cardano": "cardano", "polkadot": "polkadot", "cosmos": "cosmoshub",
-    "near-protocol": "near", "celo": "celo", "cronos": "cronos_pos",
-    "linea": "linea", "scroll": "scroll", "zksync": "zksync_era",
-    "aptos": "aptos", "sui": "sui", "tezos": "tezos", "algorand": "algorand",
-    "hedera-hashgraph": "hedera", "stellar": "stellar", "ripple": "xrpl",
-    "bitcoin": "bitcoin", "dogecoin": "dogecoin", "bitcoin-cash": "bitcoincash",
-    "vechain": "vechain", "waves": "waves", "qtum": "qtum", "neo": "neo",
-    "multiversx": "multiversx", "filecoin": "filecoin", "arweave": "arweave",
-    "stacks": "stacks", "the-open-network": "ton_mainnet", "iota": "iota_mainnet",
-    "starknet": "starknet", "internet-computer": "icp_nns_subnet",
-    "terra": "terra_phoenix", "osmosis": "osmosis", "injective": "injective",
-    "sei": "sei", "kava": "kava", "celestia": "celestia", "axelar": "axelar",
-    "akash": "akash", "xpla": "xpla", "dydx": "dydx", "bittensor": "bittensor",
-}
+COINPAPRIKA_BASE = "https://api.coinpaprika.com/v1"
 MARKET_ENDPOINTS = {
     "Upbit": "https://api.upbit.com/v1/market/all",
     "Bithumb": "https://api.bithumb.com/v1/market/all",
 }
+# Exact CoinPaprika contract-platform IDs only. Unknown platforms are never guessed.
+PLATFORM_ID_TO_CHAIN_ID = {
+    "eth-ethereum": "ethereum",
+    "bsc-binance-smart-chain": "bnb_smart_chain",
+    "matic-polygon": "polygon",
+    "arb-arbitrum": "arbitrum",
+    "op-optimism": "optimism",
+    "base-base": "base",
+    "avax-avalanche": "avalanche",
+    "sol-solana": "solana",
+    "trx-tron": "tron",
+    "cro-cronos": "cronos_pos",
+    "klay-klaytn": "kaia",
+    "ftm-fantom": "sonic",
+    "near-near-protocol": "near",
+    "ada-cardano": "cardano",
+    "dot-polkadot": "polkadot",
+    "kusama-kusama": "kusama",
+    "atom-cosmos": "cosmoshub",
+    "osmo-osmosis": "osmosis",
+    "inj-injective": "injective",
+    "sei-sei": "sei",
+    "tia-celestia": "celestia",
+    "axl-axelar": "axelar",
+    "akt-akash": "akash",
+    "kava-kava": "kava",
+    "sui-sui": "sui",
+    "apt-aptos": "aptos",
+    "ton-toncoin": "ton_mainnet",
+    "xtz-tezos": "tezos",
+    "algo-algorand": "algorand",
+    "hbar-hedera-hashgraph": "hedera",
+    "xlm-stellar": "stellar",
+    "xrp-xrp": "xrpl",
+    "btc-bitcoin": "bitcoin",
+    "doge-dogecoin": "dogecoin",
+    "bch-bitcoin-cash": "bitcoincash",
+    "xec-ecash": "ecash",
+    "vet-vechain": "vechain",
+    "waves-waves": "waves",
+    "qtum-qtum": "qtum",
+    "neo-neo": "neo",
+    "egld-elrond": "multiversx",
+    "fil-filecoin": "filecoin",
+    "ar-arweave": "arweave",
+    "stx-stacks": "stacks",
+    "iota-iota": "iota_mainnet",
+    "strk-starknet": "starknet",
+    "icp-internet-computer": "icp_nns_subnet",
+    "luna-terra": "terra_phoenix",
+    "dydx-dydx": "dydx",
+    "btt-bittensor": "bittensor",
+    "xpla-xpla": "xpla",
+}
+USER_AGENT = "ChainPulse-Coverage-Audit/1.0"
 
 
 def extract_asset_tickers(markets):
-    """Return base-asset tickers from public market-pair data."""
+    """Return unique base-asset tickers from public exchange market-pair data."""
     tickers = set()
     for item in markets:
         market = str(item.get("market", "")).strip().upper()
-        if "-" in market:
-            ticker = market.split("-", 1)[1]
-        else:
-            ticker = market
+        ticker = market.split("-", 1)[-1] if market else ""
         if ticker:
             tickers.add(ticker)
     return sorted(tickers)
 
 
 def normalize_name(value):
-    return re.sub(r"[^a-z0-9]", "", str(value or "").lower())
+    return "".join(ch.lower() for ch in str(value or "") if ch.isalnum())
 
 
-def build_metadata_candidates(exchange_markets, coingecko_coins):
-    """Match exchange assets to public asset metadata by symbol and exact normalized name."""
+def build_metadata_candidates(exchange_markets, coinpaprika_coins, contracts_by_coin):
+    """Match exchange asset name+symbol to public contract data; candidates only."""
     result = {}
     for exchange, markets in exchange_markets.items():
-        rows = []
         unique = {}
         for item in markets:
             market = str(item.get("market", "")).strip().upper()
             ticker = market.split("-", 1)[-1] if market else ""
-            name = item.get("english_name") or item.get("korean_name") or ""
+            name = item.get("english_name") or ""
             if ticker:
                 unique[ticker] = name
+        rows = []
         for ticker, name in sorted(unique.items()):
             exact = [
-                coin for coin in coingecko_coins
+                coin for coin in coinpaprika_coins
                 if str(coin.get("symbol", "")).upper() == ticker
                 and normalize_name(coin.get("name")) == normalize_name(name)
             ]
+            coin_ids = sorted(coin.get("id", "") for coin in exact if coin.get("id"))
             platform_ids = sorted({
-                PLATFORM_TO_CHAIN_ID[platform]
-                for coin in exact
-                for platform in (coin.get("platforms") or {})
-                if platform in PLATFORM_TO_CHAIN_ID
+                chain_id
+                for coin_id in coin_ids
+                for chain_id in contracts_by_coin.get(coin_id, set())
             })
             rows.append({
                 "ticker": ticker,
                 "exchange_asset_name": name,
-                "metadata_match_count": len(exact),
-                "metadata_coin_ids": sorted(coin.get("id", "") for coin in exact),
+                "metadata_coin_ids": coin_ids,
                 "platform_chain_candidates": platform_ids,
-                "status": "metadata_candidate" if platform_ids else "no_exact_metadata_platform_match",
+                "status": "metadata_candidate" if platform_ids else "no_exact_contract_platform_match",
             })
         result[exchange] = rows
     return result
 
 
+def fetch_contract_catalog(client):
+    """Fetch CoinPaprika platform contracts only for explicitly mapped platforms."""
+    platforms_response = client.get(f"{COINPAPRIKA_BASE}/contracts")
+    platforms_response.raise_for_status()
+    platforms = platforms_response.json()
+    if not isinstance(platforms, list):
+        raise ValueError("Unexpected CoinPaprika platform-list response")
+    selected = sorted(set(platforms).intersection(PLATFORM_ID_TO_CHAIN_ID))
+    contracts_by_coin = defaultdict(set)
+    errors = {}
+    def fetch_one(platform_id):
+        response = client.get(f"{COINPAPRIKA_BASE}/contracts/{platform_id}")
+        response.raise_for_status()
+        payload = response.json()
+        if not isinstance(payload, list):
+            raise ValueError("Unexpected platform-contract response")
+        return platform_id, payload
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        futures = {pool.submit(fetch_one, platform_id): platform_id for platform_id in selected}
+        for future in as_completed(futures):
+            platform_id = futures[future]
+            try:
+                _, contracts = future.result()
+                chain_id = PLATFORM_ID_TO_CHAIN_ID[platform_id]
+                for contract in contracts:
+                    coin_id = contract.get("id")
+                    if coin_id:
+                        contracts_by_coin[coin_id].add(chain_id)
+            except Exception as exc:
+                errors[platform_id] = str(exc)[:200]
+    return dict(contracts_by_coin), {
+        "platforms_available": len(platforms),
+        "platforms_checked": len(selected),
+        "platforms_with_errors": errors,
+        "contract_coin_ids": len(contracts_by_coin),
+    }
+
+
 def build_coverage_report(exchange_markets, chains):
-    """List ticker-based candidates only; never resolve a network from a ticker."""
+    """List existing ticker matches as candidates; never resolve by ticker alone."""
     candidates = defaultdict(set)
     for chain in chains:
         chain_id = chain.get("chain_id")
         for ticker in chain.get("tickers_affected") or [chain.get("ticker")]:
             if ticker and chain_id:
                 candidates[str(ticker).upper()].add(chain_id)
-
     report = {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "important_limitation": (
-            "Ticker matches are candidate references only, not verified network mappings. "
-            "No ticker is automatically assigned to a chain. Exchange network identifiers "
-            "must be confirmed from authoritative network-specific information."
+            "Ticker matches and third-party contract-platform matches are candidates only, "
+            "not verified exchange deposit-network mappings. No asset is automatically "
+            "assigned to a chain. Exchange network identifiers require authoritative confirmation."
         ),
         "exchanges": {},
     }
@@ -115,11 +184,7 @@ def build_coverage_report(exchange_markets, chains):
         for ticker in assets:
             ids = sorted(candidates.get(ticker, set()))
             status = "unmapped" if not ids else "candidate" if len(ids) == 1 else "ambiguous"
-            rows.append({
-                "ticker": ticker,
-                "status": status,
-                "candidate_chain_ids": ids,
-            })
+            rows.append({"ticker": ticker, "status": status, "candidate_chain_ids": ids})
         counts = {key: sum(row["status"] == key for row in rows)
                   for key in ("candidate", "ambiguous", "unmapped")}
         report["exchanges"][exchange] = {
@@ -135,49 +200,49 @@ def main():
     chains = json.loads(CHAINS_FILE.read_text(encoding="utf-8"))["chains"]
     fetched = {}
     errors = {}
-    coingecko_coins = []
     metadata_error = None
-    with httpx.Client(timeout=20, headers={"User-Agent": "ChainPulse-Coverage-Audit/1.0"}) as client:
+    contract_stats = {}
+    contracts_by_coin = {}
+    coinpaprika_coins = []
+    with httpx.Client(timeout=30, headers={"User-Agent": USER_AGENT}) as client:
         for exchange, url in MARKET_ENDPOINTS.items():
             try:
                 response = client.get(url)
                 response.raise_for_status()
                 payload = response.json()
                 if not isinstance(payload, list):
-                    raise ValueError("Unexpected market-list response format")
+                    raise ValueError("Unexpected exchange market-list response")
                 fetched[exchange] = payload
             except Exception as exc:
                 errors[exchange] = str(exc)[:300]
         try:
-            headers = {}
-            api_key = os.getenv("COINGECKO_DEMO_API_KEY")
-            if api_key:
-                headers["x-cg-demo-api-key"] = api_key
-            response = client.get(COINGECKO_ENDPOINT, params={"include_platform": "true"}, headers=headers)
+            response = client.get(f"{COINPAPRIKA_BASE}/coins")
             response.raise_for_status()
-            payload = response.json()
-            if not isinstance(payload, list):
-                raise ValueError("Unexpected CoinGecko coin-list response format")
-            coingecko_coins = payload
+            coinpaprika_coins = response.json()
+            if not isinstance(coinpaprika_coins, list):
+                raise ValueError("Unexpected CoinPaprika coin-list response")
+            contracts_by_coin, contract_stats = fetch_contract_catalog(client)
         except Exception as exc:
             metadata_error = str(exc)[:300]
 
     report = build_coverage_report(fetched, chains)
-    report["metadata_source"] = "CoinGecko /coins/list?include_platform=true"
+    report["metadata_source"] = "CoinPaprika public coin list and mapped contract-platform directories"
     report["metadata_fetch_error"] = metadata_error
-    report["metadata_candidates"] = build_metadata_candidates(fetched, coingecko_coins)
+    report["contract_catalog"] = contract_stats
+    report["metadata_candidates"] = build_metadata_candidates(fetched, coinpaprika_coins, contracts_by_coin)
     report["fetch_errors"] = errors
     REPORT_FILE.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps({
         "report": str(REPORT_FILE),
         "fetch_errors": errors,
         "metadata_fetch_error": metadata_error,
-        "metadata_candidate_counts": {name: sum(row["status"] == "metadata_candidate" for row in rows) for name, rows in report["metadata_candidates"].items()},
+        "contract_catalog": contract_stats,
+        "metadata_candidate_counts": {
+            name: sum(row["status"] == "metadata_candidate" for row in rows)
+            for name, rows in report["metadata_candidates"].items()
+        },
         "exchanges": {
-            name: {
-                "unique_assets": data["unique_asset_count"],
-                "counts": data["counts"],
-            }
+            name: {"unique_assets": data["unique_asset_count"], "counts": data["counts"]}
             for name, data in report["exchanges"].items()
         },
     }, ensure_ascii=False, indent=2))
