@@ -107,12 +107,18 @@ class ExchangeCoverageAuditTests(unittest.TestCase):
             {"net_type": "BSC", "net_name": "BNB Smart Chain"},
             {"net_type": "DOT", "net_name": "Polkadot Asset Hub"},
             {"net_type": "UNKNOWN", "net_name": "Unknown Network"},
+            {"net_type": "CRO", "net_name": "Cronos"},
+            {"net_type": "QKC", "net_name": "QuarkChain"},
         ], chains)
         self.assertEqual(rows[0]["chain_id"], "ethereum")
         self.assertEqual(rows[1]["chain_id"], "bnb_smart_chain")
         self.assertEqual(rows[2]["chain_id"], "polkadot_asset_hub")
         self.assertIsNone(rows[3]["chain_id"])
         self.assertEqual(rows[3]["mapping_status"], "unresolved")
+        self.assertIsNone(rows[4]["chain_id"])
+        self.assertEqual(rows[4]["mapping_status"], "requires_manual_network_review")
+        self.assertIsNone(rows[5]["chain_id"])
+        self.assertEqual(rows[5]["mapping_status"], "requires_manual_network_review")
 
     def test_normalizes_asset_names_without_loose_substring_matching(self):
         self.assertEqual(normalize_name("Aptos (APT)"), "aptosapt")
