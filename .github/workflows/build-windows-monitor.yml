@@ -28,6 +28,17 @@ jobs:
       - name: Run adapter tests
         run: |
           python -m unittest discover -s windows-monitor/tests -v
+      - name: Probe Bithumb public network identifiers only
+        continue-on-error: true
+        run: |
+          python windows-monitor/tests/probe_bithumb_network_info.py
+      - name: Upload Bithumb network identifier probe
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChainPulse-Bithumb-Network-Info-Probe
+          path: windows-monitor/bithumb_network_info_probe.json
+          if-no-files-found: warn
       - name: Audit current Upbit and Bithumb listings
         continue-on-error: true
         run: |
