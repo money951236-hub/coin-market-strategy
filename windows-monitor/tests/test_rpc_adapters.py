@@ -828,3 +828,21 @@ class LuniverseAdapterTests(unittest.TestCase):
         config_path = Path(__file__).resolve().parents[1] / "chains.json"
         chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
         self.assertEqual(app.resolve_exchange_network({"currency":"LUK","net_type":"LUK"}, chains)["chain_id"], "luniverse")
+
+
+class PublicEvmFallbackConfigTests(unittest.TestCase):
+    def test_zero_g_has_publicnode_fallback(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        zero_g = next(chain for chain in chains if chain["chain_id"] == "zero_g")
+        self.assertIn("https://evmrpc.0g.ai", zero_g["rpc_endpoints"])
+        self.assertIn("https://0g-rpc.publicnode.com", zero_g["rpc_endpoints"])
+        self.assertEqual(len(zero_g["rpc_endpoints"]), len(set(zero_g["rpc_endpoints"])))
+
+    def test_metal_l2_has_official_rpc_fallback(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        metal_l2 = next(chain for chain in chains if chain["chain_id"] == "metal_l2")
+        self.assertIn("https://metall2.drpc.org", metal_l2["rpc_endpoints"])
+        self.assertIn("https://rpc.metall2.com", metal_l2["rpc_endpoints"])
+        self.assertEqual(len(metal_l2["rpc_endpoints"]), len(set(metal_l2["rpc_endpoints"])))
