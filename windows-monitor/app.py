@@ -14,6 +14,7 @@ BASE = Path(getattr(__import__("sys"), "_MEIPASS", Path(__file__).parent))
 CONFIG = BASE / "chains.json"
 LOGFILE = APP_DIR / "events.csv"
 POLL_SECONDS = 10
+STALL_THRESHOLD_SECONDS = 600
 MARKET_REFRESH_SECONDS = 900
 TIMEOUT = 4.5
 
@@ -594,8 +595,7 @@ class Monitor(threading.Thread):
                         self.events.put(("warn",c,f"{metric_label} 역행 감지 · 재확인 필요 ({height:,})"))
                     else:
                         s["stalls"]+=1; elapsed=now-s["changed"]
-                        threshold=600
-                        if elapsed>=threshold and s["stalls"]>=3 and not s["halt"]:
+                        if elapsed>=STALL_THRESHOLD_SECONDS and s["stalls"]>=3 and not s["halt"]:
                             s["halt"]=True
                             confidence="복수 RPC 높이 일치" if len(good)>=2 and agreeing>=2 else "단일 RPC만 응답 — 체인 중단 미확정, 공급자 장애 가능성 있음"
                             self.emit("중단 의심",c,f"{metric_label} {height:,} 변화 없음 {elapsed:.0f}초 · {confidence}")
