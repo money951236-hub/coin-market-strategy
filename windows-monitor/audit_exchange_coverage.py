@@ -140,6 +140,33 @@ def build_coingecko_metadata_candidates(exchange_markets, coingecko_coins, allow
 
 
 
+def build_coingecko_manual_review_queue(coingecko_candidates):
+    """Separate single-platform and multi-platform metadata candidates for human review."""
+    queue = {}
+    for exchange, rows in coingecko_candidates.items():
+        single, multiple = [], []
+        for row in rows:
+            chains = row.get("coingecko_platform_chain_candidates", [])
+            if not chains:
+                continue
+            item = {
+                "ticker": row["ticker"],
+                "exchange_asset_name": row.get("exchange_asset_name", ""),
+                "coingecko_coin_ids": row.get("coingecko_coin_ids", []),
+                "candidate_chain_ids": chains,
+                "review_status": "unverified_manual_review_required",
+                "warning": "CoinGecko contract platform does not prove the exchange-supported deposit network.",
+            }
+            (single if len(chains) == 1 else multiple).append(item)
+        queue[exchange] = {
+            "single_platform_candidates": single,
+            "multi_platform_candidates": multiple,
+            "single_platform_count": len(single),
+            "multi_platform_count": len(multiple),
+            "verified_exchange_mappings": 0,
+        }
+    return queue
+
 def extract_asset_tickers(markets):
     """Return unique base-asset tickers from public exchange market-pair data."""
     tickers = set()
@@ -417,6 +444,7 @@ def main():
         "purpose": "exact asset name+symbol and contract platform candidate discovery only",
         "platform_ids_mapped": len(COINGECKO_PLATFORM_ID_TO_CHAIN_ID),
         "candidates": coingecko_candidates,
+        "manual_review_queue": build_coingecko_manual_review_queue(coingecko_candidates),
         "exchange_network_mapping_verified": False,
         "coin_to_network_mapping_performed_as_verified": False
     }
