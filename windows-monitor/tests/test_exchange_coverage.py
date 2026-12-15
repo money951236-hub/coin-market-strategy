@@ -1,9 +1,11 @@
+import json
 import sys
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from audit_exchange_coverage import (
+    PLATFORM_ID_TO_CHAIN_ID,
     build_coverage_report,
     build_metadata_candidates,
     extract_asset_tickers,
@@ -56,6 +58,18 @@ class ExchangeCoverageAuditTests(unittest.TestCase):
         self.assertEqual(rows[0]["metadata_coin_ids"], ["example-token"])
         self.assertEqual(rows[0]["platform_chain_candidates"], ["ethereum"])
         self.assertEqual(rows[0]["status"], "metadata_candidate")
+
+    def test_all_platform_mappings_target_a_real_chain_catalog_entry(self):
+        catalog = json.loads((Path(__file__).resolve().parents[1] / "chains.json").read_text(encoding="utf-8"))
+        chain_ids = {chain["chain_id"] for chain in catalog["chains"]}
+        self.assertTrue(PLATFORM_ID_TO_CHAIN_ID)
+        self.assertEqual(set(PLATFORM_ID_TO_CHAIN_ID.values()) - chain_ids, set())
+
+    def test_ambiguous_or_unverified_platforms_are_not_inferred(self):
+        self.assertNotIn("bsc-binance-smart-chain", PLATFORM_ID_TO_CHAIN_ID)
+        self.assertNotIn("cro-crypto-com-chain", PLATFORM_ID_TO_CHAIN_ID)
+        self.assertNotIn("ftm-fantom", PLATFORM_ID_TO_CHAIN_ID)
+        self.assertNotIn("dot-polkadot", PLATFORM_ID_TO_CHAIN_ID)
 
     def test_normalizes_asset_names_without_loose_substring_matching(self):
         self.assertEqual(normalize_name("Aptos (APT)"), "aptosapt")
