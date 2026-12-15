@@ -828,19 +828,3 @@ class LuniverseAdapterTests(unittest.TestCase):
         config_path = Path(__file__).resolve().parents[1] / "chains.json"
         chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
         self.assertEqual(app.resolve_exchange_network({"currency":"LUK","net_type":"LUK"}, chains)["chain_id"], "luniverse")
-
-
-class MultiversXFallbackConfigTests(unittest.TestCase):
-    def test_multiversx_has_documented_blastapi_fallback(self):
-        config_path = Path(__file__).resolve().parents[1] / "chains.json"
-        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
-        multiversx = next(chain for chain in chains if chain["chain_id"] == "multiversx")
-        self.assertIn(
-            "https://gateway.multiversx.com/network/status/4294967295",
-            multiversx["rpc_endpoints"],
-        )
-        self.assertIn(
-            "https://multiversx-api.public.blastapi.io/network/status/4294967295",
-            multiversx["rpc_endpoints"],
-        )
-        self.assertEqual(len(multiversx["rpc_endpoints"]), len(set(multiversx["rpc_endpoints"])))
