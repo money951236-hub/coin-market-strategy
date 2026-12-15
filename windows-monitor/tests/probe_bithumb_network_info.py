@@ -38,8 +38,18 @@ def main():
         response.raise_for_status()
         payload = response.json()
         report["json_type"] = type(payload).__name__
-        report["payload_preview_redacted"] = safe_value(payload)
-        report["usable_for_mapping"] = isinstance(payload, (dict, list))
+        data = payload.get("data") if isinstance(payload, dict) else payload
+        identifiers = []
+        if isinstance(data, list):
+            for item in data:
+                if isinstance(item, dict):
+                    net_type = item.get("net_type")
+                    net_name = item.get("net_name")
+                    if isinstance(net_type, str) and isinstance(net_name, str):
+                        identifiers.append({"net_type": net_type[:80], "net_name": net_name[:180]})
+        report["network_identifiers_only"] = identifiers
+        report["network_identifier_count"] = len(identifiers)
+        report["usable_for_mapping"] = bool(identifiers)
     except Exception as exc:
         report["error"] = f"{type(exc).__name__}: {str(exc)[:300]}"
         report["usable_for_mapping"] = False
