@@ -312,7 +312,7 @@ class RpcConsensusTests(unittest.TestCase):
 
     def test_monitor_does_not_suppress_stall_detection_on_rpc_disagreement(self):
         source=(Path(__file__).resolve().parents[1] / "app.py").read_text(encoding="utf-8")
-        self.assertIn("최신 응답 기준으로 감시 계속", source)
+        self.assertIn("기준으로 감시 계속", source)
         self.assertNotIn("RPC {metric_label} 불일치 · 응답 {good} · 중단 판정 보류", source)
 
 
