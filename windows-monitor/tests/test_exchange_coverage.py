@@ -12,6 +12,7 @@ from audit_exchange_coverage import (
     normalize_name,
     map_bithumb_network_identifiers,
     build_coingecko_metadata_candidates,
+    build_coingecko_manual_review_queue,
 )
 
 
@@ -142,6 +143,22 @@ class ExchangeCoverageAuditTests(unittest.TestCase):
         self.assertEqual(rows[0]["status"], "metadata_candidate")
         self.assertEqual(rows[1]["coingecko_platform_chain_candidates"], [])
         self.assertEqual(rows[1]["status"], "no_exact_contract_platform_match")
+
+    def test_manual_review_queue_separates_single_and_multi_platform_candidates(self):
+        queue = build_coingecko_manual_review_queue({"Upbit": [
+            {"ticker": "AAA", "exchange_asset_name": "Example A",
+             "coingecko_coin_ids": ["aaa"], "coingecko_platform_chain_candidates": ["ethereum"]},
+            {"ticker": "BBB", "exchange_asset_name": "Example B",
+             "coingecko_coin_ids": ["bbb"], "coingecko_platform_chain_candidates": ["ethereum", "base"]},
+            {"ticker": "CCC", "exchange_asset_name": "Example C",
+             "coingecko_coin_ids": [], "coingecko_platform_chain_candidates": []},
+        ]})["Upbit"]
+        self.assertEqual(queue["single_platform_count"], 1)
+        self.assertEqual(queue["multi_platform_count"], 1)
+        self.assertEqual(queue["verified_exchange_mappings"], 0)
+        self.assertEqual(queue["single_platform_candidates"][0]["review_status"],
+                         "unverified_manual_review_required")
+        self.assertIn("does not prove", queue["multi_platform_candidates"][0]["warning"])
 
     def test_normalizes_asset_names_without_loose_substring_matching(self):
         self.assertEqual(normalize_name("Aptos (APT)"), "aptosapt")
