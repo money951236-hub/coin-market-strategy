@@ -46,71 +46,6 @@ def probe(chain):
 
 
 
-def probe_bithumb_multichain_status():
-    """Inspect Bithumb's unauthenticated legacy multichain status API shape.
-
-    Keep only public field names and a few status values in the report. This
-    diagnostic does not infer chain mappings or make trading/withdrawal calls.
-    """
-    url = "https://api.bithumb.com/public/assetsstatus/multichain/ALL"
-    try:
-        with httpx.Client(timeout=10.0, headers={"User-Agent": "ChainPulse-Live-Smoke/1.0"}) as client:
-            response = client.get(url)
-            response.raise_for_status()
-            payload = response.json()
-        data = payload.get("data") if isinstance(payload, dict) else None
-        result = {
-            "endpoint": url,
-            "ok": isinstance(payload, dict) and str(payload.get("status", "")) in ("0000", "000", "0", "success"),
-            "http_status": response.status_code,
-            "api_status": payload.get("status") if isinstance(payload, dict) else None,
-            "message": str(payload.get("message", ""))[:160] if isinstance(payload, dict) else None,
-            "top_level_keys": sorted(payload.keys()) if isinstance(payload, dict) else [],
-            "data_type": type(data).__name__,
-            "data_count": len(data) if isinstance(data, (dict, list)) else None,
-            "sample_keys": [],
-            "sample_value_keys": [],
-            "sample_values": [],
-        }
-        if isinstance(data, list):
-            result["network_row_count"] = len(data)
-            result["currency_count"] = len({str(item.get("currency", "")).upper() for item in data
-                if isinstance(item, dict) and item.get("currency")})
-            result["network_types"] = sorted({str(item.get("net_type", "")).upper() for item in data
-                if isinstance(item, dict) and item.get("net_type")})
-            result["status_pairs"] = sorted({
-                f"{item.get('deposit_status')}:{item.get('withdrawal_status')}"
-                for item in data if isinstance(item, dict)
-            })
-        if isinstance(data, dict):
-            sample_items = list(data.items())[:5]
-            result["sample_keys"] = [str(key) for key, _ in sample_items]
-            for key, value in sample_items[:3]:
-                if isinstance(value, dict):
-                    result["sample_value_keys"] = sorted(value.keys())
-                    result["sample_values"].append({"key": str(key), "value": {
-                        k: value[k] for k in value.keys()
-                        if k in ("deposit_status", "withdrawal_status", "net_type", "network", "network_name")
-                    }})
-                elif isinstance(value, list):
-                    result["sample_value_keys"] = sorted(value[0].keys()) if value and isinstance(value[0], dict) else []
-                    result["sample_values"].append({"key": str(key), "items": len(value),
-                        "first_item": {k: value[0][k] for k in value[0].keys()
-                            if k in ("deposit_status", "withdrawal_status", "net_type", "network", "network_name")}
-                        if value and isinstance(value[0], dict) else None})
-        elif isinstance(data, list):
-            result["sample_keys"] = [str(i) for i in range(min(5, len(data)))]
-            if data and isinstance(data[0], dict):
-                result["sample_value_keys"] = sorted(data[0].keys())
-                result["sample_values"] = [{k: item[k] for k in item.keys()
-                    if k in ("currency", "deposit_status", "withdrawal_status", "net_type", "network", "network_name")}
-                    for item in data[:3] if isinstance(item, dict)]
-        return result
-    except Exception as exc:
-        return {"endpoint": url, "ok": False,
-                "error": f"{type(exc).__name__}: {str(exc)[:200]}"}
-
-
 def probe_bithumb_network_info():
     """Inspect Bithumb's public network metadata endpoint without guessing fields."""
     url = "https://api.bithumb.com/public/network-info"
@@ -153,8 +88,6 @@ def main():
     chains = config["chains"]
     with concurrent.futures.ThreadPoolExecutor(max_workers=10) as pool:
         results = list(pool.map(probe, chains))
-
-    bithumb_public_status = probe_bithumb_multichain_status()
     bithumb_network_info = probe_bithumb_network_info()
     bithumb_catalog = bithumb_network_info.get("network_catalog", [])
     bithumb_mapping = []
@@ -174,7 +107,6 @@ def main():
         "meaning": "Endpoint reachability snapshot only; not proof of chain health or halt.",
         "network_count": len(chains),
         "networks": [],
-        "bithumb_public_multichain_status": bithumb_public_status,
         "bithumb_public_network_info": bithumb_network_info,
         "bithumb_network_mapping": {
             "total_network_types": len(bithumb_mapping),
@@ -221,9 +153,6 @@ def main():
     report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     lines += ["", f"Summary: {passed}/{len(chains)} networks had at least one responding endpoint; "
               f"{failed} unavailable at test time.", "",
-              f"Bithumb public multichain status endpoint: {'PASS' if bithumb_public_status.get('ok') else 'CHECK'} · "
-              f"HTTP {bithumb_public_status.get('http_status', 'n/a')} · data type {bithumb_public_status.get('data_type', 'n/a')} · "
-              f"records {bithumb_public_status.get('data_count', 'n/a')}", "",
               f"Bithumb public network-info endpoint: {'PASS' if bithumb_network_info.get('ok') else 'CHECK'} · "
               f"HTTP {bithumb_network_info.get('http_status', 'n/a')} · data type {bithumb_network_info.get('data_type', 'n/a')} · "
               f"records {bithumb_network_info.get('data_count', 'n/a')}", "",
