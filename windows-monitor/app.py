@@ -639,14 +639,10 @@ class Monitor(threading.Thread):
                     metric_label = c.get("progress_label", "높이")
                     now=time.monotonic(); key=c["chain_id"]
                     if len(good) >= 2 and agreeing < 2:
-                        # Conflicting providers are not evidence of a chain halt.
-                        previous=self.state.get(key)
-                        if previous is not None:
-                            previous["changed"]=now
-                            previous["stalls"]=0
-                            previous["halt"]=False
-                        self.events.put(("warn",c,f"RPC {metric_label} 불일치 · 응답 {good} · 중단 판정 보류"))
-                        continue
+                        # Provider tips may be temporarily out of sync. rpc_consensus
+                        # selects the freshest reported tip when no quorum exists;
+                        # keep monitoring it instead of suppressing halt detection.
+                        self.events.put(("warn",c,f"RPC {metric_label} 불일치 · 최신 응답 {height:,} 기준으로 감시 계속 · 응답 {good}"))
                     if is_expected_terminal_state(c, height):
                         self.state[key]={"height":height,"changed":now,"stalls":0,"halt":False}
                         self.events.put(("expected_frozen",c,f"예정된 네트워크 동결 확인 · 최종 높이 {height:,} · 중단 경보 제외"))
@@ -664,7 +660,9 @@ class Monitor(threading.Thread):
                         s["stalls"]+=1; elapsed=now-s["changed"]
                         if elapsed>=STALL_THRESHOLD_SECONDS and s["stalls"]>=3 and not s["halt"]:
                             s["halt"]=True
-                            confidence="복수 RPC 높이 일치" if len(good)>=2 and agreeing>=2 else "단일 RPC만 응답 — 체인 중단 미확정, 공급자 장애 가능성 있음"
+                            confidence=("복수 RPC 높이 일치" if len(good)>=2 and agreeing>=2 else
+                                        "RPC 높이 불일치 — 최신 응답 기준, 체인 중단 미확정" if len(good)>=2 else
+                                        "단일 RPC만 응답 — 체인 중단 미확정, 공급자 장애 가능성 있음")
                             self.emit("중단 의심",c,f"{metric_label} {height:,} 변화 없음 {elapsed:.0f}초 · {confidence}")
                             self.events.put(("halt",c,f"중단 의심 · {elapsed:.0f}초 · {confidence}"))
                         elif s["halt"]:
