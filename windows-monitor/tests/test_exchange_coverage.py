@@ -10,6 +10,7 @@ from audit_exchange_coverage import (
     build_metadata_candidates,
     extract_asset_tickers,
     normalize_name,
+    map_bithumb_network_identifiers,
 )
 
 
@@ -92,6 +93,26 @@ class ExchangeCoverageAuditTests(unittest.TestCase):
         self.assertNotIn("cro-crypto-com-chain", PLATFORM_ID_TO_CHAIN_ID)
         self.assertNotIn("ftm-fantom", PLATFORM_ID_TO_CHAIN_ID)
         self.assertNotIn("dot-polkadot", PLATFORM_ID_TO_CHAIN_ID)
+
+
+    def test_maps_bithumb_network_identifiers_without_mapping_coins(self):
+        chains = [
+            {"chain_id": "ethereum", "name": "Ethereum", "ticker": "ETH", "tickers_affected": ["ETH"]},
+            {"chain_id": "bnb_smart_chain", "name": "BNB Smart Chain", "ticker": "BNB", "tickers_affected": ["BNB"]},
+            {"chain_id": "polkadot", "name": "Polkadot", "ticker": "DOT", "tickers_affected": ["DOT"]},
+            {"chain_id": "polkadot_asset_hub", "name": "Polkadot Asset Hub", "ticker": "DOT", "tickers_affected": ["DOT"]},
+        ]
+        rows = map_bithumb_network_identifiers([
+            {"net_type": "ETH", "net_name": "Ethereum"},
+            {"net_type": "BSC", "net_name": "BNB Smart Chain"},
+            {"net_type": "DOT", "net_name": "Polkadot Asset Hub"},
+            {"net_type": "UNKNOWN", "net_name": "Unknown Network"},
+        ], chains)
+        self.assertEqual(rows[0]["chain_id"], "ethereum")
+        self.assertEqual(rows[1]["chain_id"], "bnb_smart_chain")
+        self.assertEqual(rows[2]["chain_id"], "polkadot_asset_hub")
+        self.assertIsNone(rows[3]["chain_id"])
+        self.assertEqual(rows[3]["mapping_status"], "unresolved")
 
     def test_normalizes_asset_names_without_loose_substring_matching(self):
         self.assertEqual(normalize_name("Aptos (APT)"), "aptosapt")
