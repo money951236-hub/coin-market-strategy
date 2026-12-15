@@ -50,6 +50,17 @@ jobs:
           name: ChainPulse-RPC-Report
           path: windows-monitor/live_rpc_report.json
           if-no-files-found: warn
+      - name: Probe Grofty Scan public API
+        continue-on-error: true
+        run: |
+          python windows-monitor/tests/probe_grofty_api.py
+      - name: Upload Grofty API discovery report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChainPulse-Grofty-API-Probe
+          path: windows-monitor/grofty_api_probe.json
+          if-no-files-found: warn
       - name: Build executable
         run: |
           pyinstaller --noconfirm --clean --onefile --windowed --name ChainPulse --add-data "windows-monitor/chains.json;." windows-monitor/app.py
