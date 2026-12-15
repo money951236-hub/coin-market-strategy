@@ -305,6 +305,16 @@ class RpcConsensusTests(unittest.TestCase):
     def test_empty_rpc_result_has_no_height(self):
         self.assertEqual(app.rpc_consensus([]), (None, 0))
 
+    def test_disagreeing_rpc_tips_select_the_freshest_height_for_monitoring(self):
+        height, agreeing = app.rpc_consensus([100, 105])
+        self.assertEqual(height, 105)
+        self.assertEqual(agreeing, 1)
+
+    def test_monitor_does_not_suppress_stall_detection_on_rpc_disagreement(self):
+        source=(Path(__file__).resolve().parents[1] / "app.py").read_text(encoding="utf-8")
+        self.assertIn("최신 응답 기준으로 감시 계속", source)
+        self.assertNotIn("RPC {metric_label} 불일치 · 응답 {good} · 중단 판정 보류", source)
+
 
 class ChainConfigTests(unittest.TestCase):
     def test_selected_networks_have_independent_fallback_rpc_endpoints(self):
