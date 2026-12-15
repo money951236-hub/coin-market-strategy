@@ -2,6 +2,8 @@ from __future__ import annotations
 import csv, json, os, queue, threading, time, logging, uuid, re
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+from math import ceil
 from pathlib import Path
 import tkinter as tk
 from tkinter import ttk, messagebox
@@ -22,6 +24,27 @@ def is_expected_terminal_state(chain, height):
     """True when a chain has reached its documented final block height."""
     terminal_height = chain.get("terminal_height")
     return terminal_height is not None and int(height) >= int(terminal_height)
+
+
+def parse_retry_after_seconds(value, now=None):
+    """Parse Retry-After as delta-seconds or an HTTP date."""
+    raw = str(value or "").strip()
+    if not raw:
+        return 0
+    try:
+        return max(0, int(raw))
+    except (TypeError, ValueError):
+        pass
+    try:
+        retry_at = parsedate_to_datetime(raw)
+        if retry_at.tzinfo is None:
+            retry_at = retry_at.replace(tzinfo=timezone.utc)
+        current = now or datetime.now(timezone.utc)
+        if current.tzinfo is None:
+            current = current.replace(tzinfo=timezone.utc)
+        return max(0, ceil((retry_at - current).total_seconds()))
+    except (TypeError, ValueError, OverflowError):
+        return 0
 
 
 def stall_threshold_seconds(chain):
@@ -639,8 +662,8 @@ class Monitor(threading.Thread):
                     if not good:
                         if c["chain_id"] == "canton" and any("429" in e or "Too Many Requests" in e for e in errors):
                             canton_429_count = min(canton_429_count + 1, 5)
-                            retry_hint = next((re.search(r"Retry-After=([0-9]+)", e) for e in errors if "Retry-After=" in e), None)
-                            provider_wait = int(retry_hint.group(1)) if retry_hint else 0
+                            retry_header = next((e.split("Retry-After=", 1)[1].strip() for e in errors if "Retry-After=" in e), "")
+                            provider_wait = parse_retry_after_seconds(retry_header)
                             retry_seconds = max(provider_wait, min(300, 30 * (2 ** (canton_429_count - 1))))
                             canton_retry_after["canton"] = time.monotonic() + retry_seconds
                             detail = f"RPC 요청 제한(HTTP 429) · {retry_seconds}초 후 재시도 · API 제공자 제한이며 체인 중단 증거 아님"
