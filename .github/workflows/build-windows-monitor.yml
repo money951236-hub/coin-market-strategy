@@ -48,7 +48,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ChainPulse-Exchange-Coverage
-          path: windows-monitor/exchange_coverage_report.json
+          path: |
+            windows-monitor/exchange_coverage_report.json
+            windows-monitor/coingecko_manual_review.csv
           if-no-files-found: warn
       - name: Probe live public RPC endpoints
         continue-on-error: true
