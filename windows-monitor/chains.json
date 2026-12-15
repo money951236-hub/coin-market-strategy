@@ -800,7 +800,8 @@
       "ticker": "MTL",
       "rpc_type": "evm",
       "rpc_endpoints": [
-        "https://metall2.drpc.org"
+        "https://metall2.drpc.org",
+        "https://rpc.metall2.com"
       ],
       "avg_block_time": 2,
       "tickers_affected": [
@@ -1696,7 +1697,8 @@
       "ticker": "0G",
       "rpc_type": "evm",
       "rpc_endpoints": [
-        "https://evmrpc.0g.ai"
+        "https://evmrpc.0g.ai",
+        "https://0g-rpc.publicnode.com"
       ],
       "avg_block_time": 1,
       "tickers_affected": [
