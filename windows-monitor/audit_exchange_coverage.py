@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import csv
 import json
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -166,6 +167,30 @@ def build_coingecko_manual_review_queue(coingecko_candidates):
             "verified_exchange_mappings": 0,
         }
     return queue
+
+
+def build_manual_review_csv_rows(coingecko_candidates):
+    """Flatten metadata candidates into an Excel-friendly, explicitly unverified review sheet."""
+    rows = []
+    for exchange, candidates in coingecko_candidates.items():
+        for item in candidates:
+            chains = item.get("coingecko_platform_chain_candidates", [])
+            if not chains:
+                continue
+            rows.append({
+                "exchange": exchange,
+                "ticker": item.get("ticker", ""),
+                "asset_name": item.get("exchange_asset_name", ""),
+                "candidate_chain_ids": "; ".join(chains),
+                "candidate_count": len(chains),
+                "candidate_type": "single_platform" if len(chains) == 1 else "multi_platform",
+                "coingecko_coin_ids": "; ".join(item.get("coingecko_coin_ids", [])),
+                "review_status": "unverified_manual_review_required",
+                "confirmed_chain_id": "",
+                "review_notes": "",
+                "warning": "Metadata candidate only; not proof of exchange-supported network.",
+            })
+    return rows
 
 def extract_asset_tickers(markets):
     """Return unique base-asset tickers from public exchange market-pair data."""
@@ -450,6 +475,17 @@ def main():
     }
     report["fetch_errors"] = errors
     REPORT_FILE.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    review_csv = BASE / "coingecko_manual_review.csv"
+    review_rows = build_manual_review_csv_rows(coingecko_candidates)
+    csv_fields = [
+        "exchange", "ticker", "asset_name", "candidate_chain_ids", "candidate_count",
+        "candidate_type", "coingecko_coin_ids", "review_status", "confirmed_chain_id",
+        "review_notes", "warning",
+    ]
+    with review_csv.open("w", encoding="utf-8-sig", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=csv_fields)
+        writer.writeheader()
+        writer.writerows(review_rows)
     print(json.dumps({
         "report": str(REPORT_FILE),
         "fetch_errors": errors,
