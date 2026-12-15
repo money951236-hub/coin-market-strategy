@@ -243,6 +243,45 @@ def build_coverage_report(exchange_markets, chains, metadata_candidates=None):
     return report
 
 
+
+
+BITHUMB_NETWORK_TYPE_ALIASES = {
+"BSC":"bnb_smart_chain","ATOM":"cosmoshub","POL":"polygon","DOT":"polkadot_asset_hub",
+"ARB_ETH":"arbitrum","OP_ETH":"optimism","CFX":"conflux_espace","BASE_ETH":"base",
+"SCROLL_ETH":"scroll","MANTA_ETH":"manta_pacific","MTL_ETH":"metal_l2","ZK_ETH":"zksync_era",
+"TAIKO_ETH":"taiko","MERL_BTC":"merlin","WLD_ETH":"world_chain","ZRC_ETH":"zircuit",
+"CELO":"celo","SEIEVM":"sei_evm","STABLE_USDT":"stable","MEGA_ETH":"megaeth",
+"LUK":"luniverse","PCI":"payprotocol","CC":"canton","PROS":"pharos","RON":"ronin",
+"ARC":"arc","LWP":"lumiwave","ROBINHOOD":"robinhood","MAPO":"map_protocol","STRAX":"stratis_evm",
+"VAULTA":"vaulta","LUNA2":"terra_phoenix","ENJ":"enjin_relaychain","QKC":"qkc_root",
+"S":"sonic","0G":"zero_g","HP":"hippo","KAT":"katana","AKT":"akash",
+"EGLD":"multiversx","FCT2":"firmachain","WAXP":"wax","XPR":"xpr","CRO":"cronos_pos",
+"TON":"ton_mainnet","IOTA":"iota_mainnet","PEAQ":"peaq","DATA":"data_network",
+"ARDR":"ardor","DYDX":"dydx","BABY":"babylon","POKT":"pocket","ALLO":"allora",
+"XPL":"plasma","SOMI":"somnia","MON":"monad","HPP":"hpp","MANTRA":"mantra",
+"HYPE":"hyperevm","AVAIL":"avail","INIT":"initia","VANA":"vana","BERA":"berachain",
+"META":"metadium","REI":"rei","LUNA2":"terra_phoenix","PCI":"payprotocol"
+}
+
+def map_bithumb_network_identifiers(identifiers, chains):
+    """Map network identifiers to local chains; this does not map exchange assets."""
+    by_id = {c.get('chain_id'): c for c in chains}
+    rows = []
+    for item in identifiers if isinstance(identifiers, list) else []:
+        code = str(item.get('net_type', '')).strip().upper()
+        name = str(item.get('net_name', '')).strip()
+        target = BITHUMB_NETWORK_TYPE_ALIASES.get(code)
+        if target in by_id:
+            chain_id, status = target, 'matched_explicit_network_type'
+        else:
+            matches = [c for c in chains if code in {str(x).upper() for x in [c.get('ticker'), *(c.get('tickers_affected') or [])] if x}]
+            exact = [c for c in chains if normalize_name(c.get('name')) == normalize_name(name)]
+            if len(exact) == 1: matches = exact
+            chain_id = matches[0]['chain_id'] if len(matches) == 1 else None
+            status = 'matched_unique_catalog_ticker' if chain_id else ('ambiguous' if matches else 'unresolved')
+        rows.append({'net_type': code, 'net_name': name, 'chain_id': chain_id, 'mapping_status': status})
+    return rows
+
 def main():
     chains = json.loads(CHAINS_FILE.read_text(encoding="utf-8"))["chains"]
     fetched = {}
@@ -274,6 +313,22 @@ def main():
 
     metadata_candidates = build_metadata_candidates(fetched, coinpaprika_coins, contracts_by_coin)
     report = build_coverage_report(fetched, chains, metadata_candidates)
+    probe_path = BASE / 'bithumb_network_info_probe.json'
+    try:
+        probe_data = json.loads(probe_path.read_text(encoding='utf-8')) if probe_path.exists() else {}
+    except Exception:
+        probe_data = {}
+    network_rows = map_bithumb_network_identifiers(probe_data.get('network_identifiers_only', []), chains)
+    report['bithumb_network_identifiers'] = {
+        'source': 'Bithumb public /public/network-info',
+        'purpose': 'network identifier to local chain catalog mapping only; not asset-to-network mapping',
+        'identifier_count': len(network_rows),
+        'matched_count': sum(bool(row['chain_id']) for row in network_rows),
+        'unresolved_count': sum(not row['chain_id'] for row in network_rows),
+        'mappings': network_rows,
+        'coin_to_network_mapping_performed': False,
+        'deposit_withdrawal_status_queried': False,
+    }
     report["metadata_source"] = "CoinPaprika public coin list and mapped contract-platform directories"
     report["metadata_attribution"] = "Powered by CoinPaprika"
     report["metadata_source_url"] = "https://coinpaprika.com/api"
