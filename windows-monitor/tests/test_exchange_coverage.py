@@ -37,6 +37,10 @@ class ExchangeCoverageAuditTests(unittest.TestCase):
         self.assertEqual(usdt["status"], "ambiguous")
         self.assertEqual(usdt["candidate_chain_ids"], ["ethereum", "tron"])
         self.assertIn("not verified exchange deposit-network mappings", report["important_limitation"])
+        upbit_source = report["exchange_network_mapping_sources"]["Upbit"]
+        self.assertEqual(upbit_source["status"], "not_available_from_public_market_list")
+        self.assertFalse(upbit_source["authenticated_wallet_status_queried"])
+        self.assertFalse(upbit_source["network_mapping_verified_from_exchange"])
 
     def test_joins_metadata_candidates_without_marking_them_verified(self):
         markets = {"Upbit": [{"market": "KRW-AAA"}, {"market": "KRW-BBB"}]}
