@@ -360,13 +360,13 @@ class AlertAndThresholdTests(unittest.TestCase):
     def test_chain_stall_threshold_is_exactly_ten_minutes(self):
         source=(Path(__file__).resolve().parents[1] / "app.py").read_text(encoding="utf-8")
         self.assertIn("STALL_THRESHOLD_SECONDS = 600", source)
-        self.assertIn("if elapsed>=STALL_THRESHOLD_SECONDS", source)
+        self.assertIn("threshold = stall_threshold_seconds(c)", source)
 
     def test_repeated_halt_does_not_create_duplicate_popup_logic(self):
         source=(Path(__file__).resolve().parents[1] / "app.py").read_text(encoding="utf-8")
         self.assertIn("def show_halt_window", source)
         self.assertIn("def close_halt_window", source)
-        self.assertIn('self.show_halt_window(c,detail,title="블록 생성 10분 이상 정체")', source)
+        self.assertIn('self.show_halt_window(c,detail,title="블록 생성 기준시간 초과")', source)
         self.assertIn("self.close_halt_window(c[\"chain_id\"])", source)
 
 
