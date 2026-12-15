@@ -245,6 +245,8 @@ def build_coverage_report(exchange_markets, chains, metadata_candidates=None):
 
 
 
+BITHUMB_NETWORK_TYPES_REQUIRING_REVIEW = {"CRO", "QKC"}
+
 BITHUMB_NETWORK_TYPE_ALIASES = {
 "BSC":"bnb_smart_chain","ATOM":"cosmoshub","POL":"polygon","DOT":"polkadot_asset_hub",
 "ARB_ETH":"arbitrum","OP_ETH":"optimism","CFX":"conflux_espace","BASE_ETH":"base",
@@ -255,7 +257,7 @@ BITHUMB_NETWORK_TYPE_ALIASES = {
 "ARC":"arc","LWP":"lumiwave","ROBINHOOD":"robinhood","MAPO":"map_protocol","STRAX":"stratis_evm",
 "VAULTA":"vaulta","LUNA2":"terra_phoenix","ENJ":"enjin_relaychain","QKC":"qkc_root",
 "S":"sonic","0G":"zero_g","HP":"hippo","KAT":"katana","AKT":"akash",
-"EGLD":"multiversx","FCT2":"firmachain","WAXP":"wax","XPR":"xpr","CRO":"cronos_pos",
+"EGLD":"multiversx","FCT2":"firmachain","WAXP":"wax","XPR":"xpr",
 "TON":"ton_mainnet","IOTA":"iota_mainnet","PEAQ":"peaq","DATA":"data_network",
 "ARDR":"ardor","DYDX":"dydx","BABY":"babylon","POKT":"pocket","ALLO":"allora",
 "XPL":"plasma","SOMI":"somnia","MON":"monad","HPP":"hpp","MANTRA":"mantra",
@@ -271,7 +273,9 @@ def map_bithumb_network_identifiers(identifiers, chains):
         code = str(item.get('net_type', '')).strip().upper()
         name = str(item.get('net_name', '')).strip()
         target = BITHUMB_NETWORK_TYPE_ALIASES.get(code)
-        if target in by_id:
+        if code in BITHUMB_NETWORK_TYPES_REQUIRING_REVIEW:
+            chain_id, status = None, 'requires_manual_network_review'
+        elif target in by_id:
             chain_id, status = target, 'matched_explicit_network_type'
         else:
             matches = [c for c in chains if code in {str(x).upper() for x in [c.get('ticker'), *(c.get('tickers_affected') or [])] if x}]
