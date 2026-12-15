@@ -78,7 +78,6 @@ PLATFORM_ID_TO_CHAIN_ID = {
     "scr-scroll": "scroll",
     "zksync-zksync": "zksync_era",
     "taiko-taiko": "taiko",
-    "pol-pol-polygon": "polygon",
 }
 USER_AGENT = "ChainPulse-Coverage-Audit/1.0"
 
