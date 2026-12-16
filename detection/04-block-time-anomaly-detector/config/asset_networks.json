@@ -404,6 +404,17 @@
       "verification_source": "Bithumb official wallet status lists Dogecoin network for DOGE",
       "verified_at": "2026-12-16",
       "confidence": "high"
+    },
+    {
+      "exchange": "Upbit",
+      "market": "KRW-DOT",
+      "ticker": "DOT",
+      "network_id": "polkadot_asset_hub",
+      "mapping_type": "native",
+      "contract_address": null,
+      "verification_source": "Upbit official support states DOT deposits and withdrawals use AssetHub Polkadot only; official Upbit notice documents migration from Polkadot Relay Chain to AssetHub Polkadot",
+      "verified_at": "2026-12-16",
+      "confidence": "high"
     }
   ]
 }
