@@ -1181,15 +1181,17 @@ class Monitor(threading.Thread):
                             confidence=("복수 RPC 높이 일치" if len(good)>=2 and agreeing>=2 else
                                         "RPC 높이 불일치 — 최신 응답 기준, 체인 중단 미확정" if len(good)>=2 else
                                         "단일 RPC만 응답 — 체인 중단 미확정, 공급자 장애 가능성 있음")
-                            tip_age = s.get("initial_tip_age_seconds")
-                            tip_age_detail = (f" · 최신 블록 시각 경과 {int(tip_age // 60)}분"
-                                              if tip_age is not None else "")
+                            tip_age_detail = (
+                                f" · 최신 블록 시각 기준 경과 {int(elapsed // 60)}분"
+                                if s.get("initial_tip_timestamp") is not None else ""
+                            )
                             self.emit("중단 의심",c,f"{metric_label} {height:,} 변화 없음 {elapsed:.0f}초{tip_age_detail} · {confidence}")
                             self.events.put(("halt",c,f"중단 의심 · {elapsed:.0f}초 / 기준 {threshold}초{tip_age_detail} · {confidence}"))
                         elif s["halt"]:
-                            tip_age = s.get("initial_tip_age_seconds")
-                            tip_age_detail = (f" · 최초 관측 최신 블록 시각 경과 {int(tip_age // 60)}분"
-                                              if tip_age is not None else "")
+                            tip_age_detail = (
+                                f" · 최신 블록 시각 기준 경과 {int(elapsed // 60)}분"
+                                if s.get("initial_tip_timestamp") is not None else ""
+                            )
                             self.events.put(("halt",c,f"중단 의심 지속 · {elapsed:.0f}초{tip_age_detail} · {metric_label} {height:,}"))
                         elif s.get("confirmed"):
                             # Retain verified progress status between legitimate block intervals.
