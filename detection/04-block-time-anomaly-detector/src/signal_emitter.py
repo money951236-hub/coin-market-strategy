@@ -14,9 +14,11 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
+from src.app_paths import app_data_dir
+
 logger = logging.getLogger(__name__)
 
-SIGNALS_DIR = Path(__file__).parent.parent / "data" / "signals"
+SIGNALS_DIR = app_data_dir() / "signals"
 
 
 class SignalEmitter:
