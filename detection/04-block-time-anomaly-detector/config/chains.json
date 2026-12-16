@@ -223,7 +223,8 @@
       "ticker": "SOL",
       "rpc_type": "solana",
       "rpc_endpoints": [
-        "https://solana-rpc.publicnode.com"
+        "https://solana-rpc.publicnode.com",
+        "https://api.mainnet.solana.com"
       ],
       "avg_block_time": 5,
       "tickers_affected": [
