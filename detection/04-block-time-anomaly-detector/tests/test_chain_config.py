@@ -60,6 +60,15 @@ class ChainConfigTests(unittest.TestCase):
         self.assertGreaterEqual(len(xrpl["rpc_endpoints"]), 2)
         self.assertTrue(all(url.startswith("https://") for url in xrpl["rpc_endpoints"]))
 
+    def test_upbit_xrp_market_maps_to_xrp_ledger(self):
+        rows = [
+            row for row in self.mapping_payload["assets"]
+            if row.get("exchange") == "Upbit" and row.get("market") == "KRW-XRP"
+        ]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["network_id"], "xrpl")
+        self.assertEqual(rows[0]["mapping_type"], "native")
+
     def test_native_bitcoin_and_ethereum_networks_exist(self):
         by_id = {row["chain_id"]: row for row in self.chains}
         self.assertEqual(by_id["bitcoin"]["rpc_type"], "bitcoin_explorer")
