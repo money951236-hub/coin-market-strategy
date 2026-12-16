@@ -62,12 +62,18 @@ def summarize_progression(samples: list[dict]) -> dict:
                 "successful_samples": len(heights),
                 "first_height": heights[0] if heights else None,
                 "last_height": heights[-1] if heights else None,
-                "height_increased": bool(heights and heights[-1] > heights[0]),
+                "height_delta": heights[-1] - heights[0] if len(heights) >= 2 else None,
+                "height_increased": bool(len(heights) >= 2 and heights[-1] > heights[0]),
             }
         a = summaries[ticker]["kissmyhash"]["last_height"]
         b = summaries[ticker]["chainz"]["last_height"]
         summaries[ticker]["final_source_height_delta"] = (
             a - b if a is not None and b is not None else None
+        )
+        summaries[ticker]["both_explorers_confirm_progression"] = all(
+            summaries[ticker][provider]["successful_samples"] >= 2
+            and summaries[ticker][provider]["height_increased"]
+            for provider in ("kissmyhash", "chainz")
         )
     return summaries
 
