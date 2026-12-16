@@ -5,6 +5,7 @@ verdict; this report records actual sample timestamps and provider agreement.
 """
 import concurrent.futures
 import json
+import os
 import sys
 import time
 from datetime import datetime, timezone
@@ -61,6 +62,30 @@ def main():
             })
         # Persist each round so a later interruption still leaves useful evidence.
         save()
+
+        # Publish a compact live progress line in the GitHub Actions job summary.
+        # This is additive: the JSON report remains the source of detailed evidence.
+        summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+        if summary_path:
+            rows = []
+            for chain_id, samples in report["chains"].items():
+                latest = samples[-1]
+                consensus = latest.get("height_consensus") or {}
+                height = consensus.get("latest_height")
+                confidence = consensus.get("confidence", "unknown")
+                rows.append(
+                    f"| {chain_id} | {height if height is not None else '미확인'} "
+                    f"| {confidence} | {latest['sampled_at_utc']} |"
+                )
+            with open(summary_path, "a", encoding="utf-8") as summary:
+                summary.write(
+                    f"\\n### 관측 진행: {sample_number + 1}/{RECHECKS + 1}회 "
+                    f"({iso_now()})\\n"
+                    "| 네트워크 | 블록 높이 | RPC 판정 | 측정 시각(UTC) |\\n"
+                    "|---|---:|---|---|\\n"
+                    + "\\n".join(rows)
+                    + "\\n"
+                )
 
     all_times = [
         datetime.fromisoformat(s["sampled_at_utc"])
