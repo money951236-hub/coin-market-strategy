@@ -374,6 +374,16 @@
       "verification_source": "Upbit official wallet status identifies HBAR network as Hedera; Hedera official public Mirror Node API exposes mainnet blocks",
       "verified_at": "2026-12-16",
       "confidence": "high"
+    },
+    {
+      "exchange": "Bithumb",
+      "market": "KRW-HBAR",
+      "ticker": "HBAR",
+      "network_id": "hedera",
+      "mapping_type": "native",
+      "verification_source": "Bithumb official HBAR listing notice explicitly specifies Mainnet (Hedera); Bithumb's 2026-11 network upgrade notice confirms HBAR network maintenance",
+      "verified_at": "2026-12-16",
+      "confidence": "high"
     }
   ]
 }
