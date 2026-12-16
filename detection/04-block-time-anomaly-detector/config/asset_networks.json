@@ -353,6 +353,17 @@
       "verification_source": "Upbit official wallet status lists VET on VeChain; VeChain official mainnet docs identify the VeChainThor mainnet",
       "verified_at": "2026-12-16",
       "confidence": "high"
+    },
+    {
+      "exchange": "Upbit",
+      "market": "KRW-VTHO",
+      "ticker": "VTHO",
+      "network_id": "vechain",
+      "mapping_type": "native",
+      "contract_address": null,
+      "verification_source": "Upbit official wallet status lists VTHO on VeChain; Upbit official market list includes VTHO/KRW",
+      "verified_at": "2026-12-16",
+      "confidence": "high"
     }
   ]
 }
