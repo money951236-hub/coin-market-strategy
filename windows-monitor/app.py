@@ -9,6 +9,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 import httpx
 import keyring
+import jwt
 
 APP_DIR = Path(os.getenv("LOCALAPPDATA", str(Path.home()))) / "ChainPulse"
 APP_DIR.mkdir(parents=True, exist_ok=True)
@@ -19,6 +20,74 @@ POLL_SECONDS = 10
 STALL_THRESHOLD_SECONDS = 600
 MARKET_REFRESH_SECONDS = 900
 TIMEOUT = 4.5
+
+EXCHANGE_WALLET_STATUS_ENDPOINTS = {
+    "Upbit": "https://api.upbit.com/v1/status/wallet",
+    "Bithumb": "https://api.bithumb.com/v1/status/wallet",
+}
+
+
+def build_exchange_readonly_token(exchange, access_key, secret_key, nonce=None, timestamp_ms=None):
+    """Build a read-only wallet-status JWT; never signs or sends trading requests."""
+    if exchange not in EXCHANGE_WALLET_STATUS_ENDPOINTS:
+        raise ValueError(f"Unsupported exchange: {exchange}")
+    if not access_key or not secret_key:
+        raise ValueError("Both API access key and secret key are required")
+    payload = {"access_key": access_key, "nonce": nonce or str(uuid.uuid4())}
+    if exchange == "Bithumb":
+        payload["timestamp"] = int(timestamp_ms if timestamp_ms is not None else time.time() * 1000)
+    return jwt.encode(payload, secret_key, algorithm="HS256")
+
+
+def validate_exchange_wallet_status(payload):
+    """Validate documented per-currency network/block-status rows without guessing."""
+    if not isinstance(payload, list):
+        raise ValueError("Wallet status response must be a list")
+    rows = []
+    for item in payload:
+        if not isinstance(item, dict):
+            continue
+        currency = str(item.get("currency") or "").strip().upper()
+        net_type = str(item.get("net_type") or "").strip()
+        if not currency or not net_type:
+            continue
+        height = item.get("block_height")
+        if height is not None:
+            try:
+                height = int(height)
+                if height < 0:
+                    raise ValueError
+            except (TypeError, ValueError):
+                height = None
+        elapsed = item.get("block_elapsed_minutes")
+        try:
+            elapsed = int(elapsed) if elapsed is not None else None
+            if elapsed is not None and elapsed < 0:
+                elapsed = None
+        except (TypeError, ValueError):
+            elapsed = None
+        rows.append({
+            "currency": currency,
+            "net_type": net_type,
+            "network_name": str(item.get("network_name") or ""),
+            "block_state": str(item.get("block_state") or "unknown").lower(),
+            "block_height": height,
+            "block_updated_at": item.get("block_updated_at"),
+            "block_elapsed_minutes": elapsed,
+            "wallet_state": str(item.get("wallet_state") or "unknown").lower(),
+        })
+    return rows
+
+
+def fetch_exchange_wallet_status(client, exchange, access_key, secret_key):
+    """Fetch exchange-reported network status using read-only wallet-status endpoint."""
+    token = build_exchange_readonly_token(exchange, access_key, secret_key)
+    response = client.get(
+        EXCHANGE_WALLET_STATUS_ENDPOINTS[exchange],
+        headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
+    )
+    response.raise_for_status()
+    return validate_exchange_wallet_status(response.json())
 
 def is_expected_terminal_state(chain, height):
     """True when a chain has reached its documented final block height."""
@@ -765,6 +834,7 @@ class App:
         top=ttk.Frame(root,padding=10); top.pack(fill="x")
         ttk.Label(top,text="업비트·빗썸 상장 코인 블록 생성 감시",font=("맑은 고딕",14,"bold")).pack(side="left")
         ttk.Button(top,text="Hedera API 설정",command=self.hedera_settings).pack(side="right",padx=4)
+        ttk.Button(top,text="거래소 API 설정",command=self.exchange_api_settings).pack(side="right",padx=4)
         ttk.Button(top,text="Luniverse 설정",command=self.luniverse_settings).pack(side="right",padx=4)
         ttk.Button(top,text="Sui API 설정",command=self.sui_settings).pack(side="right",padx=4)
         self.start_btn=ttk.Button(top,text="감시 시작",command=self.start); self.start_btn.pack(side="right",padx=4)
@@ -830,6 +900,44 @@ class App:
                     messagebox.showinfo("삭제 완료","Ankr Sui API 키를 삭제했습니다. Sui 공개 RPC만 사용합니다.",parent=win)
             except Exception as exc:
                 messagebox.showerror("저장 실패",f"Windows 자격 증명 관리자에 저장하지 못했습니다.\\n{exc}",parent=win); return
+            win.destroy()
+        buttons=ttk.Frame(win,padding=(16,0)); buttons.pack(fill="x")
+        ttk.Button(buttons,text="저장",command=save).pack(side="right",padx=4)
+        ttk.Button(buttons,text="닫기",command=win.destroy).pack(side="right",padx=4)
+
+    def exchange_api_settings(self):
+        win=tk.Toplevel(self.root); win.title("거래소 읽기 전용 API 설정"); win.geometry("650x410")
+        win.transient(self.root); win.grab_set()
+        ttk.Label(win,text="업비트·빗썸 네트워크 상태 연동",font=("맑은 고딕",12,"bold")).pack(anchor="w",padx=16,pady=(16,8))
+        ttk.Label(win,text="두 거래소의 공식 입출금 현황 API는 인증이 필요합니다. 조회 전용 API 키만 사용하며 주문·매수·매도·출금 기능은 호출하지 않습니다. 키는 이 PC의 Windows 자격 증명 관리자에 저장됩니다. 키를 입력하지 않아도 기존 RPC 감시는 작동합니다.",wraplength=610).pack(anchor="w",padx=16,pady=4)
+        fields={}
+        frame=ttk.Frame(win,padding=16); frame.pack(fill="x")
+        for row, exchange in enumerate(("Upbit","Bithumb")):
+            ttk.Label(frame,text=exchange,font=("맑은 고딕",10,"bold")).grid(row=row*2,column=0,sticky="w",pady=(8,2))
+            access=tk.StringVar(value=keyring.get_password("ChainPulse",exchange.lower()+"_access_key") or "")
+            secret=tk.StringVar(value=keyring.get_password("ChainPulse",exchange.lower()+"_secret_key") or "")
+            ttk.Label(frame,text="Access Key").grid(row=row*2+1,column=0,sticky="w",pady=3)
+            ttk.Entry(frame,textvariable=access,width=34,show="*").grid(row=row*2+1,column=1,sticky="ew",pady=3)
+            ttk.Label(frame,text="Secret Key").grid(row=row*2+1,column=2,sticky="w",padx=(10,0),pady=3)
+            ttk.Entry(frame,textvariable=secret,width=34,show="*").grid(row=row*2+1,column=3,sticky="ew",pady=3)
+            fields[exchange]=(access,secret)
+        frame.columnconfigure(1,weight=1); frame.columnconfigure(3,weight=1)
+        def save():
+            try:
+                for exchange,(access,secret) in fields.items():
+                    prefix=exchange.lower()
+                    a=access.get().strip(); b=secret.get().strip()
+                    if bool(a) != bool(b):
+                        messagebox.showwarning("입력 확인",f"{exchange}: Access Key와 Secret Key를 둘 다 입력하거나 둘 다 비워 주세요.",parent=win); return
+                    for suffix,value in (("access_key",a),("secret_key",b)):
+                        service=prefix+"_"+suffix
+                        if value: keyring.set_password("ChainPulse",service,value)
+                        else:
+                            try: keyring.delete_password("ChainPulse",service)
+                            except keyring.errors.PasswordDeleteError: pass
+                messagebox.showinfo("저장 완료","거래소 API 키를 Windows 자격 증명 관리자에 저장했습니다. 다음 감시 시작부터 적용됩니다. 키에는 조회 권한만 부여하고 거래·출금 권한은 켜지 마세요.",parent=win)
+            except Exception as exc:
+                messagebox.showerror("저장 실패",f"키를 안전하게 저장하지 못했습니다.\\n{exc}",parent=win); return
             win.destroy()
         buttons=ttk.Frame(win,padding=(16,0)); buttons.pack(fill="x")
         ttk.Button(buttons,text="저장",command=save).pack(side="right",padx=4)
