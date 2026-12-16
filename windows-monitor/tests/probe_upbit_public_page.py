@@ -94,31 +94,43 @@ def main() -> int:
                 )
                 bundle_response.raise_for_status()
                 bundle = bundle_response.text
-                # Capture candidate API routes and short source context around status markers.
+                # Capture wallet-status data-flow references, including API/query helpers.
                 paths = sorted(set(re.findall(
                     r"""["']((?:https?://[^"'\s]+)?/[^"'\s]{1,220})["']""",
                     bundle, re.I,
                 )))
                 paths = [path for path in paths if re.search(
-                    r"api|wallet|block|network|asset|currency|status|deposit|withdraw|service",
+                    r"api|wallet|block|network|asset|currency|status|deposit|withdraw|service|graphql|query",
                     path, re.I,
-                )][:160]
-                api_markers = sorted(set(re.findall(
+                )][:300]
+                api_paths = sorted(set(re.findall(
+                    r"""["']((?:/api/|/v[0-9]/)[^"'\s]{1,220})["']""",
+                    bundle, re.I,
+                )))[:300]
+                api_urls = sorted(set(re.findall(
                     r"""https?://[^"'\s<>]+""",
                     bundle, re.I,
                 )))[:100]
                 source_snippets = []
-                for marker in ("wallet_status", "walletStatus", "block_state", "blockState",
-                               "block_height", "blockHeight", "network_name", "networkName"):
+                markers = ("wallet_status", "walletStatus", "block_state", "blockState",
+                           "block_height", "blockHeight", "blockElapsedMinutes",
+                           "network_name", "networkName", "walletState")
+                for marker in markers:
                     start_pos = 0
                     count = 0
-                    while count < 3:
+                    while count < 8:
                         pos = bundle.find(marker, start_pos)
                         if pos < 0:
                             break
+                        context = bundle[max(0, pos - 500):min(len(bundle), pos + 900)]
                         source_snippets.append({
                             "marker": marker,
-                            "context": bundle[max(0, pos - 350):min(len(bundle), pos + 650)],
+                            "offset": pos,
+                            "context": context,
+                            "near_api_or_query": bool(re.search(
+                                r"api|axios|fetch|query|request|endpoint|service|graphql",
+                                context, re.I,
+                            )),
                         })
                         start_pos = pos + len(marker)
                         count += 1
@@ -127,8 +139,9 @@ def main() -> int:
                     "http_status": bundle_response.status_code,
                     "bytes": len(bundle_response.content),
                     "candidate_status_paths": paths[:100],
-                    "candidate_api_hosts_or_urls": api_markers,
-                    "source_snippets": source_snippets[:24],
+                    "candidate_api_paths": api_paths,
+                    "candidate_api_hosts_or_urls": api_urls,
+                    "source_snippets": source_snippets[:80],
                     "contains_wallet_status_text": "wallet_status" in bundle,
                     "contains_block_height_text": "block_height" in bundle,
                     "contains_network_name_text": "network_name" in bundle,
