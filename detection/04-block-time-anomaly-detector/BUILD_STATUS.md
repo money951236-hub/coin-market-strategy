@@ -11,7 +11,8 @@ The Windows GitHub Actions workflow builds a single-file GUI executable with PyI
 - Unknown and ambiguous markets remain unverified; ticker similarity is not treated as network proof.
 - 31 network adapters are configured in config/chains.json; this is network-level support, not proof that every exchange-listed asset is mapped.
 - Bitcoin and Ethereum mainnet tip monitoring are supported through public explorer/RPC APIs.
-- Hedera monitoring reads the latest block number and consensus timestamp from the public Hedera-operated Mirror Node REST API; Upbit KRW-HBAR is mapped to Hedera based on the official wallet status.\n- VeChainThor monitoring reads the best block and timestamp from two public HTTPS nodes listed by official VeChain documentation; Upbit KRW-VET and KRW-VTHO are mapped to VeChainThor based on Upbit's official wallet status.
+- Hedera monitoring reads the latest block number and consensus timestamp from the public Hedera-operated Mirror Node REST API; Upbit KRW-HBAR is mapped to Hedera based on the official wallet status.
+- VeChainThor monitoring reads the best block and timestamp from two public HTTPS nodes listed by official VeChain documentation; Upbit KRW-VET and KRW-VTHO are mapped to VeChainThor based on Upbit's official wallet status.
 - Hive monitoring reads the latest head block and UTC block time from two public HTTPS API nodes listed by the official Hive developer portal.
 - TRON monitoring cross-checks the latest FullNode block against the solidified block view using PublicNode's free, shared HTTP endpoints; the solidified view is expected to lag.
 - XRP Ledger monitoring uses the latest validated ledger sequence from two public XRPL JSON-RPC servers; missing timestamps use the local observed-height clock.
