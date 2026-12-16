@@ -151,7 +151,10 @@ def probe_dgb_secondary(client: httpx.Client) -> dict:
         })
     return result
 
-\ndef main() -> int:\n    report = {
+
+
+def main() -> int:
+    report = {
         "checked_at_utc": datetime.now(timezone.utc).isoformat(),
         "purpose": "Read-only public explorer discovery; not used as chain-health evidence",
         "provider": "KissMyHash Explorer",
