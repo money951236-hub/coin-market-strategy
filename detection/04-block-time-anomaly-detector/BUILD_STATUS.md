@@ -4,6 +4,7 @@ The Windows GitHub Actions workflow builds a single-file GUI executable with PyI
 
 ## Current implementation
 - Windows desktop status table and popup notifications.
+- Block-halt popup messages use actual line breaks so the warning details are readable.
 - A separate exchange-market coverage window lists every discovered Upbit/Bithumb market and shows whether its exact network mapping is verified, ambiguous, unconfigured, or missing.
 - The exchange-market coverage can be refreshed manually from the desktop UI; the public API requests run in a background thread so the monitor window remains responsive.
 - Public Upbit and Bithumb market-list discovery without private account API keys.
