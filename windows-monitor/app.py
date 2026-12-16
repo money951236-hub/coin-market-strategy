@@ -1080,7 +1080,7 @@ class Monitor(threading.Thread):
                             # Retain NORMAL between legitimate block intervals.
                             self.events.put(("ok",c,f"정상 · {metric_label} {height:,} · 다음 블록 대기 중 · RPC {len(good)}/{len(c.get('rpc_endpoints',[]))}"))
                         else:
-                            self.events.put(("warn",c,f"첫 진행 지표 대기 · {elapsed:.0f}초 · {metric_label} {height:,}"))
+                            self.events.put(("ok",c,f"초기 높이 확보 · 첫 블록 진행 확인 대기 · {metric_label} {height:,} · RPC {len(good)}/{len(c.get('rpc_endpoints',[]))}"))
                 self.stop.wait(max(1,POLL_SECONDS-(time.monotonic()-started)))
         self.client.close()
         self.events.put(("info",None,"감시가 중지되었습니다."))
