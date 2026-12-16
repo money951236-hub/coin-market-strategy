@@ -1149,6 +1149,7 @@ class Monitor(threading.Thread):
                             "height": height, "changed": now - initial_age, "stalls": 0,
                             "halt": False, "confirmed": False, "rpc_lost": False,
                             "initial_tip_timestamp": tip_timestamp,
+                            "initial_tip_age_seconds": initial_age if tip_timestamp is not None else None,
                         }
                     s=self.state[key]
                     # A chain does not need to produce a block every 10-second poll.
@@ -1162,7 +1163,8 @@ class Monitor(threading.Thread):
                     if height>s["height"]:
                         was=s["halt"]
                         downtime=now-s["changed"]
-                        s.update(height=height,changed=now,stalls=0,halt=False,confirmed=True,rpc_lost=False)
+                        s.update(height=height,changed=now,stalls=0,halt=False,confirmed=True,rpc_lost=False,
+                                 initial_tip_timestamp=None,initial_tip_age_seconds=None)
                         # Do not claim a measured recovery if RPC visibility was lost:
                         # the chain may have progressed at any point during that gap.
                         if was and not rpc_was_lost:
@@ -1179,10 +1181,16 @@ class Monitor(threading.Thread):
                             confidence=("복수 RPC 높이 일치" if len(good)>=2 and agreeing>=2 else
                                         "RPC 높이 불일치 — 최신 응답 기준, 체인 중단 미확정" if len(good)>=2 else
                                         "단일 RPC만 응답 — 체인 중단 미확정, 공급자 장애 가능성 있음")
-                            self.emit("중단 의심",c,f"{metric_label} {height:,} 변화 없음 {elapsed:.0f}초 · {confidence}")
-                            self.events.put(("halt",c,f"중단 의심 · {elapsed:.0f}초 / 기준 {threshold}초 · {confidence}"))
+                            tip_age = s.get("initial_tip_age_seconds")
+                            tip_age_detail = (f" · 최신 블록 시각 경과 {int(tip_age // 60)}분"
+                                              if tip_age is not None else "")
+                            self.emit("중단 의심",c,f"{metric_label} {height:,} 변화 없음 {elapsed:.0f}초{tip_age_detail} · {confidence}")
+                            self.events.put(("halt",c,f"중단 의심 · {elapsed:.0f}초 / 기준 {threshold}초{tip_age_detail} · {confidence}"))
                         elif s["halt"]:
-                            self.events.put(("halt",c,f"중단 의심 지속 · {elapsed:.0f}초 · {metric_label} {height:,}"))
+                            tip_age = s.get("initial_tip_age_seconds")
+                            tip_age_detail = (f" · 최초 관측 최신 블록 시각 경과 {int(tip_age // 60)}분"
+                                              if tip_age is not None else "")
+                            self.events.put(("halt",c,f"중단 의심 지속 · {elapsed:.0f}초{tip_age_detail} · {metric_label} {height:,}"))
                         elif s.get("confirmed"):
                             # Retain verified progress status between legitimate block intervals.
                             self.events.put(("ok",c,f"블록 진행 확인 · {metric_label} {height:,} · 다음 블록 대기 중 · RPC {len(good)}/{len(c.get('rpc_endpoints',[]))}"))
