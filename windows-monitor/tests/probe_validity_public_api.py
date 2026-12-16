@@ -6,6 +6,7 @@ This probe is diagnostic only. A third-party explorer response is not treated as
 an independent RPC quorum or proof of chain health.
 """
 import json
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -18,7 +19,7 @@ HEADERS = {
     "User-Agent": "ChainPulse-read-only-public-explorer-discovery/1.0",
 }
 TIMEOUT = httpx.Timeout(8.0, connect=5.0)
-CHAINZ_DGB = "https://chainz.cryptoid.info/dgb/api.dws"
+CHAINZ_ROOT = "https://chainz.cryptoid.info/{ticker}/api.dws"
 DIGIEXPLORER_BLOCK = "https://digiexplorer.info/api/block"
 
 
@@ -69,107 +70,124 @@ def probe_chain(client: httpx.Client, ticker: str, chain_slug: str) -> dict:
 
 
 
-def probe_dgb_secondary(client: httpx.Client) -> dict:
-    """Cross-check a Chainz-reported DGB tip block against DigiExplorer's block API."""
+def probe_chainz_and_digiexplorer(client: httpx.Client, ticker: str) -> dict:
+    """Read Chainz height/time and, for DGB, cross-check the tip block at DigiExplorer."""
+    base = CHAINZ_ROOT.format(ticker=ticker.lower())
     result = {
-        "purpose": "Independent explorer cross-check for DigiByte only",
-        "sources": ["Chainz CryptoID", "DigiExplorer.info"],
+        "ticker": ticker,
+        "provider": "Chainz CryptoID",
         "steps": [],
         "usable_candidate": False,
     }
+
+    def chainz_query(params: dict) -> str:
+        # Chainz asks clients to limit Query API calls to one every ten seconds.
+        if result["steps"]:
+            time.sleep(10)
+        response = client.get(base, params=params)
+        response.raise_for_status()
+        return response.text.strip()
+
     height = None
-    block_hash = None
     try:
-        response = client.get(CHAINZ_DGB, params={"q": "getblockcount"})
-        response.raise_for_status()
-        height = parse_compat_integer(response.text)
+        height = parse_compat_integer(chainz_query({"q": "getblockcount"}))
         result["steps"].append({
-            "source": "Chainz CryptoID",
             "method": "getblockcount",
-            "status_code": response.status_code,
             "height": height,
-            "ok": True,
-        })
-    except Exception as exc:
-        result["steps"].append({
-            "source": "Chainz CryptoID",
-            "method": "getblockcount",
-            "ok": False,
-            "error": f"{type(exc).__name__}: {str(exc)[:180]}",
-        })
-    if height is None:
-        return result
-
-    try:
-        response = client.get(CHAINZ_DGB, params={"q": "getblockhash", "height": str(height)})
-        response.raise_for_status()
-        block_hash = response.text.strip().strip('"')
-        if len(block_hash) != 64 or any(ch not in "0123456789abcdefABCDEF" for ch in block_hash):
-            raise ValueError(f"Unexpected block hash response: {block_hash[:100]!r}")
-        result["steps"].append({
-            "source": "Chainz CryptoID",
-            "method": "getblockhash",
-            "status_code": response.status_code,
-            "height": height,
-            "block_hash": block_hash,
-            "ok": True,
-        })
-    except Exception as exc:
-        result["steps"].append({
-            "source": "Chainz CryptoID",
-            "method": "getblockhash",
-            "height": height,
-            "ok": False,
-            "error": f"{type(exc).__name__}: {str(exc)[:180]}",
-        })
-        return result
-
-    try:
-        response = client.get(f"{DIGIEXPLORER_BLOCK}/{block_hash}")
-        response.raise_for_status()
-        content_type = response.headers.get("content-type", "")
-        payload = response.json()
-        result["steps"].append({
-            "source": "DigiExplorer.info",
-            "method": "block_by_hash",
-            "status_code": response.status_code,
-            "content_type": content_type,
-            "requested_height": height,
-            "requested_hash": block_hash,
-            "response": payload if isinstance(payload, dict) else str(payload)[:1000],
             "ok": True,
         })
         result["usable_candidate"] = True
     except Exception as exc:
         result["steps"].append({
-            "source": "DigiExplorer.info",
-            "method": "block_by_hash",
-            "requested_height": height,
-            "requested_hash": block_hash,
+            "method": "getblockcount",
             "ok": False,
             "error": f"{type(exc).__name__}: {str(exc)[:180]}",
         })
-    return result
+        return result
 
+    try:
+        block_time = parse_compat_integer(chainz_query({"q": "getblocktime", "height": str(height)}))
+        result["steps"].append({
+            "method": "getblocktime",
+            "height": height,
+            "unix_timestamp": block_time,
+            "ok": True,
+        })
+    except Exception as exc:
+        result["steps"].append({
+            "method": "getblocktime",
+            "height": height,
+            "ok": False,
+            "error": f"{type(exc).__name__}: {str(exc)[:180]}",
+        })
+
+    if ticker == "DGB":
+        block_hash = None
+        try:
+            block_hash = chainz_query({"q": "getblockhash", "height": str(height)}).strip('"')
+            if len(block_hash) != 64 or any(ch not in "0123456789abcdefABCDEF" for ch in block_hash):
+                raise ValueError(f"Unexpected block hash response: {block_hash[:100]!r}")
+            result["steps"].append({
+                "method": "getblockhash",
+                "height": height,
+                "block_hash": block_hash,
+                "ok": True,
+            })
+        except Exception as exc:
+            result["steps"].append({
+                "method": "getblockhash",
+                "height": height,
+                "ok": False,
+                "error": f"{type(exc).__name__}: {str(exc)[:180]}",
+            })
+            return result
+
+        try:
+            response = client.get(f"{DIGIEXPLORER_BLOCK}/{block_hash}")
+            response.raise_for_status()
+            payload = response.json()
+            if not isinstance(payload, dict) or not payload:
+                raise ValueError(f"Unexpected DigiExplorer block response: {str(payload)[:180]}")
+            result["steps"].append({
+                "source": "DigiExplorer.info",
+                "method": "block_by_hash",
+                "status_code": response.status_code,
+                "requested_height": height,
+                "requested_hash": block_hash,
+                "response": payload,
+                "ok": True,
+            })
+        except Exception as exc:
+            result["steps"].append({
+                "source": "DigiExplorer.info",
+                "method": "block_by_hash",
+                "requested_height": height,
+                "requested_hash": block_hash,
+                "ok": False,
+                "error": f"{type(exc).__name__}: {str(exc)[:180]}",
+            })
+    return result
 
 
 def main() -> int:
     report = {
         "checked_at_utc": datetime.now(timezone.utc).isoformat(),
         "purpose": "Read-only public explorer discovery; not used as chain-health evidence",
-        "provider": "KissMyHash Explorer",
+        "providers": ["KissMyHash Explorer", "Chainz CryptoID", "DigiExplorer.info (DGB block cross-check only)"],
         "api_key_required": False,
         "chains": [],
-        "dgb_secondary_cross_check": {},
+        "chainz_cross_checks": [],
         "limitation": (
-            "Single third-party explorer source only. Do not map to an exchange network or issue "
-            "halt alerts until endpoint behavior and repeated block progression are independently validated."
+            "Explorer sources are discovery/cross-check candidates, not independent node quorum. "
+            "Do not map to an exchange network or issue halt alerts until repeated block "
+            "progression and independent source agreement are validated."
         ),
     }
     with httpx.Client(headers=HEADERS, timeout=TIMEOUT, follow_redirects=True) as client:
         for ticker, slug in CHAINS.items():
             report["chains"].append(probe_chain(client, ticker, slug))
-        report["dgb_secondary_cross_check"] = probe_dgb_secondary(client)
+        for ticker in ("DGB", "VAL"):
+            report["chainz_cross_checks"].append(probe_chainz_and_digiexplorer(client, ticker))
 
     output = Path(__file__).resolve().parents[1] / "public_explorer_api_probe.json"
     output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
