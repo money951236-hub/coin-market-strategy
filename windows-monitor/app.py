@@ -920,16 +920,42 @@ class Monitor(threading.Thread):
     def run(self):
         self.events.put(("info",None,f"등록된 {len(self.chains)}개 네트워크 감시 시작"))
         last_mapping_refresh = 0.0
+        last_upbit_page_refresh = -UPBIT_PUBLIC_REFRESH_SECONDS
+        upbit_status_future = None
+        upbit_market_tickers = set()
+        upbit_coverage_text = "업비트 공개 네트워크 정보 확인 대기"
         # Back off public Canton Scan requests after HTTP 429 instead of
         # polling every 10 seconds and extending the provider rate limit.
         canton_retry_after = {}
         canton_429_count = 0
         canton_grofty_next_check = 0.0
         canton_grofty_last_detail = "Grofty Scan 보조 정보 미확인"
-        with ThreadPoolExecutor(max_workers=12) as pool:
+        with ThreadPoolExecutor(max_workers=12) as pool, ThreadPoolExecutor(max_workers=1) as upbit_page_pool:
             while not self.stop.is_set():
                 started=time.monotonic()
                 now_mono=time.monotonic()
+                if upbit_status_future is not None and upbit_status_future.done():
+                    try:
+                        public_rows = upbit_status_future.result()
+                        upbit_summary = apply_upbit_public_wallet_status(
+                            public_rows, upbit_market_tickers, self.chains
+                        )
+                        upbit_coverage_text = (
+                            f"업비트 공식 페이지 {upbit_summary['asset_count']}개 자산 · "
+                            f"{upbit_summary['mapped_pair_count']}/{upbit_summary['pair_count']}개 네트워크 연결 · "
+                            f"미연결 {upbit_summary['unmapped_pair_count']}개"
+                        )
+                        self.events.put(("upbit_coverage", None, (
+                            upbit_coverage_text, upbit_summary["unmapped_pairs"]
+                        )))
+                    except Exception as page_exc:
+                        self.events.put(("info", None,
+                            f"업비트 공개 네트워크 페이지 조회 실패 · 기존 RPC 감시는 계속됩니다 · {str(page_exc)[:100]}"))
+                    upbit_status_future = None
+                if (upbit_status_future is None
+                        and now_mono - last_upbit_page_refresh >= UPBIT_PUBLIC_REFRESH_SECONDS):
+                    upbit_status_future = upbit_page_pool.submit(fetch_upbit_public_wallet_status, 35)
+                    last_upbit_page_refresh = now_mono
                 if now_mono - last_mapping_refresh >= MARKET_REFRESH_SECONDS:
                     try:
                         response = self.client.get("https://api.bithumb.com/public/assetsstatus/multichain/ALL")
@@ -940,17 +966,18 @@ class Monitor(threading.Thread):
                             upbit_response = self.client.get("https://api.upbit.com/v1/market/all", params={"is_details": "false"})
                             upbit_response.raise_for_status()
                             upbit_markets = upbit_response.json()
-                            upbit_assets = len({
+                            upbit_market_tickers = {
                                 str(item.get("market", "")).split("-", 1)[-1].upper()
                                 for item in upbit_markets
                                 if isinstance(item, dict) and item.get("market")
-                            })
+                            }
+                            upbit_assets = len(upbit_market_tickers)
                         except Exception:
                             pass
                         upbit_note = (
-                            f"업비트 공개 상장 자산 {upbit_assets}개 · 코인별 지원 네트워크는 공개 목록에서 확인 불가"
+                            f"업비트 공개 상장 자산 {upbit_assets}개 · {upbit_coverage_text}"
                             if upbit_assets is not None else
-                            "업비트 공개 상장 목록 조회 실패 · 코인별 네트워크 미확인"
+                            "업비트 공개 상장 목록 조회 실패 · 공개 네트워크 미확인"
                         )
                         self.events.put(("coverage", None, (
                             f"{upbit_note}  |  "
