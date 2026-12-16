@@ -377,6 +377,20 @@
       "tickers_affected": [
         "TRX"
       ]
+    },
+    {
+      "chain_id": "hive",
+      "name": "Hive Mainnet",
+      "ticker": "HIVE",
+      "rpc_type": "hive",
+      "rpc_endpoints": [
+        "https://api.hive.blog",
+        "https://api.openhive.network"
+      ],
+      "avg_block_time": 3,
+      "tickers_affected": [
+        "HIVE"
+      ]
     }
   ]
 }
