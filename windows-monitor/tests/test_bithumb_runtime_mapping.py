@@ -1,0 +1,47 @@
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import app
+
+
+class BithumbRuntimeMappingTests(unittest.TestCase):
+    def test_attaches_each_exchange_supported_network_without_ticker_guessing(self):
+        chains = [
+            {"chain_id": "ethereum", "ticker": "ETH"},
+            {"chain_id": "tron", "ticker": "TRX"},
+            {"chain_id": "bitcoin", "ticker": "BTC"},
+        ]
+        result = app.apply_bithumb_asset_networks({
+            "status": "0000",
+            "data": [
+                {"currency": "USDT", "net_type": "ETH"},
+                {"currency": "USDT", "net_type": "TRX"},
+                {"currency": "BTC", "net_type": "BTC"},
+                {"currency": "NEW", "net_type": "UNLISTED"},
+            ],
+        }, chains)
+        self.assertEqual(result["asset_count"], 3)
+        self.assertEqual(result["mapped_pair_count"], 3)
+        self.assertEqual(chains[0]["bithumb_assets"], {"USDT"})
+        self.assertEqual(chains[1]["bithumb_assets"], {"USDT"})
+        self.assertEqual(chains[2]["bithumb_assets"], {"BTC"})
+        self.assertNotIn("NEW", chains[0]["bithumb_assets"])
+
+    def test_rejects_non_success_response(self):
+        with self.assertRaises(ValueError):
+            app.apply_bithumb_asset_networks({"status": "5600", "data": []}, [])
+
+    def test_unknown_network_is_not_guessed_from_asset_symbol(self):
+        chains = [{"chain_id": "ethereum", "ticker": "ETH"}]
+        result = app.apply_bithumb_asset_networks({
+            "status": "0000",
+            "data": [{"currency": "ETH", "net_type": "UNKNOWN_NETWORK"}],
+        }, chains)
+        self.assertEqual(result["mapped_pair_count"], 0)
+        self.assertNotIn("bithumb_assets", chains[0])
+
+
+if __name__ == "__main__":
+    unittest.main()
