@@ -356,6 +356,24 @@ def _fetch_bitcoin(client: httpx.Client, url: str) -> BlockInfo:
     return BlockInfo(height=height, timestamp=timestamp, chain_id="")
 
 
+def _fetch_vechain(client: httpx.Client, url: str) -> BlockInfo:
+    """Fetch VeChainThor's best mainnet block from its REST API."""
+    base = url.rstrip("/")
+    resp = client.get(f"{base}/blocks/best", timeout=REQUEST_TIMEOUT)
+    resp.raise_for_status()
+    data = resp.json()
+    if not isinstance(data, dict) or "number" not in data or "timestamp" not in data:
+        raise ValueError("VeChain endpoint did not return a valid best block")
+    height = int(data["number"])
+    block_time = datetime.fromisoformat(str(data["timestamp"]).replace("Z", "+00:00"))
+    if block_time.tzinfo is None:
+        block_time = block_time.replace(tzinfo=timezone.utc)
+    timestamp = block_time.timestamp()
+    if height <= 0 or timestamp <= 0:
+        raise ValueError("VeChain block height and timestamp must be positive")
+    return BlockInfo(height=height, timestamp=timestamp, chain_id="")
+
+
 # Map rpc_type -> fetcher function
 FETCHERS: dict[str, Any] = {
     "tendermint": _fetch_tendermint,
@@ -371,6 +389,7 @@ FETCHERS: dict[str, Any] = {
     "xrpl": _fetch_xrpl,
     "tron": _fetch_tron,
     "hive": _fetch_hive,
+    "vechain": _fetch_vechain,
 }
 
 
