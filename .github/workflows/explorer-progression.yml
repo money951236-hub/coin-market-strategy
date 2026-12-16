@@ -14,7 +14,7 @@ concurrency:
 jobs:
   observe:
     runs-on: ubuntu-latest
-    timeout-minutes: 34
+    timeout-minutes: 36
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -27,6 +27,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r windows-monitor/requirements.txt
       - name: Observe DGB and VAL explorer heights for approximately 30 minutes
+        timeout-minutes: 34
         run: python windows-monitor/tests/explorer_progression.py
       - name: Upload repeated explorer progression report
         if: always()
