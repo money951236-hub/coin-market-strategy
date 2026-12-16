@@ -13,9 +13,11 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 
+from src.app_paths import app_data_dir
+
 logger = logging.getLogger(__name__)
 
-DEFAULT_STATE_FILE = Path(__file__).parent.parent / "data" / "chain_state.json"
+DEFAULT_STATE_FILE = app_data_dir() / "chain_state.json"
 
 
 class StateStore:
