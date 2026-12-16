@@ -265,6 +265,17 @@
       "verification_source": "Upbit official wallet status page lists TIA on Celestia; public Upbit market-list API confirms the current market code",
       "verified_at": "2026-12-16",
       "confidence": "high"
+    },
+    {
+      "exchange": "Upbit",
+      "market": "KRW-HIVE",
+      "ticker": "HIVE",
+      "network_id": "hive",
+      "mapping_type": "native",
+      "contract_address": null,
+      "verification_source": "Upbit official wallet status page lists HIVE on Hive mainnet; Upbit public market-list API confirms the current market code",
+      "verified_at": "2026-12-16",
+      "confidence": "high"
     }
   ]
 }
