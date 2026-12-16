@@ -21,7 +21,7 @@ The Windows GitHub Actions workflow builds a single-file GUI executable with PyI
 
 ## Important limitations
 - The reviewed mapping registry is intentionally incomplete. Only assets explicitly mapped in config/asset_networks.json are considered mapped.
-- BTC and ETH native markets plus Upbit KRW/BTC/USDT BNB markets, Bithumb KRW-BNB, Upbit KRW-XRP, Upbit/Bithumb KRW-TRX, and 13 additional Upbit native-network markets plus Upbit KRW-HIVE are explicitly mapped (25 exact market records total). Other ERC-20 assets and multi-network tokens still need per-market verification.
+- BTC and ETH native markets plus Upbit KRW/BTC/USDT BNB markets, Bithumb KRW-BNB, Upbit KRW-XRP, Upbit/Bithumb KRW-TRX, and 13 additional Upbit native-network markets, Upbit KRW-HIVE, and five verified TRON token markets are explicitly mapped (30 exact market records total). Other ERC-20 assets and multi-network tokens still need per-market verification.
 - Upbit's official wallet/block-status API requires authentication; Bithumb's wallet status is also a private API feature. The app does not silently use private exchange APIs. Official public exchange notices and wallet-status pages can verify selected mappings, but do not provide a complete machine-readable network registry through unauthenticated APIs.
 - A market appearing in the exchange list does not mean its chain is covered.
 - EVM RPC endpoints are checked with `eth_chainId` against the configured network ID before block data is accepted.
