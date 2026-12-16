@@ -323,21 +323,26 @@ def build_coverage_report(exchange_markets, chains, metadata_candidates=None):
         ),
         "exchange_network_mapping_sources": {
             "Upbit": {
-                "status": "public_status_page_exists_but_not_yet_machine_parsed",
+                "status": "public_page_runtime_parser_available",
                 "source": "GET /v1/market/all; public page https://www.upbit.com/service_center/wallet_status",
                 "reason": (
                     "The public market-list API provides market and asset name, not the supported "
-                    "blockchain network. Upbit's public wallet-status webpage visibly lists currency, "
-                    "network, block state, height, and elapsed minutes, with block status described "
-                    "as updating every five minutes. The raw HTTP response inspected by ChainPulse "
-                    "is a client-rendered shell without the table data, so this app does not yet parse "
-                    "or rely on that page. The documented API endpoint GET /v1/status/wallet requires "
-                    "JWT authentication; ChainPulse does not request exchange API credentials."
+                    "blockchain network. ChainPulse now renders Upbit's public wallet-status webpage "
+                    "with the installed Windows Edge browser and parses its visible currency and "
+                    "network display-name rows every five minutes. The desktop runtime maps only exact "
+                    "curated display-name aliases to configured chains; ambiguous or unsupported labels "
+                    "remain unresolved. The page's network_name is a human-readable display label, not "
+                    "the API net_type identifier. The authenticated GET /v1/status/wallet endpoint is "
+                    "not called and no exchange API credentials are requested. This audit script itself "
+                    "does not run the browser parser; see the separate Upbit public-page probe artifact."
                 ),
                 "authenticated_wallet_status_queried": False,
                 "public_wallet_status_page_found": True,
-                "public_wallet_status_page_machine_parsed": False,
-                "public_wallet_status_page_refresh_note": "5 minutes (as described on the official page)",
+                "public_wallet_status_page_machine_parsed": True,
+                "public_wallet_status_page_parsed_by_audit_script": False,
+                "public_wallet_status_page_runtime_parser_available": True,
+                "public_wallet_status_page_refresh_seconds": 300,
+                "network_display_name_used_for_monitor_mapping": True,
                 "network_mapping_verified_from_exchange": False,
             },
             "Bithumb": {
