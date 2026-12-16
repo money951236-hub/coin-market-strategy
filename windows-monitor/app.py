@@ -785,6 +785,10 @@ UPBIT_PUBLIC_NETWORK_NAME_ALIASES = {
     "Verona": "verona", "WAX": "wax", "Waves": "waves", "World Chain": "world_chain",
     "XRP Ledger": "xrpl", "ZKsync Era": "zksync_era", "eCash": "ecash",
 }
+UPBIT_PUBLIC_NETWORK_NAME_ALIASES = {
+    normalize_network_label(name): chain_id
+    for name, chain_id in UPBIT_PUBLIC_NETWORK_NAME_ALIASES.items()
+}
 
 
 def resolve_upbit_public_network_name(network_name, chains):
