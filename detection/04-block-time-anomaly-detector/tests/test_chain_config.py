@@ -1,0 +1,50 @@
+"""Sanity checks for the monitored-chain and exchange mapping registries."""
+import json
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CONFIG = ROOT / "config"
+SUPPORTED_RPC_TYPES = {
+    "tendermint", "evm", "solana", "sui", "aptos", "algorand",
+    "cardano", "substrate", "tezos", "bitcoin_explorer",
+}
+
+
+class ChainConfigTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.chain_payload = json.loads((CONFIG / "chains.json").read_text(encoding="utf-8"))
+        cls.mapping_payload = json.loads((CONFIG / "asset_networks.json").read_text(encoding="utf-8"))
+        cls.chains = cls.chain_payload["chains"]
+        cls.chain_ids = {row["chain_id"] for row in cls.chains}
+
+    def test_chain_ids_are_unique_and_nonempty(self):
+        ids = [row.get("chain_id") for row in self.chains]
+        self.assertTrue(all(ids), "Every chain needs a chain_id")
+        self.assertEqual(len(ids), len(set(ids)), "Duplicate chain_id found")
+
+    def test_every_chain_uses_a_supported_rpc_fetcher(self):
+        for chain in self.chains:
+            with self.subTest(chain=chain.get("chain_id")):
+                self.assertIn(chain.get("rpc_type"), SUPPORTED_RPC_TYPES)
+                self.assertTrue(chain.get("rpc_endpoints"))
+                self.assertGreater(float(chain.get("avg_block_time", 0)), 0)
+
+    def test_every_exchange_mapping_targets_a_configured_chain(self):
+        for mapping in self.mapping_payload["assets"]:
+            with self.subTest(market=mapping.get("market"), exchange=mapping.get("exchange")):
+                self.assertIn(mapping.get("network_id"), self.chain_ids)
+                self.assertTrue(mapping.get("market"))
+                self.assertTrue(mapping.get("verification_source"))
+
+    def test_native_bitcoin_and_ethereum_networks_exist(self):
+        by_id = {row["chain_id"]: row for row in self.chains}
+        self.assertEqual(by_id["bitcoin"]["rpc_type"], "bitcoin_explorer")
+        self.assertEqual(by_id["ethereum"]["rpc_type"], "evm")
+        self.assertGreaterEqual(len(by_id["bitcoin"]["rpc_endpoints"]), 2)
+        self.assertGreaterEqual(len(by_id["ethereum"]["rpc_endpoints"]), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
