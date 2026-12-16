@@ -45,7 +45,9 @@ class ExchangeCoverageAuditTests(unittest.TestCase):
         self.assertEqual(usdt["candidate_chain_ids"], ["ethereum", "tron"])
         self.assertIn("not verified exchange deposit-network mappings", report["important_limitation"])
         upbit_source = report["exchange_network_mapping_sources"]["Upbit"]
-        self.assertEqual(upbit_source["status"], "not_available_from_public_market_list")
+        self.assertEqual(upbit_source["status"], "public_status_page_exists_but_not_yet_machine_parsed")
+        self.assertTrue(upbit_source["public_wallet_status_page_found"])
+        self.assertFalse(upbit_source["public_wallet_status_page_machine_parsed"])
         self.assertFalse(upbit_source["authenticated_wallet_status_queried"])
         self.assertFalse(upbit_source["network_mapping_verified_from_exchange"])
 
