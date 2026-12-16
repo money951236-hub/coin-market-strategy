@@ -261,10 +261,10 @@ class DesktopMonitor:
                 pass
             messagebox.showwarning(
                 "블록 생성 중단 의심",
-                f"{ticker} 네트워크에서 블록 생성 중단이 의심됩니다.\\n"
-                f"네트워크: {signal.get('chain')}\\n"
-                f"마지막 블록 높이: {signal.get('last_block_height')}\\n"
-                f"마지막 블록 이후: {signal.get('seconds_since_last_block')}초\\n\\n"
+                f"{ticker} 네트워크에서 블록 생성 중단이 의심됩니다.\n"
+                f"네트워크: {signal.get('chain')}\n"
+                f"마지막 블록 높이: {signal.get('last_block_height')}\n"
+                f"마지막 블록 이후: {signal.get('seconds_since_last_block')}초\n\n"
                 "RPC 장애 가능성도 있으므로 다른 탐색기/RPC로 교차 확인하세요.",
                 parent=self.root,
             )
