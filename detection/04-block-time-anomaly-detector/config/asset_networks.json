@@ -45,6 +45,50 @@
       "verification_source": "Ethereum Mainnet native asset; Bithumb KRW-ETH market",
       "verified_at": "2026-12-16",
       "confidence": "high"
+    },
+    {
+      "exchange": "Upbit",
+      "market": "KRW-BNB",
+      "ticker": "BNB",
+      "network_id": "bnb_smart_chain",
+      "mapping_type": "native",
+      "contract_address": null,
+      "verification_source": "Upbit official wallet status page (BNB Smart Chain) and official BNB market listing notice",
+      "verified_at": "2026-12-16",
+      "confidence": "high"
+    },
+    {
+      "exchange": "Upbit",
+      "market": "BTC-BNB",
+      "ticker": "BNB",
+      "network_id": "bnb_smart_chain",
+      "mapping_type": "native",
+      "contract_address": null,
+      "verification_source": "Upbit official wallet status page (BNB Smart Chain) and official BNB market listing notice",
+      "verified_at": "2026-12-16",
+      "confidence": "high"
+    },
+    {
+      "exchange": "Upbit",
+      "market": "USDT-BNB",
+      "ticker": "BNB",
+      "network_id": "bnb_smart_chain",
+      "mapping_type": "native",
+      "contract_address": null,
+      "verification_source": "Upbit official wallet status page (BNB Smart Chain) and official BNB market listing notice",
+      "verified_at": "2026-12-16",
+      "confidence": "high"
+    },
+    {
+      "exchange": "Bithumb",
+      "market": "KRW-BNB",
+      "ticker": "BNB",
+      "network_id": "bnb_smart_chain",
+      "mapping_type": "native",
+      "contract_address": null,
+      "verification_source": "Bithumb official notice 1656031/1654569 listing BNB under BNB Smart Chain network assets",
+      "verified_at": "2026-12-16",
+      "confidence": "high"
     }
   ]
 }
