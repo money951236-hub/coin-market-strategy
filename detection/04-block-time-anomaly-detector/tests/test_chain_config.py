@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "config"
 SUPPORTED_RPC_TYPES = {
     "tendermint", "evm", "solana", "sui", "aptos", "algorand",
-    "cardano", "substrate", "tezos", "bitcoin_explorer", "xrpl",
+    "cardano", "substrate", "tezos", "bitcoin_explorer", "xrpl", "tron",
 }
 
 
@@ -59,6 +59,14 @@ class ChainConfigTests(unittest.TestCase):
         self.assertEqual(xrpl["rpc_type"], "xrpl")
         self.assertGreaterEqual(len(xrpl["rpc_endpoints"]), 2)
         self.assertTrue(all(url.startswith("https://") for url in xrpl["rpc_endpoints"]))
+
+    def test_tron_has_fullnode_and_solidified_public_endpoints(self):
+        by_id = {row["chain_id"]: row for row in self.chains}
+        tron = by_id["tron"]
+        self.assertEqual(tron["rpc_type"], "tron")
+        self.assertGreaterEqual(len(tron["rpc_endpoints"]), 2)
+        self.assertTrue(any("tron-solidity-rpc" in url for url in tron["rpc_endpoints"]))
+        self.assertTrue(any("tron-rpc" in url for url in tron["rpc_endpoints"]))
 
     def test_upbit_xrp_market_maps_to_xrp_ledger(self):
         rows = [
