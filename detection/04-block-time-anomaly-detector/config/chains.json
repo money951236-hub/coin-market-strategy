@@ -297,6 +297,20 @@
       ]
     },
     {
+      "chain_id": "polkadot_asset_hub",
+      "name": "Polkadot Asset Hub",
+      "ticker": "DOT",
+      "rpc_type": "substrate",
+      "rpc_endpoints": [
+        "https://polkadot-asset-hub-public-sidecar.parity-chains.parity.io/blocks/head",
+        "https://asset-hub.selvagelabs.io"
+      ],
+      "avg_block_time": 12,
+      "tickers_affected": [
+        "DOT"
+      ]
+    },
+    {
       "chain_id": "tezos",
       "name": "Tezos",
       "ticker": "XTZ",
