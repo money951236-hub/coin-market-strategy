@@ -186,7 +186,7 @@ def main() -> int:
                                 "offset": pos,
                                 "context": context,
                                 "candidate_paths": sorted(set(re.findall(
-                                    r"""["']((?:https?://[^"'\\s]+)?/[^"'\\s]{1,240})["']""",
+                                    r"""["']((?:https?://[^"'\s]+)?/[^"'\s]{1,240})["']""",
                                     context, re.I,
                                 )))[:100],
                             })
