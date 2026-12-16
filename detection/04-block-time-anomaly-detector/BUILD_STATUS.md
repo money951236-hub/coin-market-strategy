@@ -11,7 +11,8 @@ The Windows GitHub Actions workflow builds a single-file GUI executable with PyI
 - Unknown and ambiguous markets remain unverified; ticker similarity is not treated as network proof.
 - 30 network adapters are configured in config/chains.json; this is network-level support, not proof that every exchange-listed asset is mapped.
 - Bitcoin and Ethereum mainnet tip monitoring are supported through public explorer/RPC APIs.
-- VeChainThor monitoring reads the best block and timestamp from two public HTTPS nodes listed by official VeChain documentation; Upbit KRW-VET is mapped to VeChainThor based on Upbit's official wallet status.\n- Hive monitoring reads the latest head block and UTC block time from two public HTTPS API nodes listed by the official Hive developer portal.
+- VeChainThor monitoring reads the best block and timestamp from two public HTTPS nodes listed by official VeChain documentation; Upbit KRW-VET is mapped to VeChainThor based on Upbit's official wallet status.
+- Hive monitoring reads the latest head block and UTC block time from two public HTTPS API nodes listed by the official Hive developer portal.
 - TRON monitoring cross-checks the latest FullNode block against the solidified block view using PublicNode's free, shared HTTP endpoints; the solidified view is expected to lag.
 - XRP Ledger monitoring uses the latest validated ledger sequence from two public XRPL JSON-RPC servers; missing timestamps use the local observed-height clock.
 - BNB Smart Chain, Base, and Kaia have been added as EVM networks with configured chain-ID checks and two public RPC endpoints each. BNB's exact Upbit and Bithumb markets are mapped to BNB Smart Chain based on official exchange network/listing information.
