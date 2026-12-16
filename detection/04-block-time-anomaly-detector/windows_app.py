@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import queue
 import threading
+import json
+from dataclasses import asdict
 import tkinter as tk
 from tkinter import ttk, messagebox
 from pathlib import Path
@@ -20,6 +22,9 @@ from src.chain_monitor import AnomalyLevel, ChainMonitor
 from src.halt_detector import HaltDetector
 from src.signal_emitter import SignalEmitter
 from src.state_store import StateStore
+from src.exchange_markets import discover_exchange_assets
+from src.network_mapper import build_coverage_report, load_mapping
+from src.app_paths import app_data_dir
 
 POLL_SECONDS = 10
 
@@ -39,6 +44,7 @@ class DesktopMonitor:
         self.signal_emitter = SignalEmitter()
         self.state_store = StateStore()
         self.emitted_count = len(self.signal_emitter.get_emitted())
+        self.coverage_text = "거래소 종목 목록 확인 중..."
 
         self._build_ui()
         self.root.protocol("WM_DELETE_WINDOW", self.close)
@@ -75,6 +81,23 @@ class DesktopMonitor:
         self.table.tag_configure("error", foreground="#666666")
 
     def _monitor_loop(self):
+        # Refresh public exchange listings once at startup. No account API key
+        # is used; only exact reviewed network mappings are accepted.
+        try:
+            listed = discover_exchange_assets(self.chains)
+            report = build_coverage_report(
+                [asdict(asset) for asset in listed],
+                load_mapping(),
+            )
+            coverage_path = app_data_dir() / "exchange_coverage.json"
+            coverage_path.write_text(
+                json.dumps(report, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
+            self.events.put(("coverage", report))
+        except Exception as exc:
+            self.events.put(("coverage_error", str(exc)))
+
         while not self.stop_event.is_set():
             try:
                 statuses = poll_all(self.monitors, self.halt_detector, self.signal_emitter, self.state_store)
@@ -96,6 +119,10 @@ class DesktopMonitor:
                     self._show_status(payload)
                 elif kind == "signal":
                     self._show_signal(payload)
+                elif kind == "coverage":
+                    self._show_coverage(payload)
+                elif kind == "coverage_error":
+                    self.coverage_text = f"거래소 종목 조회 실패: {payload}"
                 elif kind == "error":
                     self.last_update.config(text=f"감시 오류: {payload}")
         except queue.Empty:
@@ -125,7 +152,15 @@ class DesktopMonitor:
                 tag = s.anomaly_level.value if s.anomaly_level.value != "none" else "ok"
             self.table.insert("", "end", values=values, tags=(tag,))
         self.summary.config(text=f"등록 네트워크 {len(statuses)}개 | 이상 {anomalies}개 | RPC 오류 {errors}개 | {POLL_SECONDS}초 간격")
-        self.last_update.config(text="최근 조회 완료")
+        self.last_update.config(text=f"최근 조회 완료 | {self.coverage_text}")
+
+    def _show_coverage(self, report):
+        self.coverage_text = (
+            f"거래소 종목 {report['total_markets']}개 | "
+            f"네트워크 매핑 {report['mapped']}개 | "
+            f"미확인 {report['unmapped'] + report['ambiguous'] + report['needs_review']}개"
+        )
+        self.last_update.config(text=self.coverage_text)
 
     def _show_signal(self, signal):
         ticker = signal.get("ticker", "알 수 없음")
