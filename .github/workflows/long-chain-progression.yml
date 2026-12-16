@@ -10,7 +10,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: chainpulse-long-progression-v6
+  group: chainpulse-long-progression-v7
   cancel-in-progress: false
 jobs:
   observe:
@@ -32,9 +32,6 @@ jobs:
         timeout-minutes: 2
         run: |
           python windows-monitor/tests/probe_validity_public_api.py
-      - name: Observe eCash and Initia for approximately 30 minutes
-        run: |
-          python windows-monitor/tests/long_chain_progression.py
       - name: Upload Validity public API discovery report
         if: always()
         uses: actions/upload-artifact@v4
@@ -42,6 +39,9 @@ jobs:
           name: ChainPulse-Public-Explorer-API-Probe
           path: windows-monitor/public_explorer_api_probe.json
           if-no-files-found: warn
+      - name: Observe eCash and Initia for approximately 30 minutes
+        run: |
+          python windows-monitor/tests/long_chain_progression.py
       - name: Upload long-window RPC report
         if: always()
         uses: actions/upload-artifact@v4
