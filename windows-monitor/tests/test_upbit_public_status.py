@@ -1,0 +1,89 @@
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import app
+from upbit_public_status import parse_wallet_status_dom
+
+
+class UpbitPublicStatusTests(unittest.TestCase):
+    def test_parses_public_wallet_table_without_inventing_missing_height(self):
+        html = """
+        <table><tbody>
+          <tr><th>입출금 현황</th><th>코인</th><th>네트워크</th><th>블록 상태</th><th>블록높이</th><th>블록 업데이트</th><th>비고</th></tr>
+          <tr><td>입출금</td><td>USDT</td><td>Ethereum</td><td>정상</td><td>26,642,905</td><td>1분전</td><td>-</td></tr>
+          <tr><td>출금가능</td><td>USDT</td><td>Tron</td><td>지연</td><td>-</td><td>-</td><td>점검</td></tr>
+        </tbody></table>
+        """
+        rows = parse_wallet_status_dom(html)
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0]["currency"], "USDT")
+        self.assertEqual(rows[0]["network_name"], "Ethereum")
+        self.assertEqual(rows[0]["block_state"], "normal")
+        self.assertEqual(rows[0]["block_height"], 26642905)
+        self.assertEqual(rows[0]["block_elapsed_minutes"], 1)
+        self.assertEqual(rows[0]["wallet_state"], "working")
+        self.assertEqual(rows[1]["network_name"], "Tron")
+        self.assertEqual(rows[1]["block_state"], "delayed")
+        self.assertIsNone(rows[1]["block_height"])
+        self.assertIsNone(rows[1]["block_elapsed_minutes"])
+        self.assertEqual(rows[1]["wallet_state"], "withdraw_only")
+
+    def test_maps_exact_official_network_labels_only(self):
+        chains = [
+            {"chain_id": "ethereum", "ticker": "ETH"},
+            {"chain_id": "tron", "ticker": "TRX"},
+            {"chain_id": "qkc_root", "ticker": "QKC"},
+            {"chain_id": "qkc_shard_0", "ticker": "QKC"},
+        ]
+        self.assertEqual(
+            app.resolve_upbit_public_network_name("Ethereum", chains)["chain_id"],
+            "ethereum",
+        )
+        self.assertEqual(
+            app.resolve_upbit_public_network_name("Tron", chains)["chain_id"],
+            "tron",
+        )
+        self.assertIsNone(app.resolve_upbit_public_network_name("Quarkchain", chains))
+        self.assertIsNone(app.resolve_upbit_public_network_name("DigiByte", chains))
+
+    def test_attaches_multichain_asset_and_keeps_unknown_network_unmapped(self):
+        chains = [
+            {"chain_id": "ethereum", "ticker": "ETH"},
+            {"chain_id": "tron", "ticker": "TRX"},
+            {"chain_id": "qkc_root", "ticker": "QKC"},
+            {"chain_id": "qkc_shard_0", "ticker": "QKC"},
+        ]
+        rows = [
+            {"currency": "USDT", "network_name": "Ethereum"},
+            {"currency": "USDT", "network_name": "Tron"},
+            {"currency": "QKC", "network_name": "Quarkchain"},
+            {"currency": "DGB", "network_name": "DigiByte"},
+            {"currency": "NOT_LISTED", "network_name": "Ethereum"},
+        ]
+        result = app.apply_upbit_public_wallet_status(
+            rows, {"USDT", "QKC", "DGB"}, chains
+        )
+        self.assertEqual(result["asset_count"], 3)
+        self.assertEqual(result["pair_count"], 4)
+        self.assertEqual(result["mapped_pair_count"], 2)
+        self.assertEqual(result["unmapped_pair_count"], 2)
+        self.assertEqual(result["unmapped_pairs"], [
+            "DGB / DigiByte", "QKC / Quarkchain"
+        ])
+        self.assertEqual(chains[0]["upbit_assets"], {"USDT"})
+        self.assertEqual(chains[1]["upbit_assets"], {"USDT"})
+        self.assertNotIn("upbit_assets", chains[2])
+        self.assertNotIn("upbit_assets", chains[3])
+
+    def test_requires_current_market_list_before_mapping(self):
+        with self.assertRaises(ValueError):
+            app.apply_upbit_public_wallet_status(
+                [{"currency": "ETH", "network_name": "Ethereum"}], set(),
+                [{"chain_id": "ethereum"}],
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
