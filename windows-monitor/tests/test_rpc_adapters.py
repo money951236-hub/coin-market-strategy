@@ -904,3 +904,39 @@ class PublicEvmFallbackConfigTests(unittest.TestCase):
         self.assertIn("https://metall2.drpc.org", metal_l2["rpc_endpoints"])
         self.assertIn("https://rpc.metall2.com", metal_l2["rpc_endpoints"])
         self.assertEqual(len(metal_l2["rpc_endpoints"]), len(set(metal_l2["rpc_endpoints"])))
+
+
+class StartupTimestampFreshestProviderTests(unittest.TestCase):
+    class SequenceGetClient:
+        def __init__(self, responses):
+            self.responses = list(responses)
+            self.calls = []
+        def get(self, *args, **kwargs):
+            self.calls.append((args, kwargs))
+            return self.responses.pop(0)
+
+    def test_esplora_uses_freshest_tip_timestamp_not_first_provider(self):
+        client = self.SequenceGetClient([
+            FakeResponse(text="stale-hash"),
+            FakeResponse({"timestamp": 1765900000}),
+            FakeResponse(text="fresh-hash"),
+            FakeResponse({"timestamp": 1765900600}),
+        ])
+        chain = {
+            "rpc_type": "bitcoin_esplora",
+            "rpc_endpoints": ["https://stale.example", "https://fresh.example"],
+        }
+        self.assertEqual(app.rpc_latest_block_timestamp(client, chain, 1), 1765900600)
+        self.assertEqual(len(client.calls), 4)
+
+    def test_tendermint_uses_freshest_timestamp_across_rpc_providers(self):
+        client = self.SequenceGetClient([
+            FakeResponse({"result":{"block":{"header":{"time":"2026-12-16T10:00:00Z"}}}}),
+            FakeResponse({"result":{"block":{"header":{"time":"2026-12-16T10:02:00Z"}}}}),
+        ])
+        chain = {
+            "rpc_type": "tendermint",
+            "rpc_endpoints": ["https://one.example", "https://two.example"],
+        }
+        timestamp = app.rpc_latest_block_timestamp(client, chain, 123)
+        self.assertEqual(timestamp, app.parse_block_timestamp("2026-12-16T10:02:00Z"))
