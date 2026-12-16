@@ -83,6 +83,41 @@ def main() -> int:
         }
         report["has_block_status_terms"] = any(term in page_text for term in ("블록 상태", "블록높이", "정상", "비활성"))
         report["script_sources"] = [item["src"] for item in parser.scripts if item["src"]][:40]
+        # The page is a client-rendered shell. Inspect its first-party bundle for
+        # read-only wallet/block-status data endpoints; never call private endpoints.
+        bundle_results = []
+        for script_url in report["script_sources"][:8]:
+            try:
+                bundle_response = httpx.get(
+                    script_url, headers={"User-Agent": HEADERS["User-Agent"]},
+                    timeout=TIMEOUT, follow_redirects=True,
+                )
+                bundle_response.raise_for_status()
+                bundle = bundle_response.text
+                paths = sorted(set(re.findall(
+                    r"""["']((?:https?://[^"'\\s]+)?/[^"'\\s]{1,180}(?:wallet|block|network|asset|currency|status)[^"'\\s]{0,180})["']""",
+                    bundle, re.I,
+                )))
+                api_markers = sorted(set(re.findall(
+                    r"""["']((?:https?://[^"'\\s]+)?/api/[^"'\\s]{1,180})["']""",
+                    bundle, re.I,
+                )))
+                bundle_results.append({
+                    "url": script_url[:400],
+                    "http_status": bundle_response.status_code,
+                    "bytes": len(bundle_response.content),
+                    "candidate_status_paths": paths[:100],
+                    "candidate_api_paths": api_markers[:100],
+                    "contains_wallet_status_text": "wallet_status" in bundle,
+                    "contains_block_height_text": "block_height" in bundle,
+                    "contains_network_name_text": "network_name" in bundle,
+                })
+            except Exception as exc:
+                bundle_results.append({
+                    "url": script_url[:400],
+                    "error": f"{type(exc).__name__}: {str(exc)[:180]}",
+                })
+        report["first_party_bundle_inspection"] = bundle_results
         report["inline_data_markers"] = {
             marker: marker in html
             for marker in ("__NEXT_DATA__", "__INITIAL_STATE__", "wallet_status", "block_height", "network_name")
