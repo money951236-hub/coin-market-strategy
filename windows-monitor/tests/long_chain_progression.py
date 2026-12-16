@@ -72,16 +72,18 @@ def main():
                 latest = samples[-1]
                 consensus = latest.get("height_consensus") or {}
                 height = consensus.get("latest_height")
-                confidence = consensus.get("confidence", "unknown")
+                status = consensus.get("status", "unknown")
+                responders = consensus.get("responding", 0)
+                agreeing = consensus.get("agreeing", 0)
                 rows.append(
                     f"| {chain_id} | {height if height is not None else '미확인'} "
-                    f"| {confidence} | {latest['sampled_at_utc']} |"
+                    f"| {status} ({agreeing}/{responders}) | {latest['sampled_at_utc']} |"
                 )
             with open(summary_path, "a", encoding="utf-8") as summary:
                 summary.write(
                     f"\n### 관측 진행: {sample_number + 1}/{RECHECKS + 1}회 "
                     f"({iso_now()})\n"
-                    "| 네트워크 | 블록 높이 | RPC 판정 | 측정 시각(UTC) |\n"
+                    "| 네트워크 | 블록 높이 | RPC 판정(일치/응답) | 측정 시각(UTC) |\n"
                     "|---|---:|---|---|\n"
                     + "\n".join(rows)
                     + "\n"
