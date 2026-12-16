@@ -938,6 +938,7 @@ class App:
         ttk.Button(top,text="Luniverse 설정",command=self.luniverse_settings).pack(side="right",padx=4)
         ttk.Button(top,text="Sui API 설정",command=self.sui_settings).pack(side="right",padx=4)
         self.start_btn=ttk.Button(top,text="감시 시작",command=self.start); self.start_btn.pack(side="right",padx=4)
+        ttk.Button(top,text="경보 테스트",command=self.test_alert).pack(side="right",padx=4)
         self.stop_btn=ttk.Button(top,text="감시 중지",command=self.pause,state="disabled"); self.stop_btn.pack(side="right",padx=4)
         self.summary=ttk.Label(root,text="시작을 누르면 감시를 시작합니다.",padding=(10,0)); self.summary.pack(anchor="w")
         ttk.Label(root,text="중요: 아래 목록은 프로그램에 등록된 네트워크만 감시합니다. 거래소 상장 코인 전체의 입출금 네트워크가 확인된 것은 아니며, 매핑이 확인되지 않은 코인은 감시 대상에 포함되지 않을 수 있습니다.",wraplength=1040,foreground="#9a5b00",padding=(10,4)).pack(anchor="w")
@@ -1033,6 +1034,21 @@ class App:
         ttk.Button(buttons,text="저장",command=save).pack(side="right",padx=4)
         ttk.Button(buttons,text="닫기",command=win.destroy).pack(side="right",padx=4)
 
+
+    def test_alert(self):
+        """Play a local test alert so users can verify popup and sound without waiting for a stall."""
+        test_chain = {"chain_id": "__chainpulse_alert_test__", "name": "ChainPulse 경보 테스트", "ticker": "TEST"}
+        try:
+            import winsound
+            winsound.MessageBeep(winsound.MB_ICONHAND)
+        except Exception:
+            self.root.bell()
+        self.show_halt_window(
+            test_chain,
+            "이 창과 경고음이 들리면 알림 기능이 작동합니다.\\n실제 블록 생성 중단은 아닙니다.",
+            title="경보 테스트",
+            footer="테스트 알림입니다. 실제 네트워크 상태에는 영향을 주지 않습니다.",
+        )
 
     def start(self):
         if self.monitor and self.monitor.is_alive(): return
