@@ -422,6 +422,87 @@ def map_bithumb_network_identifiers(identifiers, chains):
         rows.append({'net_type': code, 'net_name': name, 'chain_id': chain_id, 'mapping_status': status})
     return rows
 
+
+def parse_bithumb_asset_networks(payload):
+    """Parse Bithumb's public multichain asset-status response (currency=ALL)."""
+    if not isinstance(payload, dict) or str(payload.get("status", "")) != "0000":
+        raise ValueError("Bithumb multichain API returned an unsuccessful or invalid response")
+    data = payload.get("data")
+    rows = []
+    def add_row(item, currency_hint=None):
+        if not isinstance(item, dict):
+            return
+        currency = str(item.get("currency") or currency_hint or "").strip().upper()
+        net_type = str(item.get("net_type") or "").strip().upper()
+        if not currency or not net_type:
+            return
+        def flag(value):
+            try:
+                return int(value) if value is not None else None
+            except (TypeError, ValueError):
+                return None
+        rows.append({"currency": currency, "net_type": net_type,
+                     "deposit_status": flag(item.get("deposit_status")),
+                     "withdrawal_status": flag(item.get("withdrawal_status"))})
+    if isinstance(data, list):
+        for item in data:
+            add_row(item)
+    elif isinstance(data, dict):
+        for currency, value in data.items():
+            if isinstance(value, list):
+                for item in value:
+                    add_row(item, currency)
+            elif isinstance(value, dict):
+                if value.get("net_type"):
+                    add_row(value, currency)
+                else:
+                    for item in value.values():
+                        add_row(item, currency)
+    else:
+        raise ValueError("Bithumb multichain response has no data list/object")
+    unique = {(r["currency"], r["net_type"]): r for r in rows}
+    if not unique:
+        raise ValueError("Bithumb multichain response contained no asset/network rows")
+    return [unique[key] for key in sorted(unique)]
+
+
+def map_bithumb_asset_networks(asset_network_rows, chains):
+    """Attach exact Bithumb-returned currency/network pairs to local chain IDs."""
+    known_chain_ids = {c.get("chain_id") for c in chains}
+    mapped = []
+    for row in asset_network_rows:
+        chain_id = BITHUMB_NETWORK_TYPE_ALIASES.get(row["net_type"])
+        if chain_id not in known_chain_ids:
+            chain_id = None
+        mapped.append({**row, "chain_id": chain_id,
+                       "mapping_status": "matched_explicit_network_type" if chain_id else "unresolved_network_type"})
+    return mapped
+
+
+def build_bithumb_asset_network_report(asset_network_rows, chains):
+    mapped = map_bithumb_asset_networks(asset_network_rows, chains)
+    by_currency = defaultdict(list)
+    for row in mapped:
+        by_currency[row["currency"]].append(row)
+    return {
+        "source": "Bithumb public GET /public/assetsstatus/multichain/ALL",
+        "source_type": "official_public_exchange_asset_network_mapping",
+        "api_key_required": False,
+        "asset_network_pair_count": len(mapped),
+        "asset_count": len(by_currency),
+        "matched_pair_count": sum(bool(row["chain_id"]) for row in mapped),
+        "unresolved_pair_count": sum(not row["chain_id"] for row in mapped),
+        "assets": {currency: sorted(rows, key=lambda item: item["net_type"])
+                   for currency, rows in sorted(by_currency.items())},
+        "mappings": mapped,
+        "important_limitation": (
+            "The exchange response confirms the asset/network pair and deposit/withdrawal availability. "
+            "It does not prove that blocks are currently being produced; ChainPulse checks the mapped "
+            "network's public RPC separately. Unrecognized network identifiers remain unresolved."
+        ),
+    }
+
+
 def main():
     chains = json.loads(CHAINS_FILE.read_text(encoding="utf-8"))["chains"]
     fetched = {}
@@ -443,6 +524,13 @@ def main():
                 fetched[exchange] = payload
             except Exception as exc:
                 errors[exchange] = str(exc)[:300]
+        try:
+            bithumb_network_response = client.get("https://api.bithumb.com/public/assetsstatus/multichain/ALL")
+            bithumb_network_response.raise_for_status()
+            bithumb_asset_network_rows = parse_bithumb_asset_networks(bithumb_network_response.json())
+        except Exception as exc:
+            bithumb_asset_network_rows = []
+            errors["Bithumb asset-network mapping"] = str(exc)[:300]
         try:
             response = client.get(f"{COINPAPRIKA_BASE}/coins")
             response.raise_for_status()
@@ -466,6 +554,16 @@ def main():
         fetched, coingecko_coins, {c["chain_id"] for c in chains}
     )
     report = build_coverage_report(fetched, chains, metadata_candidates)
+    report["bithumb_asset_networks"] = build_bithumb_asset_network_report(
+        bithumb_asset_network_rows, chains
+    ) if bithumb_asset_network_rows else {
+        "source": "Bithumb public GET /public/assetsstatus/multichain/ALL",
+        "source_type": "official_public_exchange_asset_network_mapping",
+        "api_key_required": False,
+        "fetch_error": errors.get("Bithumb asset-network mapping"),
+        "assets": {},
+        "mappings": [],
+    }
     probe_path = BASE / 'bithumb_network_info_probe.json'
     try:
         probe_data = json.loads(probe_path.read_text(encoding='utf-8')) if probe_path.exists() else {}
@@ -529,6 +627,13 @@ def main():
         "exchanges": {
             name: {"unique_assets": data["unique_asset_count"], "counts": data["counts"]}
             for name, data in report["exchanges"].items()
+        },
+        "bithumb_public_asset_networks": {
+            "assets": report["bithumb_asset_networks"].get("asset_count", 0),
+            "network_pairs": report["bithumb_asset_networks"].get("asset_network_pair_count", 0),
+            "mapped_pairs": report["bithumb_asset_networks"].get("matched_pair_count", 0),
+            "unresolved_pairs": report["bithumb_asset_networks"].get("unresolved_pair_count", 0),
+            "fetch_error": report["bithumb_asset_networks"].get("fetch_error"),
         },
     }, ensure_ascii=False, indent=2))
     if errors:
