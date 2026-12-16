@@ -785,6 +785,16 @@ def apply_bithumb_asset_networks(payload, chains):
             continue
         by_currency.add(currency)
         chain = resolve_exchange_network({"net_type": net_type}, chains)
+        if chain is None:
+            # Bithumb occasionally uses its native network ticker as net_type.
+            # Accept only a unique exact ticker match; never use the asset currency.
+            normalized_net = normalize_network_label(net_type)
+            ticker_matches = [
+                candidate for candidate in chains
+                if normalize_network_label(candidate.get("ticker", "")) == normalized_net
+            ]
+            if len(ticker_matches) == 1:
+                chain = ticker_matches[0]
         if chain is not None:
             chain.setdefault("bithumb_assets", set()).add(currency)
             mapped_pairs.add((currency, chain["chain_id"]))
