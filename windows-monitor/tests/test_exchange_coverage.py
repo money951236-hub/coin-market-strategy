@@ -182,5 +182,23 @@ class ExchangeCoverageAuditTests(unittest.TestCase):
         self.assertNotEqual(normalize_name("Token One"), normalize_name("Token One X"))
 
 
+    def test_current_bithumb_public_network_catalog_fixture_is_fully_mapped(self):
+        fixture = Path(__file__).resolve().parent / "fixtures" / "bithumb_network_types.json"
+        identifiers = json.loads(fixture.read_text(encoding="utf-8"))["network_types"]
+        chains = json.loads((Path(__file__).resolve().parents[1] / "chains.json").read_text(encoding="utf-8"))["chains"]
+        rows = map_bithumb_network_identifiers(
+            [{"net_type": code, "net_name": ""} for code in identifiers], chains
+        )
+        self.assertEqual(len(rows), 131)
+        unresolved = [row for row in rows if not row["chain_id"]]
+        self.assertEqual(unresolved, [])
+        by_type = {row["net_type"]: row for row in rows}
+        self.assertEqual(by_type["AVAX"]["chain_id"], "avalanche")
+        self.assertEqual(by_type["DOT"]["chain_id"], "polkadot_asset_hub")
+        self.assertEqual(by_type["CRO"]["chain_id"], "cronos_pos")
+        self.assertEqual(by_type["ARB_ETH"]["chain_id"], "arbitrum")
+        self.assertEqual(by_type["BASE_ETH"]["chain_id"], "base")
+
+
 if __name__ == "__main__":
     unittest.main()
