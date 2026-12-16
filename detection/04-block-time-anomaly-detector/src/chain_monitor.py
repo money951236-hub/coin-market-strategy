@@ -401,6 +401,39 @@ def _fetch_hedera(client: httpx.Client, url: str) -> BlockInfo:
     return BlockInfo(height=height, timestamp=timestamp, chain_id="")
 
 
+def _fetch_dogecoin(client: httpx.Client, url: str) -> BlockInfo:
+    """Fetch Dogecoin mainnet tip and its timestamp using Bitcoin-style JSON-RPC."""
+    def rpc(method: str, params: list[Any]) -> Any:
+        response = client.post(
+            url,
+            json={"jsonrpc": "2.0", "id": "chainpulse", "method": method, "params": params},
+            timeout=REQUEST_TIMEOUT,
+        )
+        response.raise_for_status()
+        payload = response.json()
+        if not isinstance(payload, dict):
+            raise ValueError("Dogecoin RPC returned a non-object response")
+        if payload.get("error"):
+            raise ValueError(f"Dogecoin RPC error: {payload['error']}")
+        if "result" not in payload or payload["result"] is None:
+            raise ValueError(f"Dogecoin RPC has no result for {method}")
+        return payload["result"]
+
+    height = int(rpc("getblockcount", []))
+    if height <= 0:
+        raise ValueError("Dogecoin block height must be positive")
+    block_hash = rpc("getblockhash", [height])
+    if not isinstance(block_hash, str) or not block_hash:
+        raise ValueError("Dogecoin RPC returned an invalid best block hash")
+    block = rpc("getblock", [block_hash, 1])
+    if not isinstance(block, dict) or "time" not in block:
+        raise ValueError("Dogecoin RPC returned a block without timestamp")
+    timestamp = float(block["time"])
+    if timestamp <= 0:
+        raise ValueError("Dogecoin block timestamp must be positive")
+    return BlockInfo(height=height, timestamp=timestamp, chain_id="")
+
+
 # Map rpc_type -> fetcher function
 FETCHERS: dict[str, Any] = {
     "tendermint": _fetch_tendermint,
@@ -413,6 +446,7 @@ FETCHERS: dict[str, Any] = {
     "substrate": _fetch_substrate,
     "tezos": _fetch_tezos,
     "bitcoin_explorer": _fetch_bitcoin,
+    "dogecoin": _fetch_dogecoin,
     "xrpl": _fetch_xrpl,
     "tron": _fetch_tron,
     "hive": _fetch_hive,
