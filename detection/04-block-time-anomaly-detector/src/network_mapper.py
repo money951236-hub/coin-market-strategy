@@ -49,6 +49,10 @@ def build_coverage_report(
     """Join exact exchange+market records; never infer a chain from a ticker."""
     by_market: dict[tuple[str, str], list[dict]] = defaultdict(list)
     for row in mappings:
+        # Ignore ticker-only legacy rows: they cannot prove which chain a
+        # particular exchange market uses.
+        if not row.get("market"):
+            continue
         key = (str(row["exchange"]).casefold(), str(row["market"]).upper())
         by_market[key].append(row)
 
