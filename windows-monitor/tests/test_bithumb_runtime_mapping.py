@@ -78,5 +78,26 @@ class BithumbRuntimeMappingTests(unittest.TestCase):
         self.assertNotIn("ADA", chains[0].get("bithumb_assets", set()))
 
 
+    def test_quarkchain_identifier_is_not_guessed_to_root_chain(self):
+        chains = [
+            {"chain_id": "qkc_root", "ticker": "QKC"},
+            *[
+                {"chain_id": f"qkc_shard_{i}", "ticker": f"QKC{i}"}
+                for i in range(8)
+            ],
+        ]
+        self.assertIsNone(app.resolve_exchange_network({"net_type": "QKC"}, chains))
+
+    def test_explicit_unambiguous_network_alias_still_resolves(self):
+        chains = [
+            {"chain_id": "ethereum", "ticker": "ETH"},
+            {"chain_id": "tron", "ticker": "TRX"},
+        ]
+        self.assertEqual(
+            app.resolve_exchange_network({"net_type": "ETH"}, chains)["chain_id"],
+            "ethereum",
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
