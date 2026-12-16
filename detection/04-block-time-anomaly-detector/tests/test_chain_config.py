@@ -77,6 +77,32 @@ class ChainConfigTests(unittest.TestCase):
         self.assertEqual(rows[0]["network_id"], "xrpl")
         self.assertEqual(rows[0]["mapping_type"], "native")
 
+    def test_upbit_native_markets_map_to_their_verified_networks(self):
+        expected = {
+            "KRW-ADA": "cardano",
+            "KRW-ALGO": "algorand",
+            "KRW-AKT": "akash",
+            "KRW-APT": "aptos",
+            "KRW-ATOM": "cosmoshub",
+            "KRW-CELO": "celo",
+            "KRW-CRO": "cronos_pos",
+            "KRW-INJ": "injective",
+            "KRW-KAVA": "kava",
+            "KRW-SEI": "sei",
+            "KRW-SOL": "solana",
+            "KRW-SUI": "sui",
+            "KRW-TIA": "celestia",
+        }
+        for market, network_id in expected.items():
+            rows = [
+                row for row in self.mapping_payload["assets"]
+                if row.get("exchange") == "Upbit" and row.get("market") == market
+            ]
+            with self.subTest(market=market):
+                self.assertEqual(len(rows), 1)
+                self.assertEqual(rows[0]["network_id"], network_id)
+                self.assertEqual(rows[0]["mapping_type"], "native")
+
     def test_native_bitcoin_and_ethereum_networks_exist(self):
         by_id = {row["chain_id"]: row for row in self.chains}
         self.assertEqual(by_id["bitcoin"]["rpc_type"], "bitcoin_explorer")
