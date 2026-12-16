@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from live_rpc_smoke import map_bithumb_network_catalog
 from audit_exchange_coverage import (
     PLATFORM_ID_TO_CHAIN_ID,
     build_coverage_report,
@@ -190,6 +191,27 @@ class ExchangeCoverageAuditTests(unittest.TestCase):
         self.assertEqual(normalize_name("Aptos (APT)"), "aptosapt")
         self.assertNotEqual(normalize_name("Token One"), normalize_name("Token One X"))
 
+
+    def test_bithumb_catalog_mapping_uses_full_catalog_even_in_targeted_rpc_mode(self):
+        chains = json.loads(
+            (Path(__file__).resolve().parents[1] / "chains.json").read_text(encoding="utf-8")
+        )["chains"]
+        targeted = [c for c in chains if c["chain_id"] in ("ecash", "initia")]
+        catalog = [
+            {"net_type": "BTC", "net_name": "Bitcoin"},
+            {"net_type": "ETH", "net_name": "Ethereum"},
+            {"net_type": "XEC", "net_name": "eCash"},
+            {"net_type": "INIT", "net_name": "Initia"},
+            {"net_type": "QKC", "net_name": "QuarkChain"},
+        ]
+        rows = map_bithumb_network_catalog(catalog, chains)
+        by_type = {row["net_type"]: row for row in rows}
+        self.assertEqual(by_type["BTC"]["chain_id"], "bitcoin")
+        self.assertEqual(by_type["ETH"]["chain_id"], "ethereum")
+        self.assertEqual(by_type["XEC"]["chain_id"], "ecash")
+        self.assertEqual(by_type["INIT"]["chain_id"], "initia")
+        self.assertIsNone(by_type["QKC"]["chain_id"])
+        self.assertEqual(len(targeted), 2)
 
     def test_current_bithumb_public_network_catalog_fixture_is_fully_mapped(self):
         fixture = Path(__file__).resolve().parent / "fixtures" / "bithumb_network_types.json"
