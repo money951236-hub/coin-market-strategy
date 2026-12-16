@@ -179,3 +179,21 @@ class ChainConfigTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_dogecoin_has_two_public_rpc_endpoints_and_both_exchange_markets(self):
+        by_id = {row["chain_id"]: row for row in self.chains}
+        doge = by_id["dogecoin"]
+        self.assertEqual(doge["rpc_type"], "dogecoin")
+        self.assertEqual(doge["avg_block_time"], 60)
+        self.assertGreaterEqual(len(doge["rpc_endpoints"]), 2)
+        self.assertTrue(all(url.startswith("https://") for url in doge["rpc_endpoints"]))
+        for exchange in ("Upbit", "Bithumb"):
+            rows = [
+                row for row in self.mapping_payload["assets"]
+                if row.get("exchange") == exchange and row.get("market") == "KRW-DOGE"
+            ]
+            with self.subTest(exchange=exchange):
+                self.assertEqual(len(rows), 1)
+                self.assertEqual(rows[0]["network_id"], "dogecoin")
+                self.assertEqual(rows[0]["mapping_type"], "native")
