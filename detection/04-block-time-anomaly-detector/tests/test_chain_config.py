@@ -30,6 +30,8 @@ class ChainConfigTests(unittest.TestCase):
                 self.assertIn(chain.get("rpc_type"), SUPPORTED_RPC_TYPES)
                 self.assertTrue(chain.get("rpc_endpoints"))
                 self.assertGreater(float(chain.get("avg_block_time", 0)), 0)
+                if chain.get("rpc_type") == "evm":
+                    self.assertIsInstance(chain.get("expected_chain_id"), int)
 
     def test_every_exchange_mapping_targets_a_configured_chain(self):
         for mapping in self.mapping_payload["assets"]:
