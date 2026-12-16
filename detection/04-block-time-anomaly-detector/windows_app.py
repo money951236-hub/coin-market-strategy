@@ -45,6 +45,7 @@ class DesktopMonitor:
         self.state_store = StateStore()
         self.emitted_count = len(self.signal_emitter.get_emitted())
         self.coverage_text = "거래소 종목 목록 확인 중..."
+        self.coverage_report = None
 
         self._build_ui()
         self.root.protocol("WM_DELETE_WINDOW", self.close)
@@ -72,6 +73,7 @@ class DesktopMonitor:
         footer.pack(fill="x")
         self.last_update = ttk.Label(footer, text="연결 확인 중...")
         self.last_update.pack(side="left")
+        ttk.Button(footer, text="거래소 종목 현황", command=self._open_coverage).pack(side="right", padx=(0, 8))
         ttk.Button(footer, text="종료", command=self.close).pack(side="right")
 
         self.table.tag_configure("ok", foreground="#16803c")
@@ -156,12 +158,81 @@ class DesktopMonitor:
         self.last_update.config(text=f"최근 조회 완료 | {self.coverage_text}")
 
     def _show_coverage(self, report):
+        self.coverage_report = report
         self.coverage_text = (
             f"거래 페어 {report['total_markets']}개 | "
             f"네트워크 매핑 {report['mapped']}개 | "
             f"미확인 {report['unmapped'] + report['ambiguous'] + report['needs_review'] + report['network_not_monitored']}개"
         )
         self.last_update.config(text=self.coverage_text)
+
+    def _open_coverage(self):
+        """Show every discovered market and its conservative network mapping state."""
+        if not self.coverage_report:
+            messagebox.showinfo(
+                "거래소 종목 현황",
+                "아직 거래소 종목 목록을 불러오지 못했습니다. 잠시 후 다시 눌러주세요.",
+                parent=self.root,
+            )
+            return
+
+        report = self.coverage_report
+        window = tk.Toplevel(self.root)
+        window.title("업비트·빗썸 거래소 종목 현황")
+        window.geometry("900x520")
+        window.transient(self.root)
+
+        summary = (
+            f"전체 {report['total_markets']}개 | 매핑 확인 {report['mapped']}개 | "
+            f"미확인 {report['unmapped'] + report['ambiguous'] + report['needs_review'] + report['network_not_monitored']}개"
+        )
+        ttk.Label(window, text=summary, padding=10).pack(anchor="w")
+        ttk.Label(
+            window,
+            text="미확인 종목은 블록 감시 대상에 포함되지 않습니다. 티커 이름만으로 네트워크를 추측하지 않습니다.",
+            padding=(10, 0, 10, 8),
+        ).pack(anchor="w")
+
+        frame = ttk.Frame(window, padding=(10, 0, 10, 10))
+        frame.pack(fill="both", expand=True)
+        columns = ("exchange", "market", "ticker", "state", "network")
+        table = ttk.Treeview(frame, columns=columns, show="headings")
+        headings = {
+            "exchange": "거래소",
+            "market": "마켓 코드",
+            "ticker": "코인",
+            "state": "네트워크 확인",
+            "network": "감시 네트워크",
+        }
+        widths = {"exchange": 110, "market": 150, "ticker": 90, "state": 150, "network": 300}
+        for column in columns:
+            table.heading(column, text=headings[column])
+            table.column(column, width=widths[column], anchor="center")
+        scrollbar = ttk.Scrollbar(frame, orient="vertical", command=table.yview)
+        table.configure(yscrollcommand=scrollbar.set)
+        table.pack(side="left", fill="both", expand=True)
+        scrollbar.pack(side="right", fill="y")
+
+        state_labels = {
+            "mapped": "확인 완료",
+            "needs_review": "추가 확인 필요",
+            "ambiguous": "네트워크 불명확",
+            "unmapped": "미매핑",
+            "network_not_monitored": "감시망 미등록",
+        }
+        for item in report.get("markets", []):
+            state = item.get("mapping_status", "unmapped")
+            table.insert(
+                "",
+                "end",
+                values=(
+                    item.get("exchange", ""),
+                    item.get("market", ""),
+                    item.get("ticker", ""),
+                    state_labels.get(state, state),
+                    item.get("network_id") or "-",
+                ),
+            )
 
     def _show_signal(self, signal):
         ticker = signal.get("ticker", "알 수 없음")
