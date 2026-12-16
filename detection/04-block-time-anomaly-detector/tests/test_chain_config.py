@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "config"
 SUPPORTED_RPC_TYPES = {
     "tendermint", "evm", "solana", "sui", "aptos", "algorand",
-    "cardano", "substrate", "tezos", "bitcoin_explorer", "xrpl", "tron",
+    "cardano", "substrate", "tezos", "bitcoin_explorer", "xrpl", "tron", "hive",
 }
 
 
@@ -59,6 +59,22 @@ class ChainConfigTests(unittest.TestCase):
         self.assertEqual(xrpl["rpc_type"], "xrpl")
         self.assertGreaterEqual(len(xrpl["rpc_endpoints"]), 2)
         self.assertTrue(all(url.startswith("https://") for url in xrpl["rpc_endpoints"]))
+
+    def test_hive_has_two_public_https_nodes(self):
+        by_id = {row["chain_id"]: row for row in self.chains}
+        hive = by_id["hive"]
+        self.assertEqual(hive["rpc_type"], "hive")
+        self.assertGreaterEqual(len(hive["rpc_endpoints"]), 2)
+        self.assertTrue(all(url.startswith("https://") for url in hive["rpc_endpoints"]))
+
+    def test_upbit_hive_market_maps_to_hive_mainnet(self):
+        rows = [
+            row for row in self.mapping_payload["assets"]
+            if row.get("exchange") == "Upbit" and row.get("market") == "KRW-HIVE"
+        ]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["network_id"], "hive")
+        self.assertEqual(rows[0]["mapping_type"], "native")
 
     def test_tron_has_fullnode_and_solidified_public_endpoints(self):
         by_id = {row["chain_id"]: row for row in self.chains}
