@@ -65,6 +65,22 @@ def main():
 
         # Publish a compact live progress line in the GitHub Actions job summary.
         # This is additive: the JSON report remains the source of detailed evidence.
+        # Emit one flushed console line per minute for live Actions log visibility.
+        progress_parts = []
+        for chain_id, samples in report["chains"].items():
+            latest = samples[-1]
+            consensus = latest.get("height_consensus") or {}
+            progress_parts.append(
+                f"{chain_id}: height={consensus.get('latest_height')} "
+                f"rpc={consensus.get('status', 'unknown')} "
+                f"agreeing={consensus.get('agreeing', 0)}/{consensus.get('responding', 0)}"
+            )
+        print(
+            f"[{sample_number + 1}/{RECHECKS + 1}] {latest['sampled_at_utc']} "
+            + " | ".join(progress_parts),
+            flush=True,
+        )
+
         summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
         if summary_path:
             rows = []
