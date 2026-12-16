@@ -19,7 +19,7 @@ class TestRpcSourceHealth(unittest.TestCase):
             "chain_id": "test_chain",
             "name": "Test Chain",
             "ticker": "TST",
-            "rpc_type": "mock",
+            "rpc_type": "evm",
             "rpc_endpoints": endpoints,
             "avg_block_time": 5,
         }
