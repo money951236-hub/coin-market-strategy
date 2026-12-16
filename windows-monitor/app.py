@@ -761,8 +761,6 @@ class Monitor(threading.Thread):
         self.state={}
         self.chains=json.loads(CONFIG.read_text(encoding="utf-8"))["chains"]
         self.client=httpx.Client(timeout=TIMEOUT, headers={"User-Agent":"ChainPulse-Windows/0.2"})
-        self.exchange_last_check = 0.0
-        self.exchange_alert_state = {}
     def emit(self, kind, chain, detail):
         self.events.put((kind, chain, detail))
         try:
@@ -862,45 +860,6 @@ class Monitor(threading.Thread):
                             self.events.put(("halt",c,f"중단 의심 지속 · {elapsed:.0f}초 · {metric_label} {height:,}"))
                         else:
                             self.events.put(("warn",c,f"새 진행 지표 대기 · {elapsed:.0f}초 · {metric_label} {height:,}"))
-                if time.monotonic() - self.exchange_last_check >= 60:
-                    self.exchange_last_check = time.monotonic()
-                    for exchange in ("Upbit", "Bithumb"):
-                        prefix = exchange.lower()
-                        access = keyring.get_password("ChainPulse", prefix + "_access_key")
-                        secret = keyring.get_password("ChainPulse", prefix + "_secret_key")
-                        if not access or not secret:
-                            continue
-                        try:
-                            rows = fetch_exchange_wallet_status(self.client, exchange, access, secret)
-                            for group in summarize_exchange_network_status(exchange, rows, self.chains):
-                                key = exchange + ":" + group["net_type"]
-                                assets = ", ".join(group["currencies"])
-                                chain = {
-                                    "chain_id": key,
-                                    "name": f"{exchange} · {group['network_name']}",
-                                    "ticker": assets,
-                                }
-                                elapsed = group["elapsed_minutes_max"]
-                                height_text = ", ".join(str(v) for v in group["heights"]) or "미제공"
-                                detail = (
-                                    f"거래소 보고 상태: {group['status']} · 네트워크 {group['net_type']} · "
-                                    f"자산 {assets} · 블록 높이 {height_text} · "
-                                    f"마지막 갱신 {elapsed if elapsed is not None else '미제공'}분 전"
-                                )
-                                previous = self.exchange_alert_state.get(key, False)
-                                if group["alert"] and not previous:
-                                    self.events.put(("halt", chain, detail + " · 거래소 네트워크 지연/비활성 경고"))
-                                    self.exchange_alert_state[key] = True
-                                elif group["alert"]:
-                                    # Keep the alert latched without repeating popup/sound every poll.
-                                    self.exchange_alert_state[key] = True
-                                elif previous:
-                                    self.emit("복구", chain, detail + " · 거래소 보고 상태 정상 복귀")
-                                    self.exchange_alert_state[key] = False
-                                else:
-                                    self.events.put(("ok", chain, detail))
-                        except Exception as exc:
-                            self.events.put(("info", None, f"{exchange} 네트워크 상태 조회 실패: {str(exc)[:140]}"))
                 self.stop.wait(max(1,POLL_SECONDS-(time.monotonic()-started)))
         self.client.close()
         self.events.put(("info",None,"감시가 중지되었습니다."))
@@ -913,7 +872,6 @@ class App:
         top=ttk.Frame(root,padding=10); top.pack(fill="x")
         ttk.Label(top,text="업비트·빗썸 상장 코인 블록 생성 감시",font=("맑은 고딕",14,"bold")).pack(side="left")
         ttk.Button(top,text="Hedera API 설정",command=self.hedera_settings).pack(side="right",padx=4)
-        ttk.Button(top,text="거래소 API 설정",command=self.exchange_api_settings).pack(side="right",padx=4)
         ttk.Button(top,text="Luniverse 설정",command=self.luniverse_settings).pack(side="right",padx=4)
         ttk.Button(top,text="Sui API 설정",command=self.sui_settings).pack(side="right",padx=4)
         self.start_btn=ttk.Button(top,text="감시 시작",command=self.start); self.start_btn.pack(side="right",padx=4)
@@ -979,44 +937,6 @@ class App:
                     messagebox.showinfo("삭제 완료","Ankr Sui API 키를 삭제했습니다. Sui 공개 RPC만 사용합니다.",parent=win)
             except Exception as exc:
                 messagebox.showerror("저장 실패",f"Windows 자격 증명 관리자에 저장하지 못했습니다.\\n{exc}",parent=win); return
-            win.destroy()
-        buttons=ttk.Frame(win,padding=(16,0)); buttons.pack(fill="x")
-        ttk.Button(buttons,text="저장",command=save).pack(side="right",padx=4)
-        ttk.Button(buttons,text="닫기",command=win.destroy).pack(side="right",padx=4)
-
-    def exchange_api_settings(self):
-        win=tk.Toplevel(self.root); win.title("거래소 읽기 전용 API 설정"); win.geometry("650x410")
-        win.transient(self.root); win.grab_set()
-        ttk.Label(win,text="업비트·빗썸 네트워크 상태 연동",font=("맑은 고딕",12,"bold")).pack(anchor="w",padx=16,pady=(16,8))
-        ttk.Label(win,text="두 거래소의 공식 입출금 현황 API는 인증이 필요합니다. 조회 전용 API 키만 사용하며 주문·매수·매도·출금 기능은 호출하지 않습니다. 키는 이 PC의 Windows 자격 증명 관리자에 저장됩니다. 키를 입력하지 않아도 기존 RPC 감시는 작동합니다.",wraplength=610).pack(anchor="w",padx=16,pady=4)
-        fields={}
-        frame=ttk.Frame(win,padding=16); frame.pack(fill="x")
-        for row, exchange in enumerate(("Upbit","Bithumb")):
-            ttk.Label(frame,text=exchange,font=("맑은 고딕",10,"bold")).grid(row=row*2,column=0,sticky="w",pady=(8,2))
-            access=tk.StringVar(value=keyring.get_password("ChainPulse",exchange.lower()+"_access_key") or "")
-            secret=tk.StringVar(value=keyring.get_password("ChainPulse",exchange.lower()+"_secret_key") or "")
-            ttk.Label(frame,text="Access Key").grid(row=row*2+1,column=0,sticky="w",pady=3)
-            ttk.Entry(frame,textvariable=access,width=34,show="*").grid(row=row*2+1,column=1,sticky="ew",pady=3)
-            ttk.Label(frame,text="Secret Key").grid(row=row*2+1,column=2,sticky="w",padx=(10,0),pady=3)
-            ttk.Entry(frame,textvariable=secret,width=34,show="*").grid(row=row*2+1,column=3,sticky="ew",pady=3)
-            fields[exchange]=(access,secret)
-        frame.columnconfigure(1,weight=1); frame.columnconfigure(3,weight=1)
-        def save():
-            try:
-                for exchange,(access,secret) in fields.items():
-                    prefix=exchange.lower()
-                    a=access.get().strip(); b=secret.get().strip()
-                    if bool(a) != bool(b):
-                        messagebox.showwarning("입력 확인",f"{exchange}: Access Key와 Secret Key를 둘 다 입력하거나 둘 다 비워 주세요.",parent=win); return
-                    for suffix,value in (("access_key",a),("secret_key",b)):
-                        service=prefix+"_"+suffix
-                        if value: keyring.set_password("ChainPulse",service,value)
-                        else:
-                            try: keyring.delete_password("ChainPulse",service)
-                            except keyring.errors.PasswordDeleteError: pass
-                messagebox.showinfo("저장 완료","거래소 API 키를 Windows 자격 증명 관리자에 저장했습니다. 다음 감시 시작부터 적용됩니다. 키에는 조회 권한만 부여하고 거래·출금 권한은 켜지 마세요.",parent=win)
-            except Exception as exc:
-                messagebox.showerror("저장 실패",f"키를 안전하게 저장하지 못했습니다.\\n{exc}",parent=win); return
             win.destroy()
         buttons=ttk.Frame(win,padding=(16,0)); buttons.pack(fill="x")
         ttk.Button(buttons,text="저장",command=save).pack(side="right",padx=4)
