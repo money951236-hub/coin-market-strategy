@@ -1,0 +1,39 @@
+name: Long Chain Progression Diagnostic
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/windows-chain-health-monitor]
+    paths:
+      - "windows-monitor/chains.json"
+      - "windows-monitor/tests/long_chain_progression.py"
+      - ".github/workflows/long-chain-progression.yml"
+permissions:
+  contents: read
+concurrency:
+  group: chainpulse-long-progression
+  cancel-in-progress: true
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: windows-monitor/requirements.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r windows-monitor/requirements.txt
+      - name: Observe eCash and Initia for approximately 10 minutes
+        run: |
+          python windows-monitor/tests/long_chain_progression.py
+      - name: Upload long-window RPC report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChainPulse-Long-Progression-Report
+          path: windows-monitor/long_chain_progression_report.json
+          if-no-files-found: warn
