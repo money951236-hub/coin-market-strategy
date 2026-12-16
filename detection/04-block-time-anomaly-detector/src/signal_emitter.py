@@ -43,6 +43,7 @@ class SignalEmitter:
         confidence: str = "high",
         rpc_success_count: int = 0,
         rpc_endpoint_count: int = 0,
+        rpc_heights_agree: bool = False,
     ) -> dict:
         """Emit a block_halt signal."""
         now = datetime.now(timezone.utc)
@@ -64,6 +65,7 @@ class SignalEmitter:
             "confidence": confidence,
             "rpc_success_count": int(rpc_success_count),
             "rpc_endpoint_count": int(rpc_endpoint_count),
+            "rpc_heights_agree": bool(rpc_heights_agree),
             "detected_at": now.isoformat(),
         }
 
