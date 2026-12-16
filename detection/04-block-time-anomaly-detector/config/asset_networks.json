@@ -100,6 +100,28 @@
       "verification_source": "Upbit official wallet status page identifies XRP as XRP Ledger; Upbit public market-list API documents current trading-pair codes",
       "verified_at": "2026-12-16",
       "confidence": "high"
+    },
+    {
+      "exchange": "Upbit",
+      "market": "KRW-TRX",
+      "ticker": "TRX",
+      "network_id": "tron",
+      "mapping_type": "native",
+      "contract_address": null,
+      "verification_source": "Upbit official wallet status page lists TRX on Tron network and public market list confirms KRW-TRX",
+      "verified_at": "2026-12-16",
+      "confidence": "high"
+    },
+    {
+      "exchange": "Bithumb",
+      "market": "KRW-TRX",
+      "ticker": "TRX",
+      "network_id": "tron",
+      "mapping_type": "native",
+      "contract_address": null,
+      "verification_source": "Bithumb official notice 1654461 lists TRX among assets supported on Tron network; Bithumb TRX specification confirms native TRON mainnet",
+      "verified_at": "2026-12-16",
+      "confidence": "high"
     }
   ]
 }
