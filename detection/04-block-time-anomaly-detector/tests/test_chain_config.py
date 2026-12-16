@@ -144,13 +144,15 @@ class ChainConfigTests(unittest.TestCase):
         self.assertEqual(vechain["rpc_type"], "vechain")
         self.assertGreaterEqual(len(vechain["rpc_endpoints"]), 2)
         self.assertTrue(all(url.startswith("https://") for url in vechain["rpc_endpoints"]))
-        rows = [
-            row for row in self.mapping_payload["assets"]
-            if row.get("exchange") == "Upbit" and row.get("market") == "KRW-VET"
-        ]
-        self.assertEqual(len(rows), 1)
-        self.assertEqual(rows[0]["network_id"], "vechain")
-        self.assertEqual(rows[0]["mapping_type"], "native")
+        for market in ("KRW-VET", "KRW-VTHO"):
+            rows = [
+                row for row in self.mapping_payload["assets"]
+                if row.get("exchange") == "Upbit" and row.get("market") == market
+            ]
+            with self.subTest(market=market):
+                self.assertEqual(len(rows), 1)
+                self.assertEqual(rows[0]["network_id"], "vechain")
+                self.assertEqual(rows[0]["mapping_type"], "native")
 
     def test_native_bitcoin_and_ethereum_networks_exist(self):
         by_id = {row["chain_id"]: row for row in self.chains}
