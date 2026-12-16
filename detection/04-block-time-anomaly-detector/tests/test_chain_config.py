@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "config"
 SUPPORTED_RPC_TYPES = {
     "tendermint", "evm", "solana", "sui", "aptos", "algorand",
-    "cardano", "substrate", "tezos", "bitcoin_explorer", "xrpl", "tron", "hive", "vechain", "hedera",
+    "cardano", "substrate", "tezos", "bitcoin_explorer", "dogecoin", "xrpl", "tron", "hive", "vechain", "hedera",
 }
 
 
