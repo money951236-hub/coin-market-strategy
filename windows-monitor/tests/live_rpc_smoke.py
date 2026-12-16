@@ -120,17 +120,49 @@ def main():
     # and compare both endpoint heights across the full observation window.
     progression = {}
     target_chains = [c for c in chains if c.get("chain_id") in ("ecash", "initia")]
+    # Reuse the initial snapshot above as sample 0, then take two 30-second
+    # rechecks. This makes the reported three-sample / ~60-second window real.
+    for chain, endpoints in results:
+        if chain.get("chain_id") not in ("ecash", "initia"):
+            continue
+        observed_at = max(
+            (r.get("sampled_at_utc") for r in endpoints if r.get("sampled_at_utc")),
+            default=datetime.now(timezone.utc).isoformat(),
+        )
+        progression.setdefault(chain["chain_id"], []).append({
+            "sample_number": 0,
+            "sampled_at_utc": observed_at,
+            "height_consensus": app.summarize_rpc_endpoint_heights(endpoints),
+            "endpoints": endpoints,
+        })
     for sample_number in (1, 2):
         time.sleep(30)
         with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
             sampled = list(pool.map(probe, target_chains))
         for chain, endpoints in sampled:
+            observed_at = max(
+                (r.get("sampled_at_utc") for r in endpoints if r.get("sampled_at_utc")),
+                default=datetime.now(timezone.utc).isoformat(),
+            )
             progression.setdefault(chain["chain_id"], []).append({
                 "sample_number": sample_number,
-                "sampled_at_utc": datetime.now(timezone.utc).isoformat(),
+                "sampled_at_utc": observed_at,
                 "height_consensus": app.summarize_rpc_endpoint_heights(endpoints),
                 "endpoints": endpoints,
             })
+
+    all_sample_times = [
+        datetime.fromisoformat(sample["sampled_at_utc"])
+        for samples in progression.values() for sample in samples
+    ]
+    actual_observation_window = (
+        max(all_sample_times) - min(all_sample_times)
+    ).total_seconds() if len(all_sample_times) >= 2 else 0
+    for samples in progression.values():
+        times = [datetime.fromisoformat(s["sampled_at_utc"]) for s in samples]
+        samples[-1]["observed_window_seconds"] = (
+            max(times) - min(times)
+        ).total_seconds() if len(times) >= 2 else 0
 
     bithumb_network_info = probe_bithumb_network_info()
     bithumb_catalog = bithumb_network_info.get("network_catalog", [])
@@ -152,8 +184,8 @@ def main():
         "network_count": len(chains),
         "networks": [],
         "targeted_progression_observations": {
-            "observation_window_seconds": 60,
-            "meaning": "Three snapshots per chain (initial snapshot plus two 30-second rechecks). Stable heights over this short window do not alone prove a halt; height increases prove observed progression.",
+            "observation_window_seconds": round(actual_observation_window, 1),
+            "meaning": "Three snapshots per chain (initial snapshot plus two 30-second rechecks); observation_window_seconds is measured from actual sample timestamps. Stable heights over this short window do not alone prove a halt; height increases prove observed progression.",
             "chains": progression,
         },
         "bithumb_public_network_info": bithumb_network_info,
@@ -207,7 +239,7 @@ def main():
               f"records {bithumb_network_info.get('data_count', 'n/a')}", "",
               f"Bithumb network mapping: {len(bithumb_mapped)}/{len(bithumb_mapping)} network identifiers mapped; "
               f"{len(bithumb_unmapped)} remain unmapped.", "",
-              "Targeted eCash/Initia progression snapshots: 3 samples over 60 seconds.", "",
+              f"Targeted eCash/Initia progression snapshots: 3 samples; measured window {actual_observation_window:.1f} seconds.", "",
               "Detailed endpoint report: live_rpc_report.json"]
     summary = "\n".join(lines) + "\n"
     print(summary)
