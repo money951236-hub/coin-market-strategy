@@ -26,9 +26,11 @@ def load_mapping(path: str | Path = DEFAULT_MAPPING_FILE) -> list[dict]:
 
     validated = []
     for row in assets:
-        required = ("ticker", "exchange", "market", "network_id", "mapping_type",
+        required = ("exchange", "network_id", "mapping_type",
                     "verification_source", "verified_at", "confidence")
         missing = [key for key in required if not row.get(key)]
+        if not row.get("market") and not row.get("ticker"):
+            missing.append("market or ticker")
         if missing:
             raise ValueError(f"Mapping row missing required fields: {', '.join(missing)}")
         if row["confidence"] not in ("high", "medium", "low"):
@@ -45,9 +47,13 @@ def build_coverage_report(
 ) -> dict:
     """Join exact exchange+market mappings; never infer by ticker alone."""
     by_market: dict[tuple[str, str], list[dict]] = defaultdict(list)
+    by_ticker: dict[tuple[str, str], list[dict]] = defaultdict(list)
     for row in mappings:
-        key = (str(row["exchange"]).casefold(), str(row["market"]).upper())
-        by_market[key].append(row)
+        exchange_key = str(row["exchange"]).casefold()
+        if row.get("market"):
+            by_market[(exchange_key, str(row["market"]).upper())].append(row)
+        if row.get("ticker"):
+            by_ticker[(exchange_key, str(row["ticker"]).upper())].append(row)
 
     rows = []
     for market in exchange_markets:
@@ -55,6 +61,8 @@ def build_coverage_report(
         code = str(market.get("market", "")).upper()
         key = (exchange.casefold(), code)
         matches = by_market.get(key, [])
+        if not matches:
+            matches = by_ticker.get((exchange.casefold(), str(market.get("ticker", "")).upper()), [])
 
         if len(matches) == 1:
             mapping = matches[0]
