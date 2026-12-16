@@ -47,6 +47,31 @@ def fetch_height(client: httpx.Client, url: str, params: dict | None = None) -> 
     return item
 
 
+def summarize_progression(samples: list[dict]) -> dict:
+    """Summarize repeated heights without treating explorer data as consensus proof."""
+    summaries = {}
+    for ticker in CHAINS:
+        summaries[ticker] = {}
+        for provider in ("kissmyhash", "chainz"):
+            heights = [
+                sample.get("sources", {}).get(ticker, {}).get(provider, {}).get("height")
+                for sample in samples
+                if sample.get("sources", {}).get(ticker, {}).get(provider, {}).get("ok")
+            ]
+            summaries[ticker][provider] = {
+                "successful_samples": len(heights),
+                "first_height": heights[0] if heights else None,
+                "last_height": heights[-1] if heights else None,
+                "height_increased": bool(heights and heights[-1] > heights[0]),
+            }
+        a = summaries[ticker]["kissmyhash"]["last_height"]
+        b = summaries[ticker]["chainz"]["last_height"]
+        summaries[ticker]["final_source_height_delta"] = (
+            a - b if a is not None and b is not None else None
+        )
+    return summaries
+
+
 def main() -> int:
     report = {
         "started_at_utc": now(),
@@ -92,23 +117,8 @@ def main() -> int:
                 if remaining > 0:
                     time.sleep(remaining)
 
-    summaries = {}
-    for ticker, samples in report["chains"].items():
-        summaries[ticker] = {}
-        for provider in ("kissmyhash", "chainz"):
-            heights = [
-                s["sources"][ticker][provider].get("height")
-                for s in samples if s["sources"][ticker][provider].get("ok")
-            ]
-            summaries[ticker][provider] = {
-                "successful_samples": len(heights),
-                "first_height": heights[0] if heights else None,
-                "last_height": heights[-1] if heights else None,
-                "height_increased": bool(heights and heights[-1] > heights[0]),
-            }
-        a = summaries[ticker]["kissmyhash"]["last_height"]
-        b = summaries[ticker]["chainz"]["last_height"]
-        summaries[ticker]["final_source_height_delta"] = (a - b) if a is not None and b is not None else None
+    all_samples = report["chains"].get("DGB", [])
+    summaries = summarize_progression(all_samples)
     report["summaries"] = summaries
     report["completed_at_utc"] = now()
     OUT.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
