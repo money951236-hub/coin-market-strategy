@@ -374,6 +374,33 @@ def _fetch_vechain(client: httpx.Client, url: str) -> BlockInfo:
     return BlockInfo(height=height, timestamp=timestamp, chain_id="")
 
 
+def _fetch_hedera(client: httpx.Client, url: str) -> BlockInfo:
+    """Fetch the newest Hedera mainnet block from a Mirror Node REST API."""
+    base = url.rstrip("/")
+    resp = client.get(
+        f"{base}/api/v1/blocks",
+        params={"limit": 1, "order": "desc"},
+        timeout=REQUEST_TIMEOUT,
+    )
+    resp.raise_for_status()
+    payload = resp.json()
+    blocks = payload.get("blocks") if isinstance(payload, dict) else None
+    if not isinstance(blocks, list) or not blocks or not isinstance(blocks[0], dict):
+        raise ValueError("Hedera Mirror Node returned no latest block")
+    block = blocks[0]
+    if "number" not in block or not isinstance(block.get("timestamp"), dict):
+        raise ValueError("Hedera block response is missing number or timestamp")
+    height = int(block["number"])
+    timestamp_range = block["timestamp"]
+    timestamp_text = timestamp_range.get("to") or timestamp_range.get("from")
+    if timestamp_text is None:
+        raise ValueError("Hedera block response has no consensus timestamp")
+    timestamp = float(timestamp_text)
+    if height <= 0 or timestamp <= 0:
+        raise ValueError("Hedera block height and timestamp must be positive")
+    return BlockInfo(height=height, timestamp=timestamp, chain_id="")
+
+
 # Map rpc_type -> fetcher function
 FETCHERS: dict[str, Any] = {
     "tendermint": _fetch_tendermint,
@@ -390,6 +417,7 @@ FETCHERS: dict[str, Any] = {
     "tron": _fetch_tron,
     "hive": _fetch_hive,
     "vechain": _fetch_vechain,
+    "hedera": _fetch_hedera,
 }
 
 
