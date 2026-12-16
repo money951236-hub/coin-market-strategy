@@ -858,11 +858,13 @@ class Monitor(threading.Thread):
                             if upbit_assets is not None else
                             "업비트 공개 상장 목록 조회 실패 · 코인별 네트워크 미확인"
                         )
-                        self.events.put(("coverage", None,
+                        self.events.put(("coverage", None, (
                             f"{upbit_note}  |  "
                             f"빗썸 공개 확인 자산 {mapping_summary['asset_count']}개 · "
                             f"등록 네트워크 연결 {mapping_summary['mapped_pair_count']}개 · "
-                            f"미연결 자산-네트워크 조합 {mapping_summary['unmapped_pair_count']}개"))
+                            f"미연결 자산-네트워크 조합 {mapping_summary['unmapped_pair_count']}개",
+                            mapping_summary.get("unmapped_pairs", [])
+                        )))
                         self.events.put(("info", None,
                             "거래소 매핑 현황 갱신 완료 · 미확인 자산은 자동으로 감시 완료 처리하지 않습니다."))
                     except Exception as mapping_exc:
@@ -955,7 +957,7 @@ class App:
     def __init__(self, root):
         self.root=root; root.title("ChainPulse · 블록 생성 감시"); root.geometry("1080x660")
         self.events=queue.Queue(); self.stop=threading.Event(); self.monitor=None
-        self.rows={}; self.last_alert={}; self.alert_windows={}
+        self.rows={}; self.last_alert={}; self.alert_windows={}; self.unmapped_bithumb=[]
         top=ttk.Frame(root,padding=10); top.pack(fill="x")
         ttk.Label(top,text="ChainPulse · 업비트·빗썸 관련 네트워크 감시",font=("맑은 고딕",14,"bold")).pack(side="left")
         ttk.Button(top,text="Hedera API 설정",command=self.hedera_settings).pack(side="right",padx=4)
@@ -966,6 +968,7 @@ class App:
         self.stop_btn=ttk.Button(top,text="감시 중지",command=self.pause,state="disabled"); self.stop_btn.pack(side="right",padx=4)
         self.summary=ttk.Label(root,text="시작을 누르면 감시를 시작합니다.",padding=(10,0)); self.summary.pack(anchor="w")
         self.coverage_label=ttk.Label(root,text="거래소 연결 범위: 감시 시작 후 공개 상장 목록과 확인된 네트워크 연결 수를 표시합니다.",wraplength=1040,foreground="#555",padding=(10,2)); self.coverage_label.pack(anchor="w")
+        ttk.Button(root,text="빗썸 미연결 네트워크 목록",command=self.show_unmapped_bithumb).pack(anchor="e",padx=10)
         ttk.Label(root,text="중요: 아래 목록은 프로그램에 등록된 네트워크만 감시합니다. 거래소 상장 코인 전체의 입출금 네트워크가 확인된 것은 아니며, 매핑이 확인되지 않은 코인은 감시 대상에 포함되지 않을 수 있습니다.",wraplength=1040,foreground="#9a5b00",padding=(10,4)).pack(anchor="w")
         cols=("chain","ticker","status","detail")
         self.tree=ttk.Treeview(root,columns=cols,show="headings",height=24)
@@ -977,6 +980,29 @@ class App:
         self.tree.tag_configure("candidate",foreground="#8a6d00")
         ttk.Label(root,text=f"10초마다 블록 높이 확인 · 체인별 기준시간 동안 변화가 없으면 경고 (최소 10분) · 기록: {LOGFILE}",padding=8).pack(anchor="w")
         self.root.after(300,self.drain); self.root.protocol("WM_DELETE_WINDOW",self.close)
+    def show_unmapped_bithumb(self):
+        win=tk.Toplevel(self.root)
+        win.title("빗썸 미연결 네트워크 목록")
+        win.geometry("620x500")
+        win.transient(self.root)
+        ttk.Label(
+            win,
+            text="아래 항목은 빗썸 공개 API에서 확인됐지만 현재 프로그램의 네트워크 목록에 연결되지 않은 조합입니다. 블록 중단을 뜻하지 않으며, 감시 대상에도 포함되지 않습니다.",
+            wraplength=580,
+            padding=12,
+        ).pack(anchor="w")
+        frame=ttk.Frame(win,padding=(12,0,12,12)); frame.pack(fill="both",expand=True)
+        scrollbar=ttk.Scrollbar(frame); scrollbar.pack(side="right",fill="y")
+        listing=tk.Listbox(frame,yscrollcommand=scrollbar.set,font=("맑은 고딕",10))
+        listing.pack(side="left",fill="both",expand=True)
+        scrollbar.configure(command=listing.yview)
+        if self.unmapped_bithumb:
+            for item in self.unmapped_bithumb:
+                listing.insert("end",item)
+        else:
+            listing.insert("end","미연결 항목이 없거나 아직 조회하지 않았습니다.")
+        ttk.Button(win,text="닫기",command=win.destroy).pack(pady=(0,12))
+
     def luniverse_settings(self):
         win=tk.Toplevel(self.root); win.title("Luniverse LUK 네트워크 설정"); win.geometry("590x300")
         win.transient(self.root); win.grab_set()
@@ -1114,7 +1140,9 @@ class App:
             while True:
                 kind,c,detail=self.events.get_nowait()
                 if kind=="coverage":
-                    self.coverage_label.configure(text=detail)
+                    coverage_text, unmapped_pairs = detail
+                    self.coverage_label.configure(text=coverage_text)
+                    self.unmapped_bithumb = unmapped_pairs
                     continue
                 if c:
                     key=c["chain_id"]
