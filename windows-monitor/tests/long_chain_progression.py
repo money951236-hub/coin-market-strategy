@@ -1,6 +1,6 @@
-"""Long-window public RPC progression check for eCash and Initia.
+"""Extended 30-minute public RPC progression check for eCash and Initia.
 
-This is diagnostic-only. A stable height over a short window is not a halt
+This is diagnostic-only. A stable height over a limited window is not a halt
 verdict; this report records actual sample timestamps and provider agreement.
 """
 import concurrent.futures
@@ -19,7 +19,7 @@ from live_rpc_smoke import probe
 OUT = ROOT / "long_chain_progression_report.json"
 TARGETS = {"ecash", "initia"}
 SAMPLE_INTERVAL_SECONDS = 60
-RECHECKS = 10  # initial sample + 10 rechecks = approximately 10 minutes
+RECHECKS = 30  # initial sample + 30 rechecks = approximately 30 minutes
 
 
 def iso_now():
