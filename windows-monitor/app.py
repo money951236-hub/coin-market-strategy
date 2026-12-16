@@ -1078,7 +1078,7 @@ class App:
     def __init__(self, root):
         self.root=root; root.title("ChainPulse · 블록 생성 감시"); root.geometry("1080x660")
         self.events=queue.Queue(); self.stop=threading.Event(); self.monitor=None
-        self.rows={}; self.last_alert={}; self.alert_windows={}; self.unmapped_bithumb=[]
+        self.rows={}; self.last_alert={}; self.alert_windows={}; self.unmapped_bithumb=[]; self.unmapped_upbit=[]; self.coverage_base_text=""; self.upbit_coverage_text=""
         top=ttk.Frame(root,padding=10); top.pack(fill="x")
         ttk.Label(top,text="ChainPulse · 업비트·빗썸 관련 네트워크 감시",font=("맑은 고딕",14,"bold")).pack(side="left")
         ttk.Button(top,text="Hedera API 설정",command=self.hedera_settings).pack(side="right",padx=4)
@@ -1090,6 +1090,7 @@ class App:
         self.summary=ttk.Label(root,text="시작을 누르면 감시를 시작합니다.",padding=(10,0)); self.summary.pack(anchor="w")
         self.coverage_label=ttk.Label(root,text="거래소 연결 범위: 감시 시작 후 공개 상장 목록과 확인된 네트워크 연결 수를 표시합니다.",wraplength=1040,foreground="#555",padding=(10,2)); self.coverage_label.pack(anchor="w")
         ttk.Button(root,text="빗썸 미연결 네트워크 목록",command=self.show_unmapped_bithumb).pack(anchor="e",padx=10)
+        ttk.Button(root,text="업비트 미연결 네트워크 목록",command=self.show_unmapped_upbit).pack(anchor="e",padx=10)
         ttk.Label(root,text="중요: 아래 목록은 프로그램에 등록된 네트워크만 감시합니다. 거래소 상장 코인 전체의 입출금 네트워크가 확인된 것은 아니며, 매핑이 확인되지 않은 코인은 감시 대상에 포함되지 않을 수 있습니다.",wraplength=1040,foreground="#9a5b00",padding=(10,4)).pack(anchor="w")
         cols=("chain","ticker","status","detail")
         self.tree=ttk.Treeview(root,columns=cols,show="headings",height=24)
@@ -1119,6 +1120,29 @@ class App:
         scrollbar.configure(command=listing.yview)
         if self.unmapped_bithumb:
             for item in self.unmapped_bithumb:
+                listing.insert("end",item)
+        else:
+            listing.insert("end","미연결 항목이 없거나 아직 조회하지 않았습니다.")
+        ttk.Button(win,text="닫기",command=win.destroy).pack(pady=(0,12))
+
+    def show_unmapped_upbit(self):
+        win=tk.Toplevel(self.root)
+        win.title("업비트 미연결 네트워크 목록")
+        win.geometry("620x500")
+        win.transient(self.root)
+        ttk.Label(
+            win,
+            text="업비트 공식 공개 입출금 현황 페이지에서 확인됐지만 현재 네트워크 목록에 연결되지 않은 상장 자산입니다. 블록 중단을 뜻하지 않으며, 네트워크를 임의 추측하지 않습니다.",
+            wraplength=580,
+            padding=12,
+        ).pack(anchor="w")
+        frame=ttk.Frame(win,padding=(12,0,12,12)); frame.pack(fill="both",expand=True)
+        scrollbar=ttk.Scrollbar(frame); scrollbar.pack(side="right",fill="y")
+        listing=tk.Listbox(frame,yscrollcommand=scrollbar.set,font=("맑은 고딕",10))
+        listing.pack(side="left",fill="both",expand=True)
+        scrollbar.configure(command=listing.yview)
+        if self.unmapped_upbit:
+            for item in self.unmapped_upbit:
                 listing.insert("end",item)
         else:
             listing.insert("end","미연결 항목이 없거나 아직 조회하지 않았습니다.")
@@ -1262,16 +1286,30 @@ class App:
                 kind,c,detail=self.events.get_nowait()
                 if kind=="coverage":
                     coverage_text, unmapped_pairs = detail
-                    self.coverage_label.configure(text=coverage_text)
+                    self.coverage_base_text = coverage_text
                     self.unmapped_bithumb = unmapped_pairs
+                    combined = self.coverage_base_text
+                    if self.upbit_coverage_text:
+                        combined += "  |  " + self.upbit_coverage_text
+                    self.coverage_label.configure(text=combined)
+                    continue
+                if kind=="upbit_coverage":
+                    self.upbit_coverage_text, self.unmapped_upbit = detail
+                    combined = self.coverage_base_text
+                    if self.upbit_coverage_text:
+                        combined += "  |  " + self.upbit_coverage_text
+                    self.coverage_label.configure(text=combined)
                     continue
                 if c:
                     key=c["chain_id"]
                     status=("거래소 지연/비활성" if kind=="halt" and key.startswith(("Upbit:","Bithumb:")) else {"ok":"정상","halt":"기준시간 이상 블록 없음","error":"RPC 연결 확인 필요","warn":"확인 중","expected_frozen":"예정된 종료"}.get(kind,kind))
                     ticker_display = c["ticker"]
                     bithumb_assets = sorted(c.get("bithumb_assets", set()))
+                    upbit_assets = sorted(c.get("upbit_assets", set()))
                     if bithumb_assets:
                         ticker_display += " · 빗썸: " + ", ".join(bithumb_assets)
+                    if upbit_assets:
+                        ticker_display += " · 업비트: " + ", ".join(upbit_assets)
                     values=(c["name"],ticker_display,status,detail)
                     tag=kind if kind in ("ok","halt","expected_frozen") else ""
                     if key in self.rows: self.tree.item(self.rows[key],values=values,tags=(tag,))
