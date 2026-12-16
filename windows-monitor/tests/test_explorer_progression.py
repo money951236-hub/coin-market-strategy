@@ -31,6 +31,8 @@ class ExplorerProgressionTests(unittest.TestCase):
         result = diagnostic.summarize_progression(samples)
         self.assertEqual(result["DGB"]["kissmyhash"]["successful_samples"], 2)
         self.assertTrue(result["DGB"]["kissmyhash"]["height_increased"])
+        self.assertEqual(result["DGB"]["kissmyhash"]["height_delta"], 2)
+        self.assertTrue(result["DGB"]["both_explorers_confirm_progression"])
         self.assertEqual(result["DGB"]["chainz"]["first_height"], 99)
         self.assertEqual(result["DGB"]["chainz"]["last_height"], 102)
         self.assertEqual(result["DGB"]["final_source_height_delta"], 0)
@@ -44,6 +46,8 @@ class ExplorerProgressionTests(unittest.TestCase):
         ]
         result = diagnostic.summarize_progression(samples)
         self.assertFalse(result["DGB"]["kissmyhash"]["height_increased"])
+        self.assertIsNone(result["DGB"]["kissmyhash"]["height_delta"])
+        self.assertFalse(result["DGB"]["both_explorers_confirm_progression"])
         self.assertIsNone(result["DGB"]["chainz"]["last_height"])
         self.assertIsNone(result["DGB"]["final_source_height_delta"])
 
