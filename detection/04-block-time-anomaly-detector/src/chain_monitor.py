@@ -344,7 +344,7 @@ class ChainMonitor:
 
         # Determine anomaly level
         avg = self.avg_block_time
-        if elapsed > avg * 10 or elapsed > 60:
+        if elapsed > max(avg * 10, 60):
             status.anomaly_level = AnomalyLevel.CRITICAL
         elif elapsed > avg * 5:
             status.anomaly_level = AnomalyLevel.ALERT
