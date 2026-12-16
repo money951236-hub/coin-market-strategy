@@ -23,6 +23,28 @@
       "verification_source": "official Bitcoin network documentation",
       "verified_at": "2026-12-16",
       "confidence": "high"
+    },
+    {
+      "exchange": "Upbit",
+      "market": "KRW-ETH",
+      "ticker": "ETH",
+      "network_id": "ethereum",
+      "mapping_type": "native",
+      "contract_address": null,
+      "verification_source": "Ethereum Mainnet native asset; Upbit KRW-ETH market",
+      "verified_at": "2026-12-16",
+      "confidence": "high"
+    },
+    {
+      "exchange": "Bithumb",
+      "market": "KRW-ETH",
+      "ticker": "ETH",
+      "network_id": "ethereum",
+      "mapping_type": "native",
+      "contract_address": null,
+      "verification_source": "Ethereum Mainnet native asset; Bithumb KRW-ETH market",
+      "verified_at": "2026-12-16",
+      "confidence": "high"
     }
   ]
 }
