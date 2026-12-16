@@ -189,11 +189,12 @@ def poll_all(
                 halt_type=halt_rec.halt_type,
                 confidence=(
                     "high"
-                    if status.rpc_success_count >= 2
+                    if status.rpc_success_count >= 2 and status.rpc_heights_agree
                     else "medium"
                 ),
                 rpc_success_count=status.rpc_success_count,
                 rpc_endpoint_count=status.rpc_endpoint_count,
+                rpc_heights_agree=status.rpc_heights_agree,
             )
 
         # Emit resume signal if chain just resumed
