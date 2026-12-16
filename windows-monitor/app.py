@@ -643,12 +643,15 @@ def parse_block_timestamp(value):
 
 
 def rpc_latest_block_timestamp(client, chain, height):
-    """Read the timestamp attached to the current tip when the chain exposes one.
+    """Read the freshest valid current-tip timestamp across configured RPCs.
 
-    Used only to seed the stall clock on app startup. A height response alone is
-    not treated as proof of live block production.
+    A stale first provider must not make a chain look halted when another
+    independent provider already sees newer blocks. Future-dated timestamps
+    are ignored. This is only a startup timer seed, not proof of production.
     """
     endpoint_types = chain.get("rpc_type_by_endpoint", {})
+    timestamps = []
+    now_utc = datetime.now(timezone.utc).timestamp()
     for endpoint in chain.get("rpc_endpoints", []):
         kind = endpoint_types.get(endpoint, chain["rpc_type"])
         try:
@@ -692,11 +695,12 @@ def rpc_latest_block_timestamp(client, chain, height):
             else:
                 continue
             timestamp = parse_block_timestamp(raw_time)
-            if timestamp is not None:
-                return timestamp
+            if timestamp is not None and timestamp <= now_utc + 60:
+                timestamps.append(timestamp)
         except Exception:
             continue
-    return None
+    return max(timestamps) if timestamps else None
+
 
 def rpc_consensus(values, max_skew=1):
     """Find the largest group of RPC tips within a one-block provider lag."""
