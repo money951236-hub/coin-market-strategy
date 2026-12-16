@@ -196,10 +196,13 @@ def _fetch_algorand(client: httpx.Client, url: str) -> BlockInfo:
     )
     resp2.raise_for_status()
     block = resp2.json()
-    # Algorand block timestamp is in seconds since epoch
-    ts = block.get("block", block).get("ts", block.get("timestamp", time.time()))
+    # Algorand block timestamps are seconds since epoch. If a provider omits
+    # the timestamp, use the zero sentinel so ChainMonitor measures elapsed
+    # time from observed round changes instead of silently masking a stall.
+    ts = block.get("block", block).get("ts", block.get("timestamp"))
+    timestamp = float(ts) if ts is not None else 0.0
 
-    return BlockInfo(height=height, timestamp=float(ts), chain_id="")
+    return BlockInfo(height=height, timestamp=timestamp, chain_id="")
 
 
 def _fetch_cardano(client: httpx.Client, url: str) -> BlockInfo:
