@@ -837,10 +837,30 @@ class Monitor(threading.Thread):
                         response = self.client.get("https://api.bithumb.com/public/assetsstatus/multichain/ALL")
                         response.raise_for_status()
                         mapping_summary = apply_bithumb_asset_networks(response.json(), self.chains)
+                        upbit_assets = None
+                        try:
+                            upbit_response = self.client.get("https://api.upbit.com/v1/market/all", params={"is_details": "false"})
+                            upbit_response.raise_for_status()
+                            upbit_markets = upbit_response.json()
+                            upbit_assets = len({
+                                str(item.get("market", "")).split("-", 1)[-1].upper()
+                                for item in upbit_markets
+                                if isinstance(item, dict) and item.get("market")
+                            })
+                        except Exception:
+                            pass
+                        upbit_note = (
+                            f"업비트 공개 상장 자산 {upbit_assets}개 · 코인별 지원 네트워크는 공개 목록에서 확인 불가"
+                            if upbit_assets is not None else
+                            "업비트 공개 상장 목록 조회 실패 · 코인별 네트워크 미확인"
+                        )
+                        self.events.put(("coverage", None,
+                            f"{upbit_note}  |  "
+                            f"빗썸 공개 확인 자산 {mapping_summary['asset_count']}개 · "
+                            f"등록 네트워크 연결 {mapping_summary['mapped_pair_count']}개 · "
+                            f"미연결 자산-네트워크 조합 {mapping_summary['unmapped_pair_count']}개"))
                         self.events.put(("info", None,
-                            f"빗썸 공개 네트워크 연결 확인 · 자산 {mapping_summary['asset_count']}개 · "
-                            f"감시 네트워크 연결 {mapping_summary['mapped_pair_count']}개 · "
-                            f"미연결 {mapping_summary['unmapped_pair_count']}개"))
+                            "거래소 매핑 현황 갱신 완료 · 미확인 자산은 자동으로 감시 완료 처리하지 않습니다."))
                     except Exception as mapping_exc:
                         self.events.put(("info", None,
                             f"빗썸 공개 네트워크 연결 조회 실패 · 기존 감시는 계속됩니다 · {str(mapping_exc)[:100]}"))
@@ -941,6 +961,7 @@ class App:
         ttk.Button(top,text="경보 테스트",command=self.test_alert).pack(side="right",padx=4)
         self.stop_btn=ttk.Button(top,text="감시 중지",command=self.pause,state="disabled"); self.stop_btn.pack(side="right",padx=4)
         self.summary=ttk.Label(root,text="시작을 누르면 감시를 시작합니다.",padding=(10,0)); self.summary.pack(anchor="w")
+        self.coverage_label=ttk.Label(root,text="거래소 연결 범위: 감시 시작 후 공개 상장 목록과 확인된 네트워크 연결 수를 표시합니다.",wraplength=1040,foreground="#555",padding=(10,2)); self.coverage_label.pack(anchor="w")
         ttk.Label(root,text="중요: 아래 목록은 프로그램에 등록된 네트워크만 감시합니다. 거래소 상장 코인 전체의 입출금 네트워크가 확인된 것은 아니며, 매핑이 확인되지 않은 코인은 감시 대상에 포함되지 않을 수 있습니다.",wraplength=1040,foreground="#9a5b00",padding=(10,4)).pack(anchor="w")
         cols=("chain","ticker","status","detail")
         self.tree=ttk.Treeview(root,columns=cols,show="headings",height=24)
@@ -1088,6 +1109,9 @@ class App:
         try:
             while True:
                 kind,c,detail=self.events.get_nowait()
+                if kind=="coverage":
+                    self.coverage_label.configure(text=detail)
+                    continue
                 if c:
                     key=c["chain_id"]
                     status=("거래소 지연/비활성" if kind=="halt" and key.startswith(("Upbit:","Bithumb:")) else {"ok":"정상","halt":"기준시간 이상 블록 없음","error":"RPC 연결 확인 필요","warn":"확인 중","expected_frozen":"예정된 종료"}.get(kind,kind))
