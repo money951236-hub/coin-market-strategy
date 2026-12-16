@@ -777,6 +777,7 @@ def apply_bithumb_asset_networks(payload, chains):
     else:
         raise ValueError("빗썸 공개 네트워크 조회 결과에 자산 목록이 없습니다.")
     by_currency = set()
+    observed_pairs = set()
     mapped_pairs = set()
     for item in rows:
         currency = str(item.get("currency") or "").strip().upper()
@@ -784,6 +785,7 @@ def apply_bithumb_asset_networks(payload, chains):
         if not currency or not net_type:
             continue
         by_currency.add(currency)
+        observed_pairs.add((currency, net_type))
         chain = resolve_exchange_network({"net_type": net_type}, chains)
         if chain is None:
             # Bithumb occasionally uses its native network ticker as net_type.
@@ -800,8 +802,38 @@ def apply_bithumb_asset_networks(payload, chains):
             mapped_pairs.add((currency, chain["chain_id"]))
     if not rows:
         raise ValueError("빗썸 공개 네트워크 조회 결과가 비어 있습니다.")
+    unmapped_pairs = sorted(observed_pairs - {
+        (currency, next((item.get("net_type") for item in rows
+                         if str(item.get("currency") or "").strip().upper() == currency
+                         and resolve_exchange_network({"net_type": str(item.get("net_type") or "").strip()}, chains)
+                         is not None), "")
+        for currency, _ in mapped_pairs
+    })
     return {"asset_count": len(by_currency), "mapped_pair_count": len(mapped_pairs),
-            "unmapped_pair_count": max(0, len(rows) - len(mapped_pairs))}
+            "unmapped_pair_count": len(observed_pairs - {
+                (str(item.get("currency") or "").strip().upper(),
+                 str(item.get("net_type") or "").strip())
+                for item in rows
+                if str(item.get("currency") or "").strip().upper()
+                and str(item.get("net_type") or "").strip()
+                and (
+                    resolve_exchange_network({"net_type": str(item.get("net_type") or "").strip()}, chains)
+                    is not None
+                    or len([candidate for candidate in chains
+                            if normalize_network_label(candidate.get("ticker", "")) ==
+                            normalize_network_label(str(item.get("net_type") or "").strip())]) == 1
+                )
+            }),
+            "unmapped_pairs": sorted(
+                f"{currency} / {net_type}"
+                for currency, net_type in observed_pairs
+                if not (
+                    resolve_exchange_network({"net_type": net_type}, chains) is not None
+                    or len([candidate for candidate in chains
+                            if normalize_network_label(candidate.get("ticker", "")) ==
+                            normalize_network_label(net_type)]) == 1
+                )
+            )}
 
 
 class Monitor(threading.Thread):
