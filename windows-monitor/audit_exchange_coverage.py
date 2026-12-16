@@ -335,12 +335,16 @@ def build_coverage_report(exchange_markets, chains, metadata_candidates=None):
                 "network_mapping_verified_from_exchange": False,
             },
             "Bithumb": {
-                "status": "public_network_identifier_mapping_only",
+                "status": "public_asset_network_mapping_available",
+                "source": "GET /public/assetsstatus/multichain/ALL",
                 "reason": (
-                    "Public network identifiers may be used to map network names to ChainPulse "
-                    "chain IDs; they are not queried as deposit/withdrawal availability or chain-health status."
+                    "The unauthenticated public endpoint returns currency, net_type, and deposit/withdrawal "
+                    "availability for asset/network pairs. ChainPulse uses currency+net_type only to identify "
+                    "the exchange-supported network; availability flags are recorded but are not treated as "
+                    "block-production health."
                 ),
-                "network_mapping_verified_from_exchange": False,
+                "authenticated_wallet_status_queried": False,
+                "network_mapping_verified_from_exchange": True,
             },
         },
         "exchanges": {},
