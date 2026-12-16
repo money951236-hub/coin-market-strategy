@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import sys
+import tempfile
+import unittest
 from pathlib import Path
 from threading import Barrier
 
@@ -42,26 +44,32 @@ class _BarrierMonitor:
         )
 
 
-def test_poll_all_queries_independent_chains_concurrently(tmp_path):
-    # A three-party barrier would time out if poll_all called monitors serially.
-    barrier = Barrier(3)
-    monitors = [
-        _BarrierMonitor(f"chain_{index}", barrier)
-        for index in range(3)
-    ]
-    state_store = StateStore(state_file=tmp_path / "chain_state.json")
-    emitter = SignalEmitter(signals_dir=tmp_path / "signals")
+class TestConcurrentPolling(unittest.TestCase):
+    def test_poll_all_queries_independent_chains_concurrently(self):
+        # A three-party barrier times out if poll_all calls monitors serially.
+        barrier = Barrier(3)
+        monitors = [
+            _BarrierMonitor(f"chain_{index}", barrier)
+            for index in range(3)
+        ]
 
-    statuses = poll_all(
-        monitors,
-        HaltDetector(),
-        emitter,
-        state_store,
-    )
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            state_store = StateStore(state_file=root / "chain_state.json")
+            emitter = SignalEmitter(signals_dir=root / "signals")
+            statuses = poll_all(
+                monitors,
+                HaltDetector(),
+                emitter,
+                state_store,
+            )
 
-    assert [status.chain_id for status in statuses] == [
-        "chain_0",
-        "chain_1",
-        "chain_2",
-    ]
-    assert all(status.latest_block is not None for status in statuses)
+        self.assertEqual(
+            [status.chain_id for status in statuses],
+            ["chain_0", "chain_1", "chain_2"],
+        )
+        self.assertTrue(all(status.latest_block is not None for status in statuses))
+
+
+if __name__ == "__main__":
+    unittest.main()
