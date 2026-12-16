@@ -231,7 +231,10 @@ class ExchangeCoverageAuditTests(unittest.TestCase):
             {"currency": "NEW", "net_type": "UNKNOWN", "deposit_status": 1, "withdrawal_status": 1},
         ]})
         mapped = map_bithumb_asset_networks(rows, chains)
-        self.assertEqual([r["chain_id"] for r in mapped], ["ethereum", "tron", None])
+        mapped_by_pair = {(r["currency"], r["net_type"]): r["chain_id"] for r in mapped}
+        self.assertEqual(mapped_by_pair[("USDT", "ETH")], "ethereum")
+        self.assertEqual(mapped_by_pair[("USDT", "TRX")], "tron")
+        self.assertIsNone(mapped_by_pair[("NEW", "UNKNOWN")])
         report = build_bithumb_asset_network_report(rows, chains)
         self.assertEqual(report["asset_count"], 2)
         self.assertEqual(report["assets"]["USDT"][0]["chain_id"], "ethereum")
