@@ -31,11 +31,33 @@ def probe(chain):
             try:
                 rpc_type = endpoint_types.get(endpoint, chain["rpc_type"])
                 height = app.rpc_height(client, rpc_type, endpoint)
-                results.append({
+                sampled_at = datetime.now(timezone.utc)
+                endpoint_result = {
                     "endpoint": endpoint, "ok": True, "skipped": False, "height": str(height),
+                    "sampled_at_utc": sampled_at.isoformat(),
                     "latency_ms": round((time.perf_counter() - started) * 1000, 1),
                     "error": None,
-                })
+                }
+                # For eCash/Initia, capture the timestamp of the observed tip as
+                # well as its height. Reachability and matching heights alone
+                # cannot explain a persistent stall alert.
+                if rpc_type in ("bitcoin_esplora", "tendermint"):
+                    timestamp_chain = {
+                        "rpc_type": rpc_type,
+                        "rpc_endpoints": [endpoint],
+                    }
+                    tip_timestamp = app.rpc_latest_block_timestamp(client, timestamp_chain, height)
+                    if tip_timestamp is not None:
+                        endpoint_result["tip_timestamp_utc"] = datetime.fromtimestamp(
+                            tip_timestamp, timezone.utc
+                        ).isoformat()
+                        endpoint_result["tip_age_seconds"] = round(
+                            max(0.0, sampled_at.timestamp() - tip_timestamp), 1
+                        )
+                    else:
+                        endpoint_result["tip_timestamp_utc"] = None
+                        endpoint_result["tip_age_seconds"] = None
+                results.append(endpoint_result)
             except Exception as exc:
                 results.append({
                     "endpoint": endpoint, "ok": False, "skipped": False, "height": None,
