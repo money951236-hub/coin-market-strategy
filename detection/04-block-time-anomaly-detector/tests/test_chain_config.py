@@ -74,6 +74,7 @@ class ChainConfigTests(unittest.TestCase):
             ("Upbit", "KRW-JST"): "TCFLL5dx5ZJdKnWuesXxi1VPwjLVmWZZy9",
             ("Bithumb", "KRW-JST"): "TCFLL5dx5ZJdKnWuesXxi1VPwjLVmWZZy9",
             ("Bithumb", "KRW-SUN"): "TSSMHYeV2uE9qYH95DqyoCuNCzEL1NvU3S",
+            ("Bithumb", "KRW-NFT"): "TFczxzPhnThNSqr5by8tvxsdCFRRz6cPNq",
         }
         rows = {
             (row["exchange"], row["market"]): row
