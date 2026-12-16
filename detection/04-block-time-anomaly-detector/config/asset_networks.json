@@ -331,6 +331,17 @@
       "verification_source": "Bithumb official notice 1654461 lists SUN on Tron; verified TRON token registry provides the contract",
       "verified_at": "2026-12-16",
       "confidence": "high"
+    },
+    {
+      "exchange": "Bithumb",
+      "market": "KRW-NFT",
+      "ticker": "NFT",
+      "network_id": "tron",
+      "mapping_type": "token",
+      "contract_address": "TFczxzPhnThNSqr5by8tvxsdCFRRz6cPNq",
+      "verification_source": "Bithumb official notice 1654461 lists NFT on Tron; APENFT official documentation confirms the TRON contract",
+      "verified_at": "2026-12-16",
+      "confidence": "high"
     }
   ]
 }
