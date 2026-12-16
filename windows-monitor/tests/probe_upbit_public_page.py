@@ -7,6 +7,10 @@ status data. It does not call private APIs, inspect account data, or infer mappi
 """
 import json
 import re
+import os
+import shutil
+import subprocess
+import tempfile
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
@@ -54,6 +58,112 @@ class PageInspector(HTMLParser):
                 self.text_parts.append(stripped)
 
 
+
+class WalletTableParser(HTMLParser):
+    """Extract visible table cells from the rendered public wallet-status page."""
+    def __init__(self):
+        super().__init__()
+        self.rows = []
+        self.row = None
+        self.cell = None
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "tr":
+            self.row = []
+        elif tag in ("td", "th") and self.row is not None:
+            self.cell = []
+
+    def handle_data(self, data):
+        if self.cell is not None:
+            self.cell.append(data)
+
+    def handle_endtag(self, tag):
+        if tag in ("td", "th") and self.cell is not None:
+            value = " ".join(" ".join(self.cell).split())
+            self.row.append(value)
+            self.cell = None
+        elif tag == "tr" and self.row is not None:
+            if self.row:
+                self.rows.append(self.row)
+            self.row = None
+            self.cell = None
+
+
+def find_edge_executable():
+    candidates = [
+        shutil.which("msedge"),
+        os.path.join(os.environ.get("PROGRAMFILES(X86)", ""), "Microsoft", "Edge", "Application", "msedge.exe"),
+        os.path.join(os.environ.get("PROGRAMFILES", ""), "Microsoft", "Edge", "Application", "msedge.exe"),
+        os.path.join(os.environ.get("LOCALAPPDATA", ""), "Microsoft", "Edge", "Application", "msedge.exe"),
+    ]
+    return next((path for path in candidates if path and os.path.isfile(path)), None)
+
+
+def parse_wallet_rows(html):
+    parser = WalletTableParser()
+    parser.feed(html)
+    rows = []
+    for cells in parser.rows:
+        if len(cells) < 6:
+            continue
+        # The official page's visible table columns are wallet state, currency,
+        # network name, block state, block height, elapsed minutes, and notice.
+        currency_text = cells[1]
+        ticker_match = re.search(r"([A-Z0-9]{1,16})\\s*$", currency_text.upper())
+        ticker = ticker_match.group(1) if ticker_match else currency_text.strip().upper()
+        block_text = cells[3].strip()
+        block_map = {
+            "정상": "normal", "지연": "delayed", "비활성": "inactive", "대기중": "waiting",
+            "normal": "normal", "delayed": "delayed", "inactive": "inactive", "waiting": "waiting",
+        }
+        height_digits = re.sub(r"[^0-9]", "", cells[4])
+        elapsed_match = re.search(r"(\\d+)", cells[5])
+        rows.append({
+            "currency": ticker,
+            "currency_label": currency_text,
+            "network_name": cells[2].strip(),
+            "block_state": block_map.get(block_text.lower(), block_map.get(block_text, "unknown")),
+            "block_height": int(height_digits) if height_digits else None,
+            "block_elapsed_minutes": int(elapsed_match.group(1)) if elapsed_match else None,
+            "wallet_state_label": cells[0].strip(),
+            "notice": cells[6].strip() if len(cells) > 6 else "",
+        })
+    return rows
+
+
+def render_public_page_with_edge(url):
+    edge = find_edge_executable()
+    if not edge:
+        return {"edge_browser_found": False, "error": "Microsoft Edge executable not found"}
+    with tempfile.TemporaryDirectory(prefix="chainpulse-upbit-edge-") as profile:
+        command = [
+            edge, "--headless=new", "--disable-gpu", "--disable-extensions",
+            "--no-first-run", "--no-default-browser-check", "--disable-background-networking",
+            f"--user-data-dir={profile}", "--virtual-time-budget=15000", "--dump-dom", url,
+        ]
+        try:
+            result = subprocess.run(
+                command, capture_output=True, text=True, timeout=50,
+                encoding="utf-8", errors="replace",
+            )
+            dom = result.stdout or ""
+            rows = parse_wallet_rows(dom)
+            return {
+                "edge_browser_found": True,
+                "return_code": result.returncode,
+                "dom_bytes": len(dom.encode("utf-8", errors="replace")),
+                "stderr_preview": (result.stderr or "")[-1200:],
+                "rendered_row_count": len(rows),
+                "rendered_rows": rows[:500],
+                "usable_public_data_found": len(rows) >= 3,
+            }
+        except Exception as exc:
+            return {
+                "edge_browser_found": True,
+                "error": f"{type(exc).__name__}: {str(exc)[:240]}",
+            }
+
+
 def main() -> int:
     report = {
         "checked_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -77,6 +187,9 @@ def main() -> int:
                            if re.search(r"<title[^>]*>(.*?)</title>", html, re.I | re.S) else "")
         report["visible_text_chars"] = len(page_text)
         report["visible_text_preview"] = page_text[:1800]
+        # The official page is client-rendered; try the Windows Edge already present
+        # on GitHub-hosted Windows runners. This uses only the public webpage.
+        report["headless_edge_public_page_probe"] = render_public_page_with_edge(URL)
         report["ticker_markers"] = {
             ticker: bool(re.search(rf"(?<![A-Z0-9]){ticker}(?![A-Z0-9])", page_text, re.I))
             for ticker in ("BTC", "ETH", "XRP", "USDT", "1INCH", "AIOZ")
