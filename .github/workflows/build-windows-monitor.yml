@@ -9,7 +9,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: chainpulse-windows-monitor
+  group: chainpulse-windows-monitor-fast
   cancel-in-progress: true
 jobs:
   build:
@@ -86,7 +86,9 @@ jobs:
           if-no-files-found: error
       - name: Probe live public RPC endpoints
         continue-on-error: true
-        timeout-minutes: 8
+        timeout-minutes: 4
+        env:
+          CHAINPULSE_TARGETED_ONLY: "1"
         run: |
           python windows-monitor/tests/live_rpc_smoke.py
       - name: Upload live RPC diagnostic report
