@@ -86,6 +86,21 @@ class UpbitPublicStatusTests(unittest.TestCase):
         self.assertEqual(missing, [])
         self.assertNotIn("QUARKCHAIN", app.UPBIT_PUBLIC_NETWORK_NAME_ALIASES)
 
+    def test_maps_filecoin_and_firmachain_by_exact_public_network_names(self):
+        chains = [
+            {"chain_id": "filecoin", "ticker": "FIL"},
+            {"chain_id": "firmachain", "ticker": "FCT2"},
+        ]
+        rows = [
+            {"currency": "FIL", "network_name": "Filecoin"},
+            {"currency": "FCT2", "network_name": "FirmaChain"},
+        ]
+        result = app.apply_upbit_public_wallet_status(rows, {"FIL", "FCT2"}, chains)
+        self.assertEqual(result["mapped_pair_count"], 2)
+        self.assertEqual(result["unmapped_pair_count"], 0)
+        self.assertEqual(chains[0]["upbit_assets"], {"FIL"})
+        self.assertEqual(chains[1]["upbit_assets"], {"FCT2"})
+
     def test_requires_current_market_list_before_mapping(self):
         with self.assertRaises(ValueError):
             app.apply_upbit_public_wallet_status(
