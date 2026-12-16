@@ -755,6 +755,45 @@ def resolve_exchange_network(item, chains):
     return None
 
 
+def apply_bithumb_asset_networks(payload, chains):
+    """Attach exchange-confirmed Bithumb assets to chains using exact net_type values."""
+    if not isinstance(payload, dict) or str(payload.get("status", "")) != "0000":
+        raise ValueError("빗썸 공개 네트워크 조회 응답이 올바르지 않습니다.")
+    data = payload.get("data")
+    rows = []
+    if isinstance(data, list):
+        rows = data
+    elif isinstance(data, dict):
+        for currency, value in data.items():
+            if isinstance(value, list):
+                rows.extend({**item, "currency": item.get("currency") or currency}
+                            for item in value if isinstance(item, dict))
+            elif isinstance(value, dict):
+                if value.get("net_type"):
+                    rows.append({**value, "currency": value.get("currency") or currency})
+                else:
+                    rows.extend({**item, "currency": item.get("currency") or currency}
+                                for item in value.values() if isinstance(item, dict))
+    else:
+        raise ValueError("빗썸 공개 네트워크 조회 결과에 자산 목록이 없습니다.")
+    by_currency = set()
+    mapped_pairs = set()
+    for item in rows:
+        currency = str(item.get("currency") or "").strip().upper()
+        net_type = str(item.get("net_type") or "").strip()
+        if not currency or not net_type:
+            continue
+        by_currency.add(currency)
+        chain = resolve_exchange_network({"net_type": net_type}, chains)
+        if chain is not None:
+            chain.setdefault("bithumb_assets", set()).add(currency)
+            mapped_pairs.add((currency, chain["chain_id"]))
+    if not rows:
+        raise ValueError("빗썸 공개 네트워크 조회 결과가 비어 있습니다.")
+    return {"asset_count": len(by_currency), "mapped_pair_count": len(mapped_pairs),
+            "unmapped_pair_count": max(0, len(rows) - len(mapped_pairs))}
+
+
 class Monitor(threading.Thread):
     def __init__(self, events, stop):
         super().__init__(daemon=True); self.events=events; self.stop=stop
@@ -772,6 +811,7 @@ class Monitor(threading.Thread):
         except Exception: logging.exception("event log write failed")
     def run(self):
         self.events.put(("info",None,f"등록된 {len(self.chains)}개 네트워크 감시 시작"))
+        last_mapping_refresh = 0.0
         # Back off public Canton Scan requests after HTTP 429 instead of
         # polling every 10 seconds and extending the provider rate limit.
         canton_retry_after = {}
@@ -782,6 +822,19 @@ class Monitor(threading.Thread):
             while not self.stop.is_set():
                 started=time.monotonic()
                 now_mono=time.monotonic()
+                if now_mono - last_mapping_refresh >= MARKET_REFRESH_SECONDS:
+                    try:
+                        response = self.client.get("https://api.bithumb.com/public/assetsstatus/multichain/ALL")
+                        response.raise_for_status()
+                        mapping_summary = apply_bithumb_asset_networks(response.json(), self.chains)
+                        self.events.put(("info", None,
+                            f"빗썸 공개 네트워크 연결 확인 · 자산 {mapping_summary['asset_count']}개 · "
+                            f"감시 네트워크 연결 {mapping_summary['mapped_pair_count']}개 · "
+                            f"미연결 {mapping_summary['unmapped_pair_count']}개"))
+                    except Exception as mapping_exc:
+                        self.events.put(("info", None,
+                            f"빗썸 공개 네트워크 연결 조회 실패 · 기존 감시는 계속됩니다 · {str(mapping_exc)[:100]}"))
+                    last_mapping_refresh = now_mono
                 futures=[pool.submit(read_chain,self.client,c) for c in self.chains
                          if c["chain_id"] != "canton" or now_mono >= canton_retry_after.get("canton", 0)]
                 for future in as_completed(futures):
@@ -1012,7 +1065,11 @@ class App:
                 if c:
                     key=c["chain_id"]
                     status=("거래소 지연/비활성" if kind=="halt" and key.startswith(("Upbit:","Bithumb:")) else {"ok":"정상","halt":"기준시간 이상 블록 없음","error":"RPC 연결 확인 필요","warn":"확인 중","expected_frozen":"예정된 종료"}.get(kind,kind))
-                    values=(c["name"],c["ticker"],status,detail)
+                    ticker_display = c["ticker"]
+                    bithumb_assets = sorted(c.get("bithumb_assets", set()))
+                    if bithumb_assets:
+                        ticker_display += " · 빗썸: " + ", ".join(bithumb_assets)
+                    values=(c["name"],ticker_display,status,detail)
                     tag=kind if kind in ("ok","halt","expected_frozen") else ""
                     if key in self.rows: self.tree.item(self.rows[key],values=values,tags=(tag,))
                     else: self.rows[key]=self.tree.insert("","end",values=values,tags=(tag,))
