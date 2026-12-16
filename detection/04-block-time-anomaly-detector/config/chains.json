@@ -1,6 +1,19 @@
 {
   "chains": [
     {
+      "chain_id": "bitcoin",
+      "name": "Bitcoin Mainnet",
+      "ticker": "BTC",
+      "rpc_type": "bitcoin_explorer",
+      "rpc_endpoints": [
+        "https://mempool.space/api",
+        "https://blockstream.info/api"
+      ],
+      "avg_block_time": 600.0,
+      "tickers_affected": ["BTC"]
+    },
+
+    {
       "chain_id": "cosmoshub",
       "name": "Cosmos Hub",
       "ticker": "ATOM",
