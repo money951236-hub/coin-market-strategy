@@ -237,19 +237,20 @@ class DesktopMonitor:
     def _show_signal(self, signal):
         ticker = signal.get("ticker", "알 수 없음")
         if signal.get("signal_type") == "block_halt":
-            messagebox.showwarning(
-                "블록 생성 중단 의심",
-                f"{ticker} 네트워크의 블록 생성 중단이 확인됐습니다.\n"
-                f"네트워크: {signal.get('chain')}\n"
-                f"마지막 블록 높이: {signal.get('last_block_height')}\n"
-                f"마지막 블록 이후: {signal.get('seconds_since_last_block')}초\n\n"
-                "RPC 장애 가능성도 있으므로 다른 탐색기/RPC로 교차 확인하세요.",
-                parent=self.root,
-            )
+            # Sound first so the alert is audible before the modal popup.
             try:
                 self.root.bell()
             except tk.TclError:
                 pass
+            messagebox.showwarning(
+                "블록 생성 중단 의심",
+                f"{ticker} 네트워크에서 블록 생성 중단이 의심됩니다.\\n"
+                f"네트워크: {signal.get('chain')}\\n"
+                f"마지막 블록 높이: {signal.get('last_block_height')}\\n"
+                f"마지막 블록 이후: {signal.get('seconds_since_last_block')}초\\n\\n"
+                "RPC 장애 가능성도 있으므로 다른 탐색기/RPC로 교차 확인하세요.",
+                parent=self.root,
+            )
         elif signal.get("signal_type") == "chain_resumed":
             messagebox.showinfo(
                 "블록 생성 재개",
