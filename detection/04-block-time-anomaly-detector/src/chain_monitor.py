@@ -56,6 +56,7 @@ class ChainStatus:
     error: str | None = None
     rpc_success_count: int = 0
     rpc_endpoint_count: int = 0
+    rpc_heights_agree: bool = False
 
 
 # ---------------------------------------------------------------------------
@@ -499,6 +500,7 @@ class ChainMonitor:
         # Used only when an RPC cannot provide a trustworthy block timestamp.
         self._last_height_change_at: float | None = None
         self._last_rpc_success_count = 0
+        self._last_rpc_heights_agree = False
 
     def poll(self) -> ChainStatus:
         """Poll the chain and return current status with anomaly level."""
@@ -513,6 +515,7 @@ class ChainMonitor:
         block = self._fetch_latest_block()
         status.rpc_success_count = self._last_rpc_success_count
         status.rpc_endpoint_count = len(self.rpc_endpoints)
+        status.rpc_heights_agree = self._last_rpc_heights_agree
         if block is None:
             status.error = "All RPC endpoints failed"
             return status
@@ -587,6 +590,10 @@ class ChainMonitor:
                 )
 
         self._last_rpc_success_count = len(successful)
+        self._last_rpc_heights_agree = (
+            len(successful) >= 2
+            and len({block.height for _, block in successful}) == 1
+        )
 
         if not successful:
             logger.error(
