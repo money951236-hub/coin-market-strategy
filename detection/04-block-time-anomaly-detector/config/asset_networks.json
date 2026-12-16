@@ -276,6 +276,61 @@
       "verification_source": "Upbit official wallet status page lists HIVE on Hive mainnet; Upbit public market-list API confirms the current market code",
       "verified_at": "2026-12-16",
       "confidence": "high"
+    },
+    {
+      "exchange": "Upbit",
+      "market": "KRW-BTT",
+      "ticker": "BTT",
+      "network_id": "tron",
+      "mapping_type": "token",
+      "contract_address": "TAFjULxiVgT4qWk6UZwjqwZXTSaGaqnVp4",
+      "verification_source": "Upbit official wallet status lists BTT on Tron; TRONSCAN verifies the current TRC-20 contract",
+      "verified_at": "2026-12-16",
+      "confidence": "high"
+    },
+    {
+      "exchange": "Bithumb",
+      "market": "KRW-BTT",
+      "ticker": "BTT",
+      "network_id": "tron",
+      "mapping_type": "token",
+      "contract_address": "TAFjULxiVgT4qWk6UZwjqwZXTSaGaqnVp4",
+      "verification_source": "Bithumb official notice 1654461 lists BTT on Tron; TRONSCAN verifies the current TRC-20 contract",
+      "verified_at": "2026-12-16",
+      "confidence": "high"
+    },
+    {
+      "exchange": "Upbit",
+      "market": "KRW-JST",
+      "ticker": "JST",
+      "network_id": "tron",
+      "mapping_type": "token",
+      "contract_address": "TCFLL5dx5ZJdKnWuesXxi1VPwjLVmWZZy9",
+      "verification_source": "Upbit official wallet status lists JST on Tron; TRONSCAN verifies the TRC-20 contract",
+      "verified_at": "2026-12-16",
+      "confidence": "high"
+    },
+    {
+      "exchange": "Bithumb",
+      "market": "KRW-JST",
+      "ticker": "JST",
+      "network_id": "tron",
+      "mapping_type": "token",
+      "contract_address": "TCFLL5dx5ZJdKnWuesXxi1VPwjLVmWZZy9",
+      "verification_source": "Bithumb support identifies JST as Tron TRC-20; TRONSCAN verifies the contract",
+      "verified_at": "2026-12-16",
+      "confidence": "high"
+    },
+    {
+      "exchange": "Bithumb",
+      "market": "KRW-SUN",
+      "ticker": "SUN",
+      "network_id": "tron",
+      "mapping_type": "token",
+      "contract_address": "TSSMHYeV2uE9qYH95DqyoCuNCzEL1NvU3S",
+      "verification_source": "Bithumb official notice 1654461 lists SUN on Tron; verified TRON token registry provides the contract",
+      "verified_at": "2026-12-16",
+      "confidence": "high"
     }
   ]
 }
