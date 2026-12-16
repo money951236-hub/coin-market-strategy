@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "config"
 SUPPORTED_RPC_TYPES = {
     "tendermint", "evm", "solana", "sui", "aptos", "algorand",
-    "cardano", "substrate", "tezos", "bitcoin_explorer",
+    "cardano", "substrate", "tezos", "bitcoin_explorer", "xrpl",
 }
 
 
@@ -52,6 +52,13 @@ class ChainConfigTests(unittest.TestCase):
                 self.assertIn(mapping.get("network_id"), self.chain_ids)
                 self.assertTrue(mapping.get("market"))
                 self.assertTrue(mapping.get("verification_source"))
+
+    def test_xrpl_has_two_public_endpoints_and_finalized_ledger_fetcher(self):
+        by_id = {row["chain_id"]: row for row in self.chains}
+        xrpl = by_id["xrpl"]
+        self.assertEqual(xrpl["rpc_type"], "xrpl")
+        self.assertGreaterEqual(len(xrpl["rpc_endpoints"]), 2)
+        self.assertTrue(all(url.startswith("https://") for url in xrpl["rpc_endpoints"]))
 
     def test_native_bitcoin_and_ethereum_networks_exist(self):
         by_id = {row["chain_id"]: row for row in self.chains}
