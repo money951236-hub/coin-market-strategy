@@ -390,10 +390,10 @@ def build_coverage_report(exchange_markets, chains, metadata_candidates=None):
 
 
 
-BITHUMB_NETWORK_TYPES_REQUIRING_REVIEW = set()
+BITHUMB_NETWORK_TYPES_REQUIRING_REVIEW = {"QKC"}
 
 BITHUMB_NETWORK_TYPE_ALIASES = {
-"ETH":"ethereum","LINEA":"linea","CRO":"cronos_pos","QKC":"qkc_root",
+"ETH":"ethereum","LINEA":"linea","CRO":"cronos_pos",
 "BSC":"bnb_smart_chain","ATOM":"cosmoshub","POL":"polygon","DOT":"polkadot_asset_hub",
 "ARB_ETH":"arbitrum","OP_ETH":"optimism","CFX":"conflux_espace","BASE_ETH":"base",
 "SCROLL_ETH":"scroll","MANTA_ETH":"manta_pacific","MTL_ETH":"metal_l2","ZK_ETH":"zksync_era",
@@ -401,7 +401,7 @@ BITHUMB_NETWORK_TYPE_ALIASES = {
 "CELO":"celo","SEIEVM":"sei_evm","STABLE_USDT":"stable","MEGA_ETH":"megaeth",
 "LUK":"luniverse","PCI":"payprotocol","CC":"canton","PROS":"pharos","RON":"ronin",
 "ARC":"arc","LWP":"lumiwave","ROBINHOOD":"robinhood","MAPO":"map_protocol","STRAX":"stratis_evm",
-"VAULTA":"vaulta","LUNA2":"terra_phoenix","ENJ":"enjin_relaychain","QKC":"qkc_root",
+"VAULTA":"vaulta","LUNA2":"terra_phoenix","ENJ":"enjin_relaychain",
 "S":"sonic","0G":"zero_g","HP":"hippo","KAT":"katana","AKT":"akash",
 "EGLD":"multiversx","FCT2":"firmachain","WAXP":"wax","XPR":"xpr",
 "TON":"ton_mainnet","IOTA":"iota_mainnet","PEAQ":"peaq","DATA":"data_network",
