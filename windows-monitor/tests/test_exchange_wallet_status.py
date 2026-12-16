@@ -9,7 +9,7 @@ import app
 class ExchangeWalletStatusTests(unittest.TestCase):
     def test_upbit_token_contains_readonly_auth_fields(self):
         token = app.build_exchange_readonly_token("Upbit", "access", "secret", nonce="fixed")
-        payload = app.jwt.decode(token, "secret", algorithms=["HS256"])
+        payload = app.jwt.decode(token, "secret", algorithms=["HS512"])
         self.assertEqual(payload["access_key"], "access")
         self.assertEqual(payload["nonce"], "fixed")
         self.assertNotIn("query_hash", payload)
