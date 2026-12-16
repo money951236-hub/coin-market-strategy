@@ -237,9 +237,23 @@ class RpcAdapterTests(unittest.TestCase):
         payload = {"result": {"sync_info": {"latest_block_height": "12345"}}}
         self.assertEqual(app.rpc_height(FakeClient(get_response=FakeResponse(payload)), "tendermint", "https://rpc.example"), 12345)
 
-    def test_solana_finalized_slot(self):
+    def test_solana_finalized_block_height(self):
         client = FakeClient(post_response=FakeResponse({"result": 300}))
         self.assertEqual(app.rpc_height(client, "solana", "https://rpc.example"), 300)
+        self.assertEqual(client.last_post_kwargs["json"]["method"], "getBlockHeight")
+        self.assertEqual(client.last_post_kwargs["json"]["params"], [{"commitment": "finalized"}])
+
+    def test_monitor_preserves_stall_timer_during_rpc_outage(self):
+        source = (Path(__file__).resolve().parents[1] / "app.py").read_text(encoding="utf-8")
+        outage = source.split("# RPC unavailability is not proof of a chain halt.", 1)[1].split("continue", 1)[0]
+        self.assertIn('previous["rpc_lost"]=True', outage)
+        self.assertNotIn('previous["changed"]=', outage)
+        self.assertNotIn('previous["halt"]=False', outage)
+
+    def test_monitor_distinguishes_verified_progress_from_initial_height(self):
+        source = (Path(__file__).resolve().parents[1] / "app.py").read_text(encoding="utf-8")
+        self.assertIn('"pending":"진행 확인 대기"', source)
+        self.assertIn('"ok":"블록 진행 확인"', source)
 
     def test_sui_graphql_checkpoint(self):
         client = FakeClient(post_response=FakeResponse({"data": {"checkpoint": {"sequenceNumber": "456"}}}))
