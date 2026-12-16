@@ -11,6 +11,9 @@ from audit_exchange_coverage import (
     extract_asset_tickers,
     normalize_name,
     map_bithumb_network_identifiers,
+    parse_bithumb_asset_networks,
+    map_bithumb_asset_networks,
+    build_bithumb_asset_network_report,
     build_coingecko_metadata_candidates,
     build_coingecko_manual_review_queue,
     build_manual_review_csv_rows,
@@ -202,6 +205,42 @@ class ExchangeCoverageAuditTests(unittest.TestCase):
         self.assertEqual(by_type["BASE_ETH"]["chain_id"], "base")
         self.assertEqual(by_type["ETH"]["chain_id"], "ethereum")
         self.assertEqual(by_type["LINEA"]["chain_id"], "linea")
+
+
+    def test_parses_bithumb_public_asset_network_rows_and_preserves_multichain_assets(self):
+        payload = {"status": "0000", "data": [
+            {"currency": "USDT", "net_type": "ETH", "deposit_status": 1, "withdrawal_status": 0},
+            {"currency": "USDT", "net_type": "TRX", "deposit_status": 1, "withdrawal_status": 1},
+            {"currency": "BTC", "net_type": "BTC", "deposit_status": 1, "withdrawal_status": 1},
+        ]}
+        rows = parse_bithumb_asset_networks(payload)
+        self.assertEqual([(r["currency"], r["net_type"]) for r in rows],
+                         [("BTC", "BTC"), ("USDT", "ETH"), ("USDT", "TRX")])
+        self.assertEqual(rows[1]["deposit_status"], 1)
+        self.assertEqual(rows[1]["withdrawal_status"], 0)
+
+    def test_bithumb_public_asset_network_mapping_uses_exact_network_identifier(self):
+        chains = [
+            {"chain_id": "ethereum", "ticker": "ETH", "tickers_affected": ["ETH", "USDT"]},
+            {"chain_id": "tron", "ticker": "TRX", "tickers_affected": ["TRX", "USDT"]},
+            {"chain_id": "bitcoin", "ticker": "BTC", "tickers_affected": ["BTC"]},
+        ]
+        rows = parse_bithumb_asset_networks({"status": "0000", "data": [
+            {"currency": "USDT", "net_type": "ETH", "deposit_status": 1, "withdrawal_status": 1},
+            {"currency": "USDT", "net_type": "TRX", "deposit_status": 1, "withdrawal_status": 0},
+            {"currency": "NEW", "net_type": "UNKNOWN", "deposit_status": 1, "withdrawal_status": 1},
+        ]})
+        mapped = map_bithumb_asset_networks(rows, chains)
+        self.assertEqual([r["chain_id"] for r in mapped], ["ethereum", "tron", None])
+        report = build_bithumb_asset_network_report(rows, chains)
+        self.assertEqual(report["asset_count"], 2)
+        self.assertEqual(report["assets"]["USDT"][0]["chain_id"], "ethereum")
+        self.assertEqual(report["unresolved_pair_count"], 1)
+        self.assertFalse(report["api_key_required"])
+
+    def test_bithumb_public_asset_network_parser_rejects_error_payload(self):
+        with self.assertRaises(ValueError):
+            parse_bithumb_asset_networks({"status": "5600", "data": []})
 
 
 if __name__ == "__main__":
