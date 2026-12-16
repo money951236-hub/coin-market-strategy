@@ -11,11 +11,16 @@ import os
 import shutil
 import subprocess
 import tempfile
+import sys
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
 
 import httpx
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+import app
 
 URL = "https://www.upbit.com/service_center/wallet_status"
 HEADERS = {
@@ -337,6 +342,32 @@ def main() -> int:
             edge_probe.get("usable_public_data_found")
             or (report["has_block_status_terms"] and any(report["ticker_markers"].values()))
         )
+        # End-to-end check the exact same mapping function used by the desktop app.
+        # Upbit's public page exposes display network names, not net_type identifiers.
+        # The app therefore uses only its curated exact-name alias table and leaves
+        # unsupported or ambiguous labels unresolved.
+        report["runtime_network_mapping"] = None
+        if edge_probe.get("usable_public_data_found"):
+            try:
+                with httpx.Client(headers=HEADERS, timeout=TIMEOUT, follow_redirects=True) as client:
+                    markets_response = client.get(
+                        "https://api.upbit.com/v1/market/all",
+                        params={"is_details": "false"},
+                    )
+                    markets_response.raise_for_status()
+                    markets = markets_response.json()
+                market_tickers = {
+                    str(item.get("market", "")).split("-", 1)[-1].upper()
+                    for item in markets if isinstance(item, dict) and item.get("market")
+                }
+                chains = json.loads((ROOT / "chains.json").read_text(encoding="utf-8"))["chains"]
+                report["runtime_network_mapping"] = app.apply_upbit_public_wallet_status(
+                    edge_probe.get("rendered_rows", []), market_tickers, chains
+                )
+            except Exception as exc:
+                report["runtime_network_mapping_error"] = (
+                    f"{type(exc).__name__}: {str(exc)[:240]}"
+                )
     except Exception as exc:
         report["error"] = f"{type(exc).__name__}: {str(exc)[:300]}"
     output = Path(__file__).resolve().parents[1] / "upbit_public_page_probe.json"
