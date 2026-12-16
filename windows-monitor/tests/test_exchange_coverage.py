@@ -118,10 +118,10 @@ class ExchangeCoverageAuditTests(unittest.TestCase):
         self.assertEqual(rows[2]["chain_id"], "polkadot_asset_hub")
         self.assertIsNone(rows[3]["chain_id"])
         self.assertEqual(rows[3]["mapping_status"], "unresolved")
-        self.assertIsNone(rows[4]["chain_id"])
-        self.assertEqual(rows[4]["mapping_status"], "requires_manual_network_review")
-        self.assertIsNone(rows[5]["chain_id"])
-        self.assertEqual(rows[5]["mapping_status"], "requires_manual_network_review")
+        self.assertEqual(rows[4]["chain_id"], "cronos_pos")
+        self.assertEqual(rows[4]["mapping_status"], "matched_explicit_network_type")
+        self.assertEqual(rows[5]["chain_id"], "qkc_root")
+        self.assertEqual(rows[5]["mapping_status"], "matched_explicit_network_type")
 
     def test_coingecko_candidates_require_exact_name_symbol_and_known_platform(self):
         markets = {"Upbit": [
@@ -198,6 +198,8 @@ class ExchangeCoverageAuditTests(unittest.TestCase):
         self.assertEqual(by_type["CRO"]["chain_id"], "cronos_pos")
         self.assertEqual(by_type["ARB_ETH"]["chain_id"], "arbitrum")
         self.assertEqual(by_type["BASE_ETH"]["chain_id"], "base")
+        self.assertEqual(by_type["ETH"]["chain_id"], "ethereum")
+        self.assertEqual(by_type["LINEA"]["chain_id"], "linea")
 
 
 if __name__ == "__main__":
