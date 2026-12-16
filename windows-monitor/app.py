@@ -887,8 +887,11 @@ class Monitor(threading.Thread):
                                     f"마지막 갱신 {elapsed if elapsed is not None else '미제공'}분 전"
                                 )
                                 previous = self.exchange_alert_state.get(key, False)
-                                if group["alert"]:
+                                if group["alert"] and not previous:
                                     self.events.put(("halt", chain, detail + " · 거래소 네트워크 지연/비활성 경고"))
+                                    self.exchange_alert_state[key] = True
+                                elif group["alert"]:
+                                    # Keep the alert latched without repeating popup/sound every poll.
                                     self.exchange_alert_state[key] = True
                                 elif previous:
                                     self.emit("복구", chain, detail + " · 거래소 보고 상태 정상 복귀")
