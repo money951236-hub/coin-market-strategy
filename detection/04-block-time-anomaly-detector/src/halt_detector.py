@@ -77,12 +77,13 @@ class HaltDetector:
         self._records[chain_id] = rec
         return rec
 
-    def observe(self, chain_id: str, height: int | None) -> HaltRecord:
+    def observe(self, chain_id: str, height: int | None, *, eligible: bool = True) -> HaltRecord:
         """Record a new block height observation and return the halt record.
 
         Args:
             chain_id: Identifier for the chain.
             height: Latest observed block height, or None if RPC failed.
+            eligible: Whether enough time has elapsed to count this poll as a stall.
 
         Returns:
             Updated HaltRecord for the chain.
@@ -104,6 +105,15 @@ class HaltDetector:
             rec.consecutive_stalls = 0
             rec.stalled_height = None
             logger.info("[%s] Chain resumed at height %d", chain_id, height)
+            return rec
+
+        # Slow-block chains (e.g. Bitcoin) must not be declared halted merely
+        # because several 10-second polls saw the same height. Only count a
+        # stall after the caller's chain-specific age threshold has elapsed.
+        if not eligible:
+            if rec.stalled_height != height:
+                rec.stalled_height = height
+            rec.consecutive_stalls = 0
             return rec
 
         # Check for stall
