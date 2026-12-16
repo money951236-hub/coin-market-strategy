@@ -352,7 +352,6 @@ def main() -> int:
                 with httpx.Client(headers=HEADERS, timeout=TIMEOUT, follow_redirects=True) as client:
                     markets_response = client.get(
                         "https://api.upbit.com/v1/market/all",
-                        params={"is_details": "false"},
                     )
                     markets_response.raise_for_status()
                     markets = markets_response.json()
