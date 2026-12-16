@@ -4,6 +4,7 @@ The Windows GitHub Actions workflow builds a single-file GUI executable with PyI
 
 ## Current implementation
 - Windows desktop status table and popup notifications.
+- A separate exchange-market coverage window lists every discovered Upbit/Bithumb market and shows whether its exact network mapping is verified, ambiguous, unconfigured, or missing.
 - Public Upbit and Bithumb market-list discovery without private account API keys.
 - Exact exchange+market network mappings are read from config/asset_networks.json.
 - Unknown and ambiguous markets remain unverified; ticker similarity is not treated as network proof.
