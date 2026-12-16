@@ -356,23 +356,41 @@ class ChainMonitor:
         return status
 
     def _fetch_latest_block(self) -> BlockInfo | None:
-        """Try each RPC endpoint until one succeeds."""
-        last_error = None
+        """Query every configured endpoint and prefer the freshest reported height.
+
+        This is endpoint cross-checking, not cryptographic quorum consensus.
+        It prevents a stale first endpoint from masking a fresher fallback.
+        """
+        successful: list[tuple[str, BlockInfo]] = []
+        errors: list[str] = []
         for endpoint in self.rpc_endpoints:
             try:
                 block = self._fetcher(self._client, endpoint)
-                return block
-            except Exception as e:
-                last_error = e
+                successful.append((endpoint, block))
+            except Exception as exc:
+                errors.append(f"{endpoint}: {exc}")
                 logger.warning(
                     "[%s] RPC endpoint failed: %s — %s",
-                    self.chain_id, endpoint, e,
+                    self.chain_id, endpoint, exc,
                 )
-        logger.error(
-            "[%s] All %d RPC endpoints failed. Last error: %s",
-            self.chain_id, len(self.rpc_endpoints), last_error,
-        )
-        return None
+
+        if not successful:
+            logger.error(
+                "[%s] All %d RPC endpoints failed: %s",
+                self.chain_id, len(self.rpc_endpoints), "; ".join(errors[-3:]),
+            )
+            return None
+
+        if len(successful) > 1:
+            heights = [block.height for _, block in successful]
+            if len(set(heights)) > 1:
+                logger.warning(
+                    "[%s] RPC endpoints disagree on height %s; selecting freshest response",
+                    self.chain_id, heights,
+                )
+
+        _, freshest = max(successful, key=lambda item: item[1].height)
+        return freshest
 
     @property
     def latest_block(self) -> BlockInfo | None:
