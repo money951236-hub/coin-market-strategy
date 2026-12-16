@@ -26,7 +26,8 @@
       "avg_block_time": 12,
       "tickers_affected": [
         "ETH"
-      ]
+      ],
+      "expected_chain_id": 1
     },
     {
       "chain_id": "cosmoshub",
@@ -157,7 +158,8 @@
       "tickers_affected": [
         "POL",
         "GMT"
-      ]
+      ],
+      "expected_chain_id": 137
     },
     {
       "chain_id": "arbitrum",
@@ -170,7 +172,8 @@
       "avg_block_time": 1,
       "tickers_affected": [
         "ARB"
-      ]
+      ],
+      "expected_chain_id": 42161
     },
     {
       "chain_id": "optimism",
@@ -183,7 +186,8 @@
       "avg_block_time": 2,
       "tickers_affected": [
         "OP"
-      ]
+      ],
+      "expected_chain_id": 10
     },
     {
       "chain_id": "avalanche",
@@ -196,7 +200,8 @@
       "avg_block_time": 2,
       "tickers_affected": [
         "AVAX"
-      ]
+      ],
+      "expected_chain_id": 43114
     },
     {
       "chain_id": "celo",
@@ -209,7 +214,8 @@
       "avg_block_time": 5,
       "tickers_affected": [
         "CELO"
-      ]
+      ],
+      "expected_chain_id": 42220
     },
     {
       "chain_id": "solana",
