@@ -391,6 +391,21 @@
       "tickers_affected": [
         "HIVE"
       ]
+    },
+    {
+      "chain_id": "vechain",
+      "name": "VeChainThor Mainnet",
+      "ticker": "VET",
+      "rpc_type": "vechain",
+      "rpc_endpoints": [
+        "https://mainnet.vechain.org",
+        "https://mainnetc2.vechain.network"
+      ],
+      "avg_block_time": 10,
+      "tickers_affected": [
+        "VET",
+        "VTHO"
+      ]
     }
   ]
 }
