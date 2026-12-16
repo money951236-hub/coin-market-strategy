@@ -114,6 +114,33 @@ def _fetch_evm(client: httpx.Client, url: str) -> BlockInfo:
     return BlockInfo(height=height, timestamp=float(timestamp), chain_id="")
 
 
+def _fetch_xrpl(client: httpx.Client, url: str) -> BlockInfo:
+    """Fetch the latest validated ledger sequence from an XRP Ledger server.
+
+    The validated ledger index is the network's finalized progress marker.
+    Its close time uses the Ripple epoch; timestamp=0 deliberately delegates
+    elapsed-time tracking to ChainMonitor's local height-change clock.
+    """
+    payload = {
+        "method": "server_info",
+        "params": [{"api_version": 1}],
+    }
+    resp = client.post(url, json=payload, timeout=REQUEST_TIMEOUT)
+    resp.raise_for_status()
+    data = resp.json()
+    result = data.get("result", {})
+    if result.get("status") not in (None, "success"):
+        raise ValueError(f"XRPL server_info returned status {result.get('status')}")
+    info = result.get("info", {})
+    validated = info.get("validated_ledger")
+    if not isinstance(validated, dict) or "seq" not in validated:
+        raise ValueError("XRPL endpoint did not return a validated ledger")
+    height = int(validated["seq"])
+    if height <= 0:
+        raise ValueError("XRPL validated ledger sequence must be positive")
+    return BlockInfo(height=height, timestamp=0.0, chain_id="")
+
+
 def _fetch_solana(client: httpx.Client, url: str) -> BlockInfo:
     """Fetch Solana's produced block height, not its slot counter.
 
@@ -290,6 +317,7 @@ FETCHERS: dict[str, Any] = {
     "substrate": _fetch_substrate,
     "tezos": _fetch_tezos,
     "bitcoin_explorer": _fetch_bitcoin,
+    "xrpl": _fetch_xrpl,
 }
 
 
