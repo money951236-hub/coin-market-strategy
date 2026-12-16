@@ -10,6 +10,7 @@ from tkinter import ttk, messagebox
 import httpx
 import keyring
 import jwt
+from upbit_public_status import fetch_upbit_public_wallet_status
 
 APP_DIR = Path(os.getenv("LOCALAPPDATA", str(Path.home()))) / "ChainPulse"
 APP_DIR.mkdir(parents=True, exist_ok=True)
@@ -17,6 +18,7 @@ BASE = Path(getattr(__import__("sys"), "_MEIPASS", Path(__file__).parent))
 CONFIG = BASE / "chains.json"
 LOGFILE = APP_DIR / "events.csv"
 POLL_SECONDS = 10
+UPBIT_PUBLIC_REFRESH_SECONDS = 300
 STALL_THRESHOLD_SECONDS = 600
 MARKET_REFRESH_SECONDS = 900
 TIMEOUT = 4.5
@@ -742,6 +744,94 @@ NETWORK_ALIASES = {
 def normalize_network_label(value):
     return re.sub(r"[^A-Z0-9]", "", str(value or "").upper())
 
+
+# Curated exact labels shown by Upbit's public wallet-status page. These are
+# display-name mappings for monitoring only, not withdrawal network identifiers.
+# No asset ticker is used as a fallback; ambiguous/unsupported labels stay unknown.
+UPBIT_PUBLIC_NETWORK_NAME_ALIASES = {
+    "0G Chain": "zero_g", "AELF": "aelf", "Akash Network": "akash",
+    "Algorand": "algorand", "Allora": "allora", "Aptos": "aptos",
+    "Arbitrum One": "arbitrum", "Arc": "arc", "Ardor": "ardor", "Ark": "ark",
+    "AssetHub Polkadot": "polkadot_asset_hub", "Astar Network": "astar",
+    "Avalanche C-Chain": "avalanche", "BNB Smart Chain": "bnb_smart_chain",
+    "Babylon Genesis": "babylon", "Base": "base", "Berachain": "berachain",
+    "Bifrost": "bifrost_network", "Bitcoin": "bitcoin", "Bitcoin Cash": "bitcoincash",
+    "Bitcoin SV": "bsv", "Bittensor Network": "bittensor", "Canton": "canton",
+    "Cardano": "cardano", "Celestia": "celestia", "Celo": "celo",
+    "Chiliz Chain": "chiliz", "Conflux eSpace": "conflux_espace",
+    "Cosmos Hub": "cosmoshub", "Cronos POS": "cronos_pos", "Data Network": "data_network",
+    "Dogecoin": "dogecoin", "Enjin": "enjin_relaychain", "Ethereum": "ethereum",
+    "Ethereum Classic": "ethereum_classic", "Ethereum(PoW)": "ethereum_pow",
+    "Flare": "flare", "Gensyn": "gensyn", "Hedera": "hedera",
+    "Hippo Protocol": "hippo", "Hive": "hive", "HyperEVM": "hyperevm",
+    "IOST": "iost", "IOTA": "iota_mainnet", "Initia": "initia",
+    "Injective": "injective", "Internet Computer Protocol": "icp_nns_subnet",
+    "IoTeX": "iotex", "Kaia": "kaia", "Katana": "katana", "Kava": "kava",
+    "Linea": "linea", "LumiWave Protocol": "lumiwave", "Luniverse": "luniverse",
+    "MediBloc": "medibloc", "MegaETH": "megaeth", "Metadium": "metadium",
+    "Metal L2": "metal_l2", "Mina": "mina", "Monad": "monad",
+    "MultiversX": "multiversx", "NEAR Protocol": "near", "NEO N3": "neo",
+    "Nervos Network": "ckb", "Ontology": "ontology", "Optimism": "optimism",
+    "Osmosis Chain": "osmosis", "Peaq": "peaq", "Pharos": "pharos",
+    "Plasma": "plasma", "Pocket Network": "pocket", "Polygon": "polygon",
+    "Polymesh": "polymesh", "Qtum": "qtum", "REI Network": "rei",
+    "RITUAL": "ritual", "Robinhood Chain": "robinhood", "Scroll": "scroll",
+    "Sei": "sei", "Siacoin": "siacoin", "Solana": "solana", "Somnia": "somnia",
+    "Songbird": "songbird", "StableNet": "stable", "Stacks": "stacks",
+    "Starknet": "starknet", "Steem": "steem", "Stellar Network": "stellar",
+    "Stratis": "stratis_evm", "Sui": "sui", "Taiko": "taiko", "Terra": "terra_phoenix",
+    "Tezos": "tezos", "The Open Network": "ton_mainnet", "Theta Token": "theta",
+    "Tron": "tron", "Vana": "vana", "Vaulta": "vaulta", "VeChain": "vechain",
+    "Verona": "verona", "WAX": "wax", "Waves": "waves", "World Chain": "world_chain",
+    "XRP Ledger": "xrpl", "ZKsync Era": "zksync_era", "eCash": "ecash",
+}
+
+
+def resolve_upbit_public_network_name(network_name, chains):
+    """Resolve only an exact, curated Upbit public-page network label."""
+    chain_id = UPBIT_PUBLIC_NETWORK_NAME_ALIASES.get(normalize_network_label(network_name))
+    if not chain_id:
+        return None
+    return next((chain for chain in chains if chain.get("chain_id") == chain_id), None)
+
+
+def apply_upbit_public_wallet_status(rows, market_tickers, chains):
+    """Attach Upbit market assets using the exact network label shown by its public page."""
+    if not isinstance(rows, list):
+        raise ValueError("업비트 공개 입출금 현황 데이터 형식이 올바르지 않습니다.")
+    market = {str(ticker).strip().upper() for ticker in (market_tickers or set()) if str(ticker).strip()}
+    if not market:
+        raise ValueError("업비트 공개 상장 종목 목록을 확인하지 못했습니다.")
+    by_currency = set()
+    observed_pairs = set()
+    mapped_pairs = set()
+    for chain in chains:
+        chain.pop("upbit_assets", None)
+    for item in rows:
+        if not isinstance(item, dict):
+            continue
+        currency = str(item.get("currency") or "").strip().upper()
+        network_name = str(item.get("network_name") or "").strip()
+        if not currency or not network_name or currency not in market:
+            continue
+        by_currency.add(currency)
+        pair = (currency, network_name)
+        observed_pairs.add(pair)
+        chain = resolve_upbit_public_network_name(network_name, chains)
+        if chain is not None:
+            chain.setdefault("upbit_assets", set()).add(currency)
+            mapped_pairs.add(pair)
+    if not observed_pairs:
+        raise ValueError("업비트 공개 입출금 현황과 상장 종목의 일치 항목이 없습니다.")
+    unmapped_pairs = sorted(observed_pairs - mapped_pairs)
+    return {
+        "asset_count": len(by_currency),
+        "pair_count": len(observed_pairs),
+        "mapped_pair_count": len(mapped_pairs),
+        "unmapped_pair_count": len(unmapped_pairs),
+        "unmapped_pairs": [f"{currency} / {network}" for currency, network in unmapped_pairs],
+        "source": "Upbit official public wallet-status page network display labels",
+    }
 
 
 def resolve_exchange_network(item, chains):
