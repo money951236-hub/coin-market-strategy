@@ -363,6 +363,20 @@
       "tickers_affected": [
         "XRP"
       ]
+    },
+    {
+      "chain_id": "tron",
+      "name": "TRON Mainnet",
+      "ticker": "TRX",
+      "rpc_type": "tron",
+      "rpc_endpoints": [
+        "https://tron-rpc.publicnode.com",
+        "https://tron-solidity-rpc.publicnode.com"
+      ],
+      "avg_block_time": 3,
+      "tickers_affected": [
+        "TRX"
+      ]
     }
   ]
 }
