@@ -159,13 +159,15 @@ class ChainConfigTests(unittest.TestCase):
         hedera = by_id["hedera"]
         self.assertEqual(hedera["rpc_type"], "hedera")
         self.assertTrue(any("mirrornode.hedera.com" in url for url in hedera["rpc_endpoints"]))
-        rows = [
-            row for row in self.mapping_payload["assets"]
-            if row.get("exchange") == "Upbit" and row.get("market") == "KRW-HBAR"
-        ]
-        self.assertEqual(len(rows), 1)
-        self.assertEqual(rows[0]["network_id"], "hedera")
-        self.assertEqual(rows[0]["mapping_type"], "native")
+        for exchange in ("Upbit", "Bithumb"):
+            rows = [
+                row for row in self.mapping_payload["assets"]
+                if row.get("exchange") == exchange and row.get("market") == "KRW-HBAR"
+            ]
+            with self.subTest(exchange=exchange):
+                self.assertEqual(len(rows), 1)
+                self.assertEqual(rows[0]["network_id"], "hedera")
+                self.assertEqual(rows[0]["mapping_type"], "native")
 
     def test_native_bitcoin_and_ethereum_networks_exist(self):
         by_id = {row["chain_id"]: row for row in self.chains}
