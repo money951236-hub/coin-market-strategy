@@ -103,7 +103,7 @@ def probe_dgb_secondary(client: httpx.Client) -> dict:
     try:
         response = client.get(CHAINZ_DGB, params={"q": "getblockhash", "height": str(height)})
         response.raise_for_status()
-        block_hash = response.text.strip()
+        block_hash = response.text.strip().strip('"')
         if len(block_hash) != 64 or any(ch not in "0123456789abcdefABCDEF" for ch in block_hash):
             raise ValueError(f"Unexpected block hash response: {block_hash[:100]!r}")
         result["steps"].append({
