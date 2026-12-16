@@ -1,3 +1,4 @@
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -76,6 +77,14 @@ class UpbitPublicStatusTests(unittest.TestCase):
         self.assertEqual(chains[1]["upbit_assets"], {"USDT"})
         self.assertNotIn("upbit_assets", chains[2])
         self.assertNotIn("upbit_assets", chains[3])
+
+    def test_every_curated_upbit_label_targets_an_existing_chain(self):
+        chains_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(chains_path.read_text(encoding="utf-8"))["chains"]
+        chain_ids = {chain["chain_id"] for chain in chains}
+        missing = sorted(set(app.UPBIT_PUBLIC_NETWORK_NAME_ALIASES.values()) - chain_ids)
+        self.assertEqual(missing, [])
+        self.assertNotIn("QUARKCHAIN", app.UPBIT_PUBLIC_NETWORK_NAME_ALIASES)
 
     def test_requires_current_market_list_before_mapping(self):
         with self.assertRaises(ValueError):
