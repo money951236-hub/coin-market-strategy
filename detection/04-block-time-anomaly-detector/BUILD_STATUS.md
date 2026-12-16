@@ -9,8 +9,8 @@ The Windows GitHub Actions workflow builds a single-file GUI executable with PyI
 - Public Upbit and Bithumb market-list discovery without private account API keys.
 - Exact exchange+market network mappings are read from config/asset_networks.json.
 - Unknown and ambiguous markets remain unverified; ticker similarity is not treated as network proof.
-- 26 network adapters are configured in config/chains.json; this is network-level support, not proof that every exchange-listed asset is mapped.
-- Bitcoin and Ethereum mainnet tip monitoring are supported through public explorer/RPC APIs.
+- 27 network adapters are configured in config/chains.json; this is network-level support, not proof that every exchange-listed asset is mapped.
+- Bitcoin and Ethereum mainnet tip monitoring are supported through public explorer/RPC APIs.\n- XRP Ledger monitoring uses the latest validated ledger sequence from two public XRPL JSON-RPC servers; missing timestamps use the local observed-height clock.
 - BNB Smart Chain, Base, and Kaia have been added as EVM networks with configured chain-ID checks and two public RPC endpoints each. BNB's exact Upbit and Bithumb markets are mapped to BNB Smart Chain based on official exchange network/listing information.
 - Ethereum uses two keyless public JSON-RPC endpoints; PublicNode documents its HTTPS RPC as free and available without an account.
 - Solana uses finalized produced-block height (`getBlockHeight`), not slot count, and has two public RPC endpoints configured (PublicNode and Solana's official shared endpoint). The official endpoint is rate-limited and has no SLA.
