@@ -88,6 +88,7 @@ class DesktopMonitor:
             report = build_coverage_report(
                 [asdict(asset) for asset in listed],
                 load_mapping(),
+                {str(chain.get("chain_id")) for chain in self.chains},
             )
             coverage_path = app_data_dir() / "exchange_coverage.json"
             coverage_path.write_text(
@@ -158,7 +159,7 @@ class DesktopMonitor:
         self.coverage_text = (
             f"거래 페어 {report['total_markets']}개 | "
             f"네트워크 매핑 {report['mapped']}개 | "
-            f"미확인 {report['unmapped'] + report['ambiguous'] + report['needs_review']}개"
+            f"미확인 {report['unmapped'] + report['ambiguous'] + report['needs_review'] + report['network_not_monitored']}개"
         )
         self.last_update.config(text=self.coverage_text)
 
