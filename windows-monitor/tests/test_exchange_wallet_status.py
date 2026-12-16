@@ -3,36 +3,31 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import jwt
 import app
 
 
 class ExchangeWalletStatusTests(unittest.TestCase):
     def test_upbit_token_contains_readonly_auth_fields(self):
-        token = app.build_exchange_readonly_token(
-            "Upbit", "access", "secret", nonce="fixed-nonce"
-        )
-        payload = jwt.decode(token, "secret", algorithms=["HS256"])
+        token = app.build_exchange_readonly_token("Upbit", "access", "secret", nonce="fixed")
+        payload = app.jwt.decode(token, "secret", algorithms=["HS256"])
         self.assertEqual(payload["access_key"], "access")
-        self.assertEqual(payload["nonce"], "fixed-nonce")
+        self.assertEqual(payload["nonce"], "fixed")
         self.assertNotIn("query_hash", payload)
 
     def test_bithumb_token_contains_timestamp(self):
         token = app.build_exchange_readonly_token(
-            "Bithumb", "access", "secret", nonce="fixed-nonce", timestamp_ms=123456
+            "Bithumb", "access", "secret", nonce="fixed", timestamp_ms=123456
         )
-        payload = jwt.decode(token, "secret", algorithms=["HS256"])
+        payload = app.jwt.decode(token, "secret", algorithms=["HS256"])
         self.assertEqual(payload["timestamp"], 123456)
 
-    def test_unknown_exchange_rejected(self):
+    def test_unknown_exchange_and_missing_credentials_rejected(self):
         with self.assertRaises(ValueError):
             app.build_exchange_readonly_token("Other", "a", "b")
-
-    def test_missing_credentials_rejected(self):
         with self.assertRaises(ValueError):
             app.build_exchange_readonly_token("Upbit", "", "secret")
 
-    def test_wallet_status_keeps_each_network_and_currency(self):
+    def test_validator_preserves_multiple_networks_for_same_asset(self):
         rows = app.validate_exchange_wallet_status([
             {"currency":"USDT","net_type":"ETH","network_name":"Ethereum",
              "block_state":"normal","block_height":"123","block_elapsed_minutes":"2"},
@@ -40,14 +35,13 @@ class ExchangeWalletStatusTests(unittest.TestCase):
              "block_state":"delayed","block_height":456,"block_elapsed_minutes":12},
             {"currency":"BAD","net_type":"","block_height":1},
         ])
-        self.assertEqual(len(rows), 2)
         self.assertEqual([(r["currency"],r["net_type"]) for r in rows],
                          [("USDT","ETH"),("USDT","TRX")])
         self.assertEqual(rows[1]["block_elapsed_minutes"], 12)
 
     def test_invalid_height_and_elapsed_are_not_trusted(self):
         rows = app.validate_exchange_wallet_status([
-            {"currency":"ABC","net_type":"ABC","block_height":"not-a-number",
+            {"currency":"ABC","net_type":"ABC","block_height":"bad",
              "block_elapsed_minutes":-3}
         ])
         self.assertIsNone(rows[0]["block_height"])
@@ -56,6 +50,36 @@ class ExchangeWalletStatusTests(unittest.TestCase):
     def test_non_list_response_rejected(self):
         with self.assertRaises(ValueError):
             app.validate_exchange_wallet_status({"error":"bad response"})
+
+    def test_network_summary_groups_assets_by_exact_net_type(self):
+        chains = [
+            {"chain_id":"ethereum","ticker":"ETH","name":"Ethereum",
+             "avg_block_time":12,"stall_multiplier":3,"minimum_stall_seconds":600},
+        ]
+        rows = app.validate_exchange_wallet_status([
+            {"currency":"ETH","net_type":"ETH","network_name":"Ethereum",
+             "block_state":"normal","block_height":100,"block_elapsed_minutes":1},
+            {"currency":"USDT","net_type":"ETH","network_name":"Ethereum",
+             "block_state":"normal","block_height":100,"block_elapsed_minutes":1},
+            {"currency":"USDT","net_type":"TRX","network_name":"Tron",
+             "block_state":"delayed","block_height":200,"block_elapsed_minutes":12},
+        ])
+        groups = app.summarize_exchange_network_status("Upbit", rows, chains)
+        self.assertEqual(len(groups), 2)
+        eth = next(g for g in groups if g["net_type"] == "ETH")
+        trx = next(g for g in groups if g["net_type"] == "TRX")
+        self.assertEqual(eth["currencies"], ["ETH", "USDT"])
+        self.assertEqual(eth["chain_id"], "ethereum")
+        self.assertFalse(eth["alert"])
+        self.assertTrue(trx["alert"])
+        self.assertIsNone(trx["chain_id"])
+
+    def test_inactive_status_alerts_even_without_elapsed_time(self):
+        group = app.summarize_exchange_network_status("Bithumb", [
+            {"currency":"ABC","net_type":"ABC","network_name":"ABC",
+             "block_state":"inactive","block_height":None,"block_elapsed_minutes":None}
+        ], [])
+        self.assertTrue(group[0]["alert"])
 
 
 if __name__ == "__main__":
