@@ -364,6 +364,16 @@
       "verification_source": "Upbit official wallet status lists VTHO on VeChain; Upbit official market list includes VTHO/KRW",
       "verified_at": "2026-12-16",
       "confidence": "high"
+    },
+    {
+      "exchange": "Upbit",
+      "market": "KRW-HBAR",
+      "ticker": "HBAR",
+      "network_id": "hedera",
+      "mapping_type": "native",
+      "verification_source": "Upbit official wallet status identifies HBAR network as Hedera; Hedera official public Mirror Node API exposes mainnet blocks",
+      "verified_at": "2026-12-16",
+      "confidence": "high"
     }
   ]
 }
