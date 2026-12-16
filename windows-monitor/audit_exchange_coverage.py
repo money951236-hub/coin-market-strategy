@@ -380,9 +380,10 @@ def build_coverage_report(exchange_markets, chains, metadata_candidates=None):
 
 
 
-BITHUMB_NETWORK_TYPES_REQUIRING_REVIEW = {"CRO", "QKC"}
+BITHUMB_NETWORK_TYPES_REQUIRING_REVIEW = set()
 
 BITHUMB_NETWORK_TYPE_ALIASES = {
+"ETH":"ethereum","LINEA":"linea","CRO":"cronos_pos","QKC":"qkc_root",
 "BSC":"bnb_smart_chain","ATOM":"cosmoshub","POL":"polygon","DOT":"polkadot_asset_hub",
 "ARB_ETH":"arbitrum","OP_ETH":"optimism","CFX":"conflux_espace","BASE_ETH":"base",
 "SCROLL_ETH":"scroll","MANTA_ETH":"manta_pacific","MTL_ETH":"metal_l2","ZK_ETH":"zksync_era",
