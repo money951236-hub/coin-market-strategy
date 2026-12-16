@@ -3,25 +3,24 @@
   "description": "Only explicitly verified exchange-asset to blockchain-network mappings belong here. A ticker match alone is never sufficient.",
   "assets": [
     {
-      "ticker": "BTC",
       "exchange": "Upbit",
       "market": "KRW-BTC",
       "ticker": "BTC",
       "network_id": "bitcoin",
       "mapping_type": "native",
       "contract_address": null,
-      "verification_source": "official project documentation",
+      "verification_source": "official Bitcoin network documentation",
       "verified_at": "2026-12-16",
       "confidence": "high"
     },
     {
-      "ticker": "BTC",
       "exchange": "Bithumb",
       "market": "KRW-BTC",
+      "ticker": "BTC",
       "network_id": "bitcoin",
       "mapping_type": "native",
       "contract_address": null,
-      "verification_source": "official project documentation",
+      "verification_source": "official Bitcoin network documentation",
       "verified_at": "2026-12-16",
       "confidence": "high"
     }
