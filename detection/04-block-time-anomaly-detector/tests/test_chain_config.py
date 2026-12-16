@@ -169,6 +169,22 @@ class ChainConfigTests(unittest.TestCase):
                 self.assertEqual(rows[0]["network_id"], "hedera")
                 self.assertEqual(rows[0]["mapping_type"], "native")
 
+    def test_upbit_dot_maps_to_asset_hub_with_two_public_endpoints(self):
+        by_id = {row["chain_id"]: row for row in self.chains}
+        asset_hub = by_id["polkadot_asset_hub"]
+        self.assertEqual(asset_hub["rpc_type"], "substrate")
+        self.assertEqual(asset_hub["avg_block_time"], 12)
+        self.assertGreaterEqual(len(asset_hub["rpc_endpoints"]), 2)
+        self.assertTrue(all(url.startswith("https://") for url in asset_hub["rpc_endpoints"]))
+        self.assertTrue(any("public-sidecar.parity-chains.parity.io/blocks/head" in url for url in asset_hub["rpc_endpoints"]))
+        rows = [
+            row for row in self.mapping_payload["assets"]
+            if row.get("exchange") == "Upbit" and row.get("market") == "KRW-DOT"
+        ]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["network_id"], "polkadot_asset_hub")
+        self.assertEqual(rows[0]["mapping_type"], "native")
+
     def test_native_bitcoin_and_ethereum_networks_exist(self):
         by_id = {row["chain_id"]: row for row in self.chains}
         self.assertEqual(by_id["bitcoin"]["rpc_type"], "bitcoin_explorer")
