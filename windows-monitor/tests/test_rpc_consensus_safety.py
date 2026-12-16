@@ -1,0 +1,74 @@
+import json
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import app
+
+
+class RpcConsensusSummaryTests(unittest.TestCase):
+    def test_no_endpoint_response_is_not_a_chain_halt(self):
+        summary = app.summarize_rpc_endpoint_heights([
+            {"ok": False, "error": "timeout"},
+            {"ok": False, "error": "HTTP 502"},
+        ])
+        self.assertEqual(summary, {
+            "status": "no_response",
+            "responding": 0,
+            "agreeing": 0,
+            "latest_height": None,
+            "height_spread": None,
+        })
+
+    def test_single_endpoint_is_not_reported_as_quorum(self):
+        summary = app.summarize_rpc_endpoint_heights([
+            {"ok": True, "height": 1000},
+            {"ok": False, "error": "timeout"},
+        ])
+        self.assertEqual(summary["status"], "single")
+        self.assertEqual(summary["responding"], 1)
+        self.assertEqual(summary["agreeing"], 1)
+
+    def test_independent_endpoints_with_one_block_lag_form_quorum(self):
+        summary = app.summarize_rpc_endpoint_heights([
+            {"ok": True, "height": 1000},
+            {"ok": True, "height": 1001},
+            {"ok": True, "height": 1001},
+        ])
+        self.assertEqual(summary["status"], "quorum")
+        self.assertEqual(summary["agreeing"], 3)
+        self.assertEqual(summary["latest_height"], 1001)
+
+    def test_disagreeing_endpoints_are_not_quorum(self):
+        summary = app.summarize_rpc_endpoint_heights([
+            {"ok": True, "height": 1000},
+            {"ok": True, "height": 1005},
+        ])
+        self.assertEqual(summary["status"], "divergent")
+        self.assertEqual(summary["agreeing"], 1)
+        self.assertEqual(summary["height_spread"], 5)
+
+    def test_invalid_height_does_not_count_as_response(self):
+        summary = app.summarize_rpc_endpoint_heights([
+            {"ok": True, "height": "not-a-height"},
+            {"ok": True, "height": None},
+        ])
+        self.assertEqual(summary["status"], "no_response")
+
+
+class DgbValMappingSafetyTests(unittest.TestCase):
+    def test_dgb_and_val_are_not_guessed_from_asset_tickers(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        self.assertIsNone(app.resolve_exchange_network({"currency": "DGB", "net_type": "DGB"}, chains))
+        self.assertIsNone(app.resolve_exchange_network({"currency": "VAL", "net_type": "VAL"}, chains))
+
+    def test_qkc_remains_explicitly_unmapped(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        self.assertIsNone(app.resolve_exchange_network({"currency": "QKC", "net_type": "QKC"}, chains))
+
+
+if __name__ == "__main__":
+    unittest.main()
