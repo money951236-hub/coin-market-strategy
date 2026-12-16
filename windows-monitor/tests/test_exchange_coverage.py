@@ -198,7 +198,10 @@ class ExchangeCoverageAuditTests(unittest.TestCase):
         )
         self.assertEqual(len(rows), 131)
         unresolved = [row for row in rows if not row["chain_id"]]
-        self.assertEqual(unresolved, [])
+        # QKC does not distinguish QuarkChain Root from its shard networks.
+        # Keep this single ambiguous identifier unresolved instead of guessing.
+        self.assertEqual([row["net_type"] for row in unresolved], ["QKC"])
+        self.assertEqual(unresolved[0]["mapping_status"], "requires_manual_network_review")
         by_type = {row["net_type"]: row for row in rows}
         self.assertEqual(by_type["AVAX"]["chain_id"], "avalanche")
         self.assertEqual(by_type["DOT"]["chain_id"], "polkadot_asset_hub")
