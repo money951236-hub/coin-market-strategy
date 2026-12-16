@@ -323,15 +323,21 @@ def build_coverage_report(exchange_markets, chains, metadata_candidates=None):
         ),
         "exchange_network_mapping_sources": {
             "Upbit": {
-                "status": "not_available_from_public_market_list",
-                "source": "GET /v1/market/all",
+                "status": "public_status_page_exists_but_not_yet_machine_parsed",
+                "source": "GET /v1/market/all; public page https://www.upbit.com/service_center/wallet_status",
                 "reason": (
-                    "The public market-list response provides market and asset name, not the "
-                    "exchange-supported blockchain network. The documented network_name/net_type "
-                    "fields are in authenticated wallet-status data, which ChainPulse deliberately "
-                    "does not request because wallet/deposit/withdrawal status monitoring is excluded."
+                    "The public market-list API provides market and asset name, not the supported "
+                    "blockchain network. Upbit's public wallet-status webpage visibly lists currency, "
+                    "network, block state, height, and elapsed minutes, with block status described "
+                    "as updating every five minutes. The raw HTTP response inspected by ChainPulse "
+                    "is a client-rendered shell without the table data, so this app does not yet parse "
+                    "or rely on that page. The documented API endpoint GET /v1/status/wallet requires "
+                    "JWT authentication; ChainPulse does not request exchange API credentials."
                 ),
                 "authenticated_wallet_status_queried": False,
+                "public_wallet_status_page_found": True,
+                "public_wallet_status_page_machine_parsed": False,
+                "public_wallet_status_page_refresh_note": "5 minutes (as described on the official page)",
                 "network_mapping_verified_from_exchange": False,
             },
             "Bithumb": {
