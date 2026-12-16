@@ -86,6 +86,7 @@ jobs:
           if-no-files-found: error
       - name: Probe live public RPC endpoints
         continue-on-error: true
+        timeout-minutes: 8
         run: |
           python windows-monitor/tests/live_rpc_smoke.py
       - name: Upload live RPC diagnostic report
