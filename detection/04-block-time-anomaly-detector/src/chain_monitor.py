@@ -252,6 +252,24 @@ def _fetch_tezos(client: httpx.Client, url: str) -> BlockInfo:
     return BlockInfo(height=height, timestamp=ts.timestamp(), chain_id="")
 
 
+def _fetch_bitcoin(client: httpx.Client, url: str) -> BlockInfo:
+    """Fetch the Bitcoin mainnet tip from a public mempool-style explorer API."""
+    base = url.rstrip("/")
+    height_resp = client.get(f"{base}/blocks/tip/height", timeout=REQUEST_TIMEOUT)
+    height_resp.raise_for_status()
+    height = int(height_resp.text.strip())
+
+    hash_resp = client.get(f"{base}/block-height/{height}", timeout=REQUEST_TIMEOUT)
+    hash_resp.raise_for_status()
+    block_hash = hash_resp.text.strip()
+
+    block_resp = client.get(f"{base}/block/{block_hash}", timeout=REQUEST_TIMEOUT)
+    block_resp.raise_for_status()
+    block = block_resp.json()
+    timestamp = float(block["timestamp"])
+    return BlockInfo(height=height, timestamp=timestamp, chain_id="")
+
+
 # Map rpc_type -> fetcher function
 FETCHERS: dict[str, Any] = {
     "tendermint": _fetch_tendermint,
@@ -263,6 +281,7 @@ FETCHERS: dict[str, Any] = {
     "cardano": _fetch_cardano,
     "substrate": _fetch_substrate,
     "tezos": _fetch_tezos,
+    "bitcoin_explorer": _fetch_bitcoin,
 }
 
 
