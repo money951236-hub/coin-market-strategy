@@ -108,6 +108,10 @@ def probe_bithumb_network_info():
 def main():
     config = json.loads((ROOT / "chains.json").read_text(encoding="utf-8"))
     chains = config["chains"]
+    # CI focuses live progression diagnostics on the two chains currently under
+    # investigation. The desktop app still monitors the full configured catalogue.
+    if os.getenv("CHAINPULSE_TARGETED_ONLY") == "1":
+        chains = [c for c in chains if c.get("chain_id") in ("ecash", "initia")]
     with concurrent.futures.ThreadPoolExecutor(max_workers=32) as pool:
         results = list(pool.map(probe, chains))
 
