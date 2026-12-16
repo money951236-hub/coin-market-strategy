@@ -46,10 +46,12 @@ class DesktopMonitor:
         self.emitted_count = len(self.signal_emitter.get_emitted())
         self.coverage_text = "거래소 종목 목록 확인 중..."
         self.coverage_report = None
+        self.coverage_refreshing = False
 
         self._build_ui()
         self.root.protocol("WM_DELETE_WINDOW", self.close)
         self.root.after(250, self._drain_events)
+        self._refresh_coverage()
         self.worker = threading.Thread(target=self._monitor_loop, daemon=True)
         self.worker.start()
 
@@ -73,6 +75,7 @@ class DesktopMonitor:
         footer.pack(fill="x")
         self.last_update = ttk.Label(footer, text="연결 확인 중...")
         self.last_update.pack(side="left")
+        ttk.Button(footer, text="종목 목록 새로고침", command=self._refresh_coverage).pack(side="right", padx=(0, 8))
         ttk.Button(footer, text="거래소 종목 현황", command=self._open_coverage).pack(side="right", padx=(0, 8))
         ttk.Button(footer, text="종료", command=self.close).pack(side="right")
 
@@ -82,9 +85,17 @@ class DesktopMonitor:
         self.table.tag_configure("critical", foreground="#c53030")
         self.table.tag_configure("error", foreground="#666666")
 
-    def _monitor_loop(self):
-        # Refresh public exchange listings once at startup. No account API key
-        # is used; only exact reviewed network mappings are accepted.
+    def _refresh_coverage(self):
+        """Refresh public exchange listings without blocking the desktop UI."""
+        if self.coverage_refreshing or self.stop_event.is_set():
+            return
+        self.coverage_refreshing = True
+        self.coverage_text = "거래소 종목 목록 새로고침 중..."
+        self.last_update.config(text=self.coverage_text)
+        threading.Thread(target=self._coverage_refresh_worker, daemon=True).start()
+
+    def _coverage_refresh_worker(self):
+        # Public endpoints only; no private account API key is used.
         try:
             listed = discover_exchange_assets(self.chains)
             report = build_coverage_report(
@@ -100,7 +111,10 @@ class DesktopMonitor:
             self.events.put(("coverage", report))
         except Exception as exc:
             self.events.put(("coverage_error", str(exc)))
+        finally:
+            self.events.put(("coverage_refresh_done", None))
 
+    def _monitor_loop(self):
         while not self.stop_event.is_set():
             try:
                 statuses = poll_all(self.monitors, self.halt_detector, self.signal_emitter, self.state_store)
@@ -126,6 +140,9 @@ class DesktopMonitor:
                     self._show_coverage(payload)
                 elif kind == "coverage_error":
                     self.coverage_text = f"거래소 종목 조회 실패: {payload}"
+                    self.last_update.config(text=self.coverage_text)
+                elif kind == "coverage_refresh_done":
+                    self.coverage_refreshing = False
                 elif kind == "error":
                     self.last_update.config(text=f"감시 오류: {payload}")
         except queue.Empty:
