@@ -12,6 +12,7 @@ on:
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: detection/04-block-time-anomaly-detector
