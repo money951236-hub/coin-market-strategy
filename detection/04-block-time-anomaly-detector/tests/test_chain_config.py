@@ -67,6 +67,24 @@ class ChainConfigTests(unittest.TestCase):
         self.assertGreaterEqual(len(hive["rpc_endpoints"]), 2)
         self.assertTrue(all(url.startswith("https://") for url in hive["rpc_endpoints"]))
 
+    def test_verified_tron_token_markets_have_contract_addresses(self):
+        expected = {
+            ("Upbit", "KRW-BTT"): "TAFjULxiVgT4qWk6UZwjqwZXTSaGaqnVp4",
+            ("Bithumb", "KRW-BTT"): "TAFjULxiVgT4qWk6UZwjqwZXTSaGaqnVp4",
+            ("Upbit", "KRW-JST"): "TCFLL5dx5ZJdKnWuesXxi1VPwjLVmWZZy9",
+            ("Bithumb", "KRW-JST"): "TCFLL5dx5ZJdKnWuesXxi1VPwjLVmWZZy9",
+            ("Bithumb", "KRW-SUN"): "TSSMHYeV2uE9qYH95DqyoCuNCzEL1NvU3S",
+        }
+        rows = {
+            (row["exchange"], row["market"]): row
+            for row in self.mapping_payload["assets"]
+            if row.get("network_id") == "tron" and row.get("mapping_type") == "token"
+        }
+        for key, contract in expected.items():
+            with self.subTest(market=key):
+                self.assertIn(key, rows)
+                self.assertEqual(rows[key]["contract_address"], contract)
+
     def test_upbit_hive_market_maps_to_hive_mainnet(self):
         rows = [
             row for row in self.mapping_payload["assets"]
