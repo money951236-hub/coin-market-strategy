@@ -384,6 +384,26 @@
       "verification_source": "Bithumb official HBAR listing notice explicitly specifies Mainnet (Hedera); Bithumb's 2026-11 network upgrade notice confirms HBAR network maintenance",
       "verified_at": "2026-12-16",
       "confidence": "high"
+    },
+    {
+      "exchange": "Upbit",
+      "market": "KRW-DOGE",
+      "ticker": "DOGE",
+      "network_id": "dogecoin",
+      "mapping_type": "native",
+      "verification_source": "Upbit official wallet status lists DOGE network as Dogecoin",
+      "verified_at": "2026-12-16",
+      "confidence": "high"
+    },
+    {
+      "exchange": "Bithumb",
+      "market": "KRW-DOGE",
+      "ticker": "DOGE",
+      "network_id": "dogecoin",
+      "mapping_type": "native",
+      "verification_source": "Bithumb official wallet status lists Dogecoin network for DOGE",
+      "verified_at": "2026-12-16",
+      "confidence": "high"
     }
   ]
 }
