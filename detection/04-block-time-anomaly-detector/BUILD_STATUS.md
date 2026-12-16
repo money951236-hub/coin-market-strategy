@@ -7,11 +7,13 @@ The Windows GitHub Actions workflow builds a single-file GUI executable with PyI
 - Public Upbit and Bithumb market-list discovery without private account API keys.
 - Exact exchange+market network mappings are read from config/asset_networks.json.
 - Unknown and ambiguous markets remain unverified; ticker similarity is not treated as network proof.
-- Bitcoin mainnet tip monitoring is supported through public explorer APIs.
+- Bitcoin and Ethereum mainnet tip monitoring are supported through public explorer/RPC APIs.
+- Ethereum uses two keyless public JSON-RPC endpoints; PublicNode documents its HTTPS RPC as free and available without an account.
 - Monitor state and alert JSON files are stored under the current Windows user's LocalAppData when frozen.
 
 ## Important limitations
 - The reviewed mapping registry is intentionally incomplete. Only assets explicitly mapped in config/asset_networks.json are considered mapped.
+- Currently only BTC and ETH native exchange markets are explicitly mapped. ERC-20 assets and other multi-network tokens still need per-market verification.
 - A market appearing in the exchange list does not mean its chain is covered.
-- Multiple explorer URLs currently provide fallback availability, not independent quorum consensus.
+- Multiple RPC URLs currently provide endpoint fallback/cross-checking, not independent quorum consensus.
 - The executable must still be exercised on a real Windows desktop and tested against live RPC conditions before general use.
