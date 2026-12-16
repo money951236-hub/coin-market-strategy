@@ -89,6 +89,43 @@ def fetch_exchange_wallet_status(client, exchange, access_key, secret_key):
     response.raise_for_status()
     return validate_exchange_wallet_status(response.json())
 
+
+def summarize_exchange_network_status(exchange, rows, chains):
+    """Group asset rows by the exchange's exact network type; preserve multi-network assets."""
+    groups = {}
+    for row in rows:
+        net_type = row["net_type"]
+        group = groups.setdefault(net_type, {
+            "exchange": exchange, "net_type": net_type,
+            "network_name": row.get("network_name") or net_type,
+            "currencies": set(), "block_states": set(),
+            "heights": set(), "elapsed_minutes": [],
+        })
+        group["currencies"].add(row["currency"])
+        group["block_states"].add(row.get("block_state", "unknown"))
+        if row.get("block_height") is not None:
+            group["heights"].add(row["block_height"])
+        if row.get("block_elapsed_minutes") is not None:
+            group["elapsed_minutes"].append(row["block_elapsed_minutes"])
+    by_chain = {c.get("chain_id"): c for c in chains}
+    for group in groups.values():
+        chain = resolve_exchange_network({"net_type": group["net_type"]}, chains)
+        elapsed = max(group["elapsed_minutes"], default=None)
+        group["chain_id"] = chain.get("chain_id") if chain else None
+        group["threshold_minutes"] = max(10, int(stall_threshold_seconds(chain) / 60 + 0.999)) if chain else 10
+        group["elapsed_minutes_max"] = elapsed
+        group["currencies"] = sorted(group["currencies"])
+        group["heights"] = sorted(group["heights"])
+        states = group["block_states"]
+        group["status"] = ("inactive" if "inactive" in states else
+                           "delayed" if "delayed" in states else
+                           "normal" if "normal" in states else "unknown")
+        group["alert"] = group["status"] == "inactive" or (
+            group["status"] == "delayed" and elapsed is not None
+            and elapsed >= group["threshold_minutes"]
+        )
+    return sorted(groups.values(), key=lambda x: x["net_type"])
+
 def is_expected_terminal_state(chain, height):
     """True when a chain has reached its documented final block height."""
     terminal_height = chain.get("terminal_height")
@@ -723,6 +760,8 @@ class Monitor(threading.Thread):
         self.state={}
         self.chains=json.loads(CONFIG.read_text(encoding="utf-8"))["chains"]
         self.client=httpx.Client(timeout=TIMEOUT, headers={"User-Agent":"ChainPulse-Windows/0.2"})
+        self.exchange_last_check = 0.0
+        self.exchange_alert_state = {}
     def emit(self, kind, chain, detail):
         self.events.put((kind, chain, detail))
         try:
@@ -822,6 +861,42 @@ class Monitor(threading.Thread):
                             self.events.put(("halt",c,f"중단 의심 지속 · {elapsed:.0f}초 · {metric_label} {height:,}"))
                         else:
                             self.events.put(("warn",c,f"새 진행 지표 대기 · {elapsed:.0f}초 · {metric_label} {height:,}"))
+                if time.monotonic() - self.exchange_last_check >= 60:
+                    self.exchange_last_check = time.monotonic()
+                    for exchange in ("Upbit", "Bithumb"):
+                        prefix = exchange.lower()
+                        access = keyring.get_password("ChainPulse", prefix + "_access_key")
+                        secret = keyring.get_password("ChainPulse", prefix + "_secret_key")
+                        if not access or not secret:
+                            continue
+                        try:
+                            rows = fetch_exchange_wallet_status(self.client, exchange, access, secret)
+                            for group in summarize_exchange_network_status(exchange, rows, self.chains):
+                                key = exchange + ":" + group["net_type"]
+                                assets = ", ".join(group["currencies"])
+                                chain = {
+                                    "chain_id": key,
+                                    "name": f"{exchange} · {group['network_name']}",
+                                    "ticker": assets,
+                                }
+                                elapsed = group["elapsed_minutes_max"]
+                                height_text = ", ".join(str(v) for v in group["heights"]) or "미제공"
+                                detail = (
+                                    f"거래소 보고 상태: {group['status']} · 네트워크 {group['net_type']} · "
+                                    f"자산 {assets} · 블록 높이 {height_text} · "
+                                    f"마지막 갱신 {elapsed if elapsed is not None else '미제공'}분 전"
+                                )
+                                previous = self.exchange_alert_state.get(key, False)
+                                if group["alert"]:
+                                    self.events.put(("halt", chain, detail + " · 거래소 네트워크 지연/비활성 경고"))
+                                    self.exchange_alert_state[key] = True
+                                elif previous:
+                                    self.emit("복구", chain, detail + " · 거래소 보고 상태 정상 복귀")
+                                    self.exchange_alert_state[key] = False
+                                else:
+                                    self.events.put(("ok", chain, detail))
+                        except Exception as exc:
+                            self.events.put(("info", None, f"{exchange} 네트워크 상태 조회 실패: {str(exc)[:140]}"))
                 self.stop.wait(max(1,POLL_SECONDS-(time.monotonic()-started)))
         self.client.close()
         self.events.put(("info",None,"감시가 중지되었습니다."))
