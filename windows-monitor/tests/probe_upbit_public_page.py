@@ -94,20 +94,41 @@ def main() -> int:
                 )
                 bundle_response.raise_for_status()
                 bundle = bundle_response.text
+                # Capture candidate API routes and short source context around status markers.
                 paths = sorted(set(re.findall(
-                    r"""["']((?:https?://[^"'\\s]+)?/[^"'\\s]{1,180}(?:wallet|block|network|asset|currency|status)[^"'\\s]{0,180})["']""",
+                    r"""["']((?:https?://[^"'\s]+)?/[^"'\s]{1,220})["']""",
                     bundle, re.I,
                 )))
+                paths = [path for path in paths if re.search(
+                    r"api|wallet|block|network|asset|currency|status|deposit|withdraw|service",
+                    path, re.I,
+                )][:160]
                 api_markers = sorted(set(re.findall(
-                    r"""["']((?:https?://[^"'\\s]+)?/api/[^"'\\s]{1,180})["']""",
+                    r"""https?://[^"'\s<>]+""",
                     bundle, re.I,
-                )))
+                )))[:100]
+                source_snippets = []
+                for marker in ("wallet_status", "walletStatus", "block_state", "blockState",
+                               "block_height", "blockHeight", "network_name", "networkName"):
+                    start_pos = 0
+                    count = 0
+                    while count < 3:
+                        pos = bundle.find(marker, start_pos)
+                        if pos < 0:
+                            break
+                        source_snippets.append({
+                            "marker": marker,
+                            "context": bundle[max(0, pos - 350):min(len(bundle), pos + 650)],
+                        })
+                        start_pos = pos + len(marker)
+                        count += 1
                 bundle_results.append({
                     "url": script_url[:400],
                     "http_status": bundle_response.status_code,
                     "bytes": len(bundle_response.content),
                     "candidate_status_paths": paths[:100],
-                    "candidate_api_paths": api_markers[:100],
+                    "candidate_api_hosts_or_urls": api_markers,
+                    "source_snippets": source_snippets[:24],
                     "contains_wallet_status_text": "wallet_status" in bundle,
                     "contains_block_height_text": "block_height" in bundle,
                     "contains_network_name_text": "network_name" in bundle,
