@@ -156,9 +156,15 @@ class DesktopMonitor:
         errors = 0
         anomalies = 0
         for s in statuses:
+            if s.rpc_success_count >= 2:
+                rpc_state = f"{s.rpc_success_count}/{s.rpc_endpoint_count} " + ("일치" if s.rpc_heights_agree else "불일치")
+            elif s.rpc_success_count == 1:
+                rpc_state = f"1/{s.rpc_endpoint_count} 단일 응답"
+            else:
+                rpc_state = f"0/{s.rpc_endpoint_count} 응답 없음"
             if s.error:
                 errors += 1
-                values = (s.chain_name, s.ticker, "-", "-", f"{s.rpc_success_count}/{s.rpc_endpoint_count}", "-", f"RPC 오류: {s.error[:55]}")
+                values = (s.chain_name, s.ticker, "-", "-", rpc_state, "-", f"RPC 오류: {s.error[:55]}")
                 tag = "error"
             else:
                 if s.anomaly_level != AnomalyLevel.NONE:
@@ -168,7 +174,7 @@ class DesktopMonitor:
                 elapsed = f"{s.seconds_since_last_block:.1f}초" if block else "-"
                 level = s.anomaly_level.value.upper()
                 status = "정상" if s.anomaly_level == AnomalyLevel.NONE else "블록 지연 의심"
-                values = (s.chain_name, s.ticker, height, elapsed, f"{s.rpc_success_count}/{s.rpc_endpoint_count}", level, status)
+                values = (s.chain_name, s.ticker, height, elapsed, rpc_state, level, status)
                 tag = s.anomaly_level.value if s.anomaly_level.value != "none" else "ok"
             self.table.insert("", "end", values=values, tags=(tag,))
         self.summary.config(text=f"등록 네트워크 {len(statuses)}개 | 이상 {anomalies}개 | RPC 오류 {errors}개 | {POLL_SECONDS}초 간격")
@@ -266,6 +272,7 @@ class DesktopMonitor:
                 f"마지막 블록 높이: {signal.get('last_block_height')}\n"
                 f"마지막 블록 이후: {signal.get('seconds_since_last_block')}초\n"
                 f"정상 응답 RPC: {signal.get('rpc_success_count', 0)}/{signal.get('rpc_endpoint_count', 0)}개\n"
+                f"RPC 블록 높이 비교: {'일치' if signal.get('rpc_heights_agree') else '비교 불가/불일치'}\n"
                 f"판정 신뢰도: {signal.get('confidence', 'medium')}\n\n"
                 "공개 RPC 장애 가능성도 있으므로 거래소 출금 공지와 다른 탐색기로 교차 확인하세요.",
                 parent=self.root,
