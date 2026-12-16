@@ -192,6 +192,8 @@ def poll_all(
                     if status.rpc_success_count >= 2
                     else "medium"
                 ),
+                rpc_success_count=status.rpc_success_count,
+                rpc_endpoint_count=status.rpc_endpoint_count,
             )
 
         # Emit resume signal if chain just resumed
