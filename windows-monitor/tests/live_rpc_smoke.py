@@ -108,7 +108,7 @@ def probe_bithumb_network_info():
 def main():
     config = json.loads((ROOT / "chains.json").read_text(encoding="utf-8"))
     chains = config["chains"]
-    with concurrent.futures.ThreadPoolExecutor(max_workers=10) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=32) as pool:
         results = list(pool.map(probe, chains))
 
     # A single RPC snapshot cannot establish whether blocks are progressing.
