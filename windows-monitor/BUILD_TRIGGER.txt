@@ -11,3 +11,5 @@ Initial chain-tip timestamp monitoring to detect halts that predate app startup.
 Regression tests for Initia Tendermint and Bitcoin Esplora block timestamps.
 
 Startup timestamp selection fix: use freshest valid timestamp across all configured RPC providers; ignore future-dated values. Added regression tests for stale-first-provider behavior.
+
+Rebuild after finalizing freshest-RPC timestamp startup fix.
