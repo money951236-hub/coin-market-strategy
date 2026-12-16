@@ -1104,7 +1104,10 @@ class App:
                         except Exception:
                             self.root.bell()
                         exchange_alert=key.startswith(("Upbit:","Bithumb:"))
-                        if exchange_alert:\n                            self.show_halt_window(c,detail,title="거래소 보고 네트워크 지연/비활성",footer="거래소의 지갑/인덱서 관측치이며 체인 전체 장애 확정은 아닙니다.")\n                        else:\n                            self.show_halt_window(c,detail,title="블록 생성 기준시간 초과")
+                        if exchange_alert:
+                            self.show_halt_window(c,detail,title="거래소 보고 네트워크 지연/비활성",footer="거래소의 지갑/인덱서 관측치이며 체인 전체 장애 확정은 아닙니다.")
+                        else:
+                            self.show_halt_window(c,detail,title="블록 생성 기준시간 초과")
                 elif kind=="복구" and c:
                     self.close_halt_window(c["chain_id"])
                     try:
