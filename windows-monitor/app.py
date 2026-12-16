@@ -1051,10 +1051,14 @@ class Monitor(threading.Thread):
                         self.state[key]={"height":height,"changed":now,"stalls":0,"halt":False}
                         self.events.put(("expected_frozen",c,f"예정된 네트워크 동결 확인 · 최종 높이 {height:,} · 중단 경보 제외"))
                         continue
-                    s=self.state.setdefault(key,{"height":height,"changed":now,"stalls":0,"halt":False})
+                    s=self.state.setdefault(key,{"height":height,"changed":now,"stalls":0,"halt":False,"confirmed":False})
+                    # A chain does not need to produce a block every 10-second poll.
+                    # Once forward progress has been observed, keep its healthy state
+                    # between blocks; only the independent stall threshold can change it.
+                    s.setdefault("confirmed", False)
                     if height>s["height"]:
                         was=s["halt"]; downtime=now-s["changed"]
-                        s.update(height=height,changed=now,stalls=0,halt=False)
+                        s.update(height=height,changed=now,stalls=0,halt=False,confirmed=True)
                         if was: self.emit("복구",c,f"{metric_label} 갱신: {height:,} / 관측 중단 {downtime:.0f}초")
                         self.events.put(("ok",c,f"정상 · {metric_label} {height:,} · RPC {len(good)}/{len(c.get('rpc_endpoints',[]))}"))
                     elif height<s["height"]:
@@ -1072,8 +1076,11 @@ class Monitor(threading.Thread):
                             self.events.put(("halt",c,f"중단 의심 · {elapsed:.0f}초 / 기준 {threshold}초 · {confidence}"))
                         elif s["halt"]:
                             self.events.put(("halt",c,f"중단 의심 지속 · {elapsed:.0f}초 · {metric_label} {height:,}"))
+                        elif s.get("confirmed"):
+                            # Retain NORMAL between legitimate block intervals.
+                            self.events.put(("ok",c,f"정상 · {metric_label} {height:,} · 다음 블록 대기 중 · RPC {len(good)}/{len(c.get('rpc_endpoints',[]))}"))
                         else:
-                            self.events.put(("warn",c,f"새 진행 지표 대기 · {elapsed:.0f}초 · {metric_label} {height:,}"))
+                            self.events.put(("warn",c,f"첫 진행 지표 대기 · {elapsed:.0f}초 · {metric_label} {height:,}"))
                 self.stop.wait(max(1,POLL_SECONDS-(time.monotonic()-started)))
         self.client.close()
         self.events.put(("info",None,"감시가 중지되었습니다."))
