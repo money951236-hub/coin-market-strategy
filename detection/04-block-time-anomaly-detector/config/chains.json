@@ -308,6 +308,47 @@
       "tickers_affected": [
         "XTZ"
       ]
+    },
+    {
+      "chain_id": "bnb_smart_chain",
+      "name": "BNB Smart Chain",
+      "ticker": "BNB",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://bsc-dataseed.bnbchain.org",
+        "https://bsc-rpc.publicnode.com"
+      ],
+      "avg_block_time": 3,
+      "tickers_affected": [
+        "BNB"
+      ],
+      "expected_chain_id": 56
+    },
+    {
+      "chain_id": "base",
+      "name": "Base",
+      "ticker": "BASE",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://mainnet.base.org",
+        "https://base-rpc.publicnode.com"
+      ],
+      "avg_block_time": 2,
+      "tickers_affected": [],
+      "expected_chain_id": 8453
+    },
+    {
+      "chain_id": "kaia",
+      "name": "Kaia",
+      "ticker": "KAIA",
+      "rpc_type": "evm",
+      "rpc_endpoints": [
+        "https://public-en.node.kaia.io",
+        "https://klaytn.drpc.org"
+      ],
+      "avg_block_time": 1,
+      "tickers_affected": [],
+      "expected_chain_id": 8217
     }
   ]
 }
