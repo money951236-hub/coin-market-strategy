@@ -114,6 +114,31 @@ def _fetch_evm(client: httpx.Client, url: str) -> BlockInfo:
     return BlockInfo(height=height, timestamp=float(timestamp), chain_id="")
 
 
+def _fetch_tron(client: httpx.Client, url: str) -> BlockInfo:
+    """Fetch the latest TRON block from a public FullNode or SolidityNode.
+
+    PublicNode exposes separate full-head and solidified HTTP hosts. The
+    solidified view is expected to lag; endpoint cross-checking selects the
+    higher head while retaining the returned block timestamp.
+    """
+    base = url.rstrip("/")
+    if "tron-solidity-rpc" in base:
+        endpoint = f"{base}/walletsolidity/getnowblock"
+    else:
+        endpoint = f"{base}/wallet/getnowblock"
+    resp = client.post(endpoint, json={}, timeout=REQUEST_TIMEOUT)
+    resp.raise_for_status()
+    data = resp.json()
+    raw = data.get("block_header", {}).get("raw_data", {})
+    if "number" not in raw or "timestamp" not in raw:
+        raise ValueError("TRON endpoint did not return a valid block header")
+    height = int(raw["number"])
+    timestamp = int(raw["timestamp"]) / 1000.0
+    if height <= 0 or timestamp <= 0:
+        raise ValueError("TRON block height and timestamp must be positive")
+    return BlockInfo(height=height, timestamp=timestamp, chain_id="")
+
+
 def _fetch_xrpl(client: httpx.Client, url: str) -> BlockInfo:
     """Fetch the latest validated ledger sequence from an XRP Ledger server.
 
@@ -318,6 +343,7 @@ FETCHERS: dict[str, Any] = {
     "tezos": _fetch_tezos,
     "bitcoin_explorer": _fetch_bitcoin,
     "xrpl": _fetch_xrpl,
+    "tron": _fetch_tron,
 }
 
 
