@@ -1062,9 +1062,12 @@ class Monitor(threading.Thread):
                     # Once forward progress has been observed, keep its healthy state
                     # between blocks; only the independent stall threshold can change it.
                     s.setdefault("confirmed", False)
+                    # Clear the RPC-gap marker on the first successful observation,
+                    # while retaining it locally to qualify a possible recovery event.
+                    rpc_was_lost=s.get("rpc_lost",False)
+                    s["rpc_lost"]=False
                     if height>s["height"]:
                         was=s["halt"]
-                        rpc_was_lost=s.get("rpc_lost",False)
                         downtime=now-s["changed"]
                         s.update(height=height,changed=now,stalls=0,halt=False,confirmed=True,rpc_lost=False)
                         # Do not claim a measured recovery if RPC visibility was lost:
