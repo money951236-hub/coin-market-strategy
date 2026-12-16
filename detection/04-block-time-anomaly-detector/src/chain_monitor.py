@@ -302,23 +302,36 @@ def _fetch_cardano(client: httpx.Client, url: str) -> BlockInfo:
 
 
 def _fetch_substrate(client: httpx.Client, url: str) -> BlockInfo:
-    """Fetch latest block from a Substrate-based chain (Polkadot/Kusama)
-    via JSON-RPC over HTTP."""
-    # Get latest block hash
-    payload = {
-        "jsonrpc": "2.0",
-        "method": "chain_getHeader",
-        "params": [],
-        "id": 1,
-    }
-    resp = client.post(url, json=payload, timeout=REQUEST_TIMEOUT)
-    resp.raise_for_status()
-    result = resp.json()["result"]
+    """Fetch a Substrate chain head from JSON-RPC or a public Sidecar REST URL."""
+    if url.rstrip("/").endswith("/blocks/head"):
+        # Parity's public Sidecar exposes the latest finalized block over REST.
+        resp = client.get(url, timeout=REQUEST_TIMEOUT)
+        resp.raise_for_status()
+        result = resp.json()
+        if not isinstance(result, dict) or "number" not in result:
+            raise ValueError("Substrate Sidecar response has no block number")
+        raw_height = result["number"]
+        height = int(raw_height, 16) if isinstance(raw_height, str) and raw_height.startswith("0x") else int(raw_height)
+    else:
+        # Standard Substrate JSON-RPC over HTTPS.
+        payload = {
+            "jsonrpc": "2.0",
+            "method": "chain_getHeader",
+            "params": [],
+            "id": 1,
+        }
+        resp = client.post(url, json=payload, timeout=REQUEST_TIMEOUT)
+        resp.raise_for_status()
+        body = resp.json()
+        result = body.get("result") if isinstance(body, dict) else None
+        if not isinstance(result, dict) or "number" not in result:
+            raise ValueError("Substrate JSON-RPC response has no block header")
+        height = int(result["number"], 16)
 
-    height = int(result["number"], 16)
-    # Substrate headers do not include timestamps. A zero timestamp is a
-    # sentinel that tells ChainMonitor to track elapsed time locally from
-    # the last observed height change. Using time.time() here would hide a halt.
+    if height <= 0:
+        raise ValueError("Substrate block height must be positive")
+    # Substrate headers do not expose a portable timestamp in this light query.
+    # ChainMonitor measures elapsed time locally from observed height changes.
     return BlockInfo(height=height, timestamp=0.0, chain_id="")
 
 
