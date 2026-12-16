@@ -799,41 +799,13 @@ def apply_bithumb_asset_networks(payload, chains):
                 chain = ticker_matches[0]
         if chain is not None:
             chain.setdefault("bithumb_assets", set()).add(currency)
-            mapped_pairs.add((currency, chain["chain_id"]))
+            mapped_pairs.add((currency, net_type))
     if not rows:
         raise ValueError("빗썸 공개 네트워크 조회 결과가 비어 있습니다.")
-    unmapped_pairs = sorted(observed_pairs - {
-        (currency, next((item.get("net_type") for item in rows
-                         if str(item.get("currency") or "").strip().upper() == currency
-                         and resolve_exchange_network({"net_type": str(item.get("net_type") or "").strip()}, chains)
-                         is not None), "")
-        for currency, _ in mapped_pairs
-    })
+    unmapped_pairs = sorted(observed_pairs - mapped_pairs)
     return {"asset_count": len(by_currency), "mapped_pair_count": len(mapped_pairs),
-            "unmapped_pair_count": len(observed_pairs - {
-                (str(item.get("currency") or "").strip().upper(),
-                 str(item.get("net_type") or "").strip())
-                for item in rows
-                if str(item.get("currency") or "").strip().upper()
-                and str(item.get("net_type") or "").strip()
-                and (
-                    resolve_exchange_network({"net_type": str(item.get("net_type") or "").strip()}, chains)
-                    is not None
-                    or len([candidate for candidate in chains
-                            if normalize_network_label(candidate.get("ticker", "")) ==
-                            normalize_network_label(str(item.get("net_type") or "").strip())]) == 1
-                )
-            }),
-            "unmapped_pairs": sorted(
-                f"{currency} / {net_type}"
-                for currency, net_type in observed_pairs
-                if not (
-                    resolve_exchange_network({"net_type": net_type}, chains) is not None
-                    or len([candidate for candidate in chains
-                            if normalize_network_label(candidate.get("ticker", "")) ==
-                            normalize_network_label(net_type)]) == 1
-                )
-            )}
+            "unmapped_pair_count": len(unmapped_pairs),
+            "unmapped_pairs": [f"{currency} / {net_type}" for currency, net_type in unmapped_pairs]}
 
 
 class Monitor(threading.Thread):
