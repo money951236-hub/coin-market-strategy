@@ -320,6 +320,48 @@ class RpcAdapterTests(unittest.TestCase):
 
 
 
+
+class BlockTimestampTests(unittest.TestCase):
+    def test_parse_iso_block_timestamp(self):
+        value = app.parse_block_timestamp("2026-12-16T12:00:00Z")
+        self.assertIsNotNone(value)
+        self.assertEqual(value, app.datetime(2026, 12, 16, 12, 0, tzinfo=app.timezone.utc).timestamp())
+
+    def test_parse_numeric_block_timestamp(self):
+        self.assertEqual(app.parse_block_timestamp(1700000000), 1700000000.0)
+
+    def test_parse_invalid_block_timestamp(self):
+        self.assertIsNone(app.parse_block_timestamp("not-a-time"))
+
+    def test_initia_tip_timestamp_comes_from_tendermint_block_header(self):
+        payload = {"result": {"block": {"header": {
+            "height": "123", "time": "2026-12-16T12:00:00Z"
+        }}}}
+        client = FakeClient(get_response=FakeResponse(payload))
+        chain = {"rpc_type": "tendermint", "rpc_endpoints": ["https://rpc.initia.xyz"]}
+        value = app.rpc_latest_block_timestamp(client, chain, 123)
+        self.assertEqual(value, app.datetime(2026, 12, 16, 12, 0, tzinfo=app.timezone.utc).timestamp())
+        self.assertEqual(client.last_get_args[0], "https://rpc.initia.xyz/block")
+        self.assertEqual(client.last_get_kwargs["params"], {"height": "123"})
+
+    def test_bitcoin_tip_timestamp_uses_tip_hash_then_block(self):
+        class TwoGetClient:
+            def __init__(self):
+                self.responses = [
+                    FakeResponse(text="000000000000000000000000000000000000000000000000000000000000abcd"),
+                    FakeResponse({"timestamp": 1700000000}),
+                ]
+                self.urls = []
+            def get(self, url, **kwargs):
+                self.urls.append(url)
+                return self.responses.pop(0)
+        client = TwoGetClient()
+        chain = {"rpc_type": "bitcoin_esplora", "rpc_endpoints": ["https://mempool.space/api"]}
+        self.assertEqual(app.rpc_latest_block_timestamp(client, chain, 900000), 1700000000.0)
+        self.assertEqual(client.urls[0], "https://mempool.space/api/blocks/tip/hash")
+        self.assertIn("/block/0000", client.urls[1])
+
+
 class RpcConsensusTests(unittest.TestCase):
     def test_two_matching_rpc_heights_form_agreement(self):
         self.assertEqual(app.rpc_consensus([100, 100]), (100, 2))
