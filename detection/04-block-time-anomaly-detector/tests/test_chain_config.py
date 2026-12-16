@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "config"
 SUPPORTED_RPC_TYPES = {
     "tendermint", "evm", "solana", "sui", "aptos", "algorand",
-    "cardano", "substrate", "tezos", "bitcoin_explorer", "xrpl", "tron", "hive",
+    "cardano", "substrate", "tezos", "bitcoin_explorer", "xrpl", "tron", "hive", "vechain",
 }
 
 
@@ -137,6 +137,20 @@ class ChainConfigTests(unittest.TestCase):
                 self.assertEqual(len(rows), 1)
                 self.assertEqual(rows[0]["network_id"], network_id)
                 self.assertEqual(rows[0]["mapping_type"], "native")
+
+    def test_vechain_has_two_public_https_nodes_and_vet_mapping(self):
+        by_id = {row["chain_id"]: row for row in self.chains}
+        vechain = by_id["vechain"]
+        self.assertEqual(vechain["rpc_type"], "vechain")
+        self.assertGreaterEqual(len(vechain["rpc_endpoints"]), 2)
+        self.assertTrue(all(url.startswith("https://") for url in vechain["rpc_endpoints"]))
+        rows = [
+            row for row in self.mapping_payload["assets"]
+            if row.get("exchange") == "Upbit" and row.get("market") == "KRW-VET"
+        ]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["network_id"], "vechain")
+        self.assertEqual(rows[0]["mapping_type"], "native")
 
     def test_native_bitcoin_and_ethereum_networks_exist(self):
         by_id = {row["chain_id"]: row for row in self.chains}
