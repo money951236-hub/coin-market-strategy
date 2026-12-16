@@ -16,6 +16,7 @@ import json
 import logging
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -138,8 +139,14 @@ def poll_all(
     """Poll all monitors once, run halt detection, emit signals."""
     statuses: list[ChainStatus] = []
 
-    for mon in monitors:
-        status = mon.poll()
+    # Poll independent chains concurrently. A slow or rate-limited RPC
+    # should not delay every other network's block check. Keep state updates
+    # and signal emission on this thread so persistence remains serialized.
+    worker_count = max(1, min(12, len(monitors)))
+    with ThreadPoolExecutor(max_workers=worker_count, thread_name_prefix="chain-poll") as pool:
+        polled = list(zip(monitors, pool.map(lambda mon: mon.poll(), monitors)))
+
+    for mon, status in polled:
         statuses.append(status)
 
         if status.error:
