@@ -12,7 +12,7 @@ The Windows GitHub Actions workflow builds a single-file GUI executable with PyI
 - 32 network adapters are configured in config/chains.json; this is network-level support, not proof that every exchange-listed asset is mapped.
 - Bitcoin and Ethereum mainnet tip monitoring are supported through public explorer/RPC APIs.
 - Dogecoin monitoring reads the current height and block timestamp via Bitcoin-style JSON-RPC from two public endpoints; Upbit and Bithumb KRW-DOGE are mapped to Dogecoin mainnet.
-- Hedera monitoring reads the latest block number and consensus timestamp from the public Hedera-operated Mirror Node REST API; Upbit KRW-HBAR is mapped to Hedera based on the official wallet status.
+- Hedera monitoring reads the latest block number and consensus timestamp from the public Hedera-operated Mirror Node REST API; Upbit and Bithumb KRW-HBAR are mapped to Hedera based on their official network information.
 - VeChainThor monitoring reads the best block and timestamp from two public HTTPS nodes listed by official VeChain documentation; Upbit KRW-VET and KRW-VTHO are mapped to VeChainThor based on Upbit's official wallet status.
 - Hive monitoring reads the latest head block and UTC block time from two public HTTPS API nodes listed by the official Hive developer portal.
 - TRON monitoring cross-checks the latest FullNode block against the solidified block view using PublicNode's free, shared HTTP endpoints; the solidified view is expected to lag.
@@ -33,4 +33,5 @@ The Windows GitHub Actions workflow builds a single-file GUI executable with PyI
 - Regression tests verify that elapsed time accumulates during a stalled height and resets when a new height is observed.
 - Multiple RPC URLs currently provide endpoint fallback/cross-checking, not independent quorum consensus.
 - Token, wrapped, and bridged mapping records are rejected unless a contract address is supplied.
+- DigiByte was reviewed but not enabled: the documented NOWNodes Blockbook API requires an API key, and the public explorer page alone is not a stable documented JSON endpoint. ARK's official public relay is documented, but a second independently verified public mainnet endpoint has not yet been confirmed. Ardor's API documentation describes the status method, but the example endpoint is a local/test node rather than a validated public mainnet endpoint. These networks remain unmapped until reliable public endpoints are verified.
 - The executable must still be exercised on a real Windows desktop and tested against live RPC conditions before general use.
