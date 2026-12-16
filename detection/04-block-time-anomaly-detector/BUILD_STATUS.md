@@ -9,7 +9,7 @@ The Windows GitHub Actions workflow builds a single-file GUI executable with PyI
 - Public Upbit and Bithumb market-list discovery without private account API keys.
 - Exact exchange+market network mappings are read from config/asset_networks.json.
 - Unknown and ambiguous markets remain unverified; ticker similarity is not treated as network proof.
-- 32 network adapters are configured in config/chains.json; this is network-level support, not proof that every exchange-listed asset is mapped.
+- 33 network adapters are configured in config/chains.json; this is network-level support, not proof that every exchange-listed asset is mapped.
 - Bitcoin and Ethereum mainnet tip monitoring are supported through public explorer/RPC APIs.
 - Dogecoin monitoring reads the current height and block timestamp via Bitcoin-style JSON-RPC from two public endpoints; Upbit and Bithumb KRW-DOGE are mapped to Dogecoin mainnet.
 - Hedera monitoring reads the latest block number and consensus timestamp from the public Hedera-operated Mirror Node REST API; Upbit and Bithumb KRW-HBAR are mapped to Hedera based on their official network information.
@@ -24,7 +24,7 @@ The Windows GitHub Actions workflow builds a single-file GUI executable with PyI
 
 ## Important limitations
 - The reviewed mapping registry is intentionally incomplete. Only assets explicitly mapped in config/asset_networks.json are considered mapped.
-- BTC and ETH native markets plus Upbit KRW/BTC/USDT BNB markets, Bithumb KRW-BNB, Upbit KRW-XRP, Upbit/Bithumb KRW-TRX, and 13 additional Upbit native-network markets, Upbit KRW-HIVE, six verified TRON token markets, and Upbit KRW-VET/KRW-VTHO and KRW-HBAR and Upbit/Bithumb KRW-DOGE are explicitly mapped (37 exact market records total). Other ERC-20 assets and multi-network tokens still need per-market verification.
+- BTC and ETH native markets plus Upbit KRW/BTC/USDT BNB markets, Bithumb KRW-BNB, Upbit KRW-XRP, Upbit/Bithumb KRW-TRX, and 13 additional Upbit native-network markets, Upbit KRW-HIVE, six verified TRON token markets, and Upbit KRW-VET/KRW-VTHO and KRW-HBAR and Upbit/Bithumb KRW-DOGE plus Upbit KRW-DOT are explicitly mapped (38 exact market records total). Other ERC-20 assets and multi-network tokens still need per-market verification.
 - Upbit's official wallet/block-status API requires authentication; Bithumb's wallet status is also a private API feature. The app does not silently use private exchange APIs. Official public exchange notices and wallet-status pages can verify selected mappings, but do not provide a complete machine-readable network registry through unauthenticated APIs.
 - A market appearing in the exchange list does not mean its chain is covered.
 - EVM RPC endpoints are checked with `eth_chainId` against the configured network ID before block data is accepted.
@@ -34,7 +34,7 @@ The Windows GitHub Actions workflow builds a single-file GUI executable with PyI
 - Multiple RPC URLs currently provide endpoint fallback/cross-checking, not independent quorum consensus.
 - Token, wrapped, and bridged mapping records are rejected unless a contract address is supplied.
 - DigiByte was reviewed but not enabled: the documented NOWNodes Blockbook API requires an API key, and the public explorer page alone is not a stable documented JSON endpoint. ARK's official public relay is documented, but a second independently verified public mainnet endpoint has not yet been confirmed. Ardor's API documentation describes the status method, but the example endpoint is a local/test node rather than a validated public mainnet endpoint. These networks remain unmapped until reliable public endpoints are verified.
-- Polkadot DOT is not mapped to the existing Polkadot relay-chain adapter. Upbit explicitly supports AssetHub Polkadot for DOT transfers; a separate Asset Hub adapter and endpoint validation are required before adding the market mapping.
+- Upbit KRW-DOT is mapped to a separate `polkadot_asset_hub` adapter, not the Polkadot relay-chain adapter. It uses Parity's public Asset Hub Sidecar REST endpoint and a no-key community HTTPS JSON-RPC endpoint as independent sources. The Sidecar path is fetched with GET `/blocks/head`; the second source uses `chain_getHeader`. Since Substrate headers do not carry a portable timestamp in this lightweight query, elapsed time is measured locally from observed height changes. Public endpoint uptime/rate limits remain outside our control.
 - IOST Layer 1 has an official `getChainInfo` API and three documented mainnet seed-node HTTP URLs, but those URLs are plain HTTP rather than HTTPS. The alternative IOSTABC public RPC requires an API key. IOST Layer 2's documented HTTPS RPC is a distinct network (chain ID 182) and must not be used to monitor Upbit's native IOST Layer 1 asset. IOST remains unmapped pending secure, independently verified Layer 1 endpoints.
 - IOTA mainnet's RPC method for the latest checkpoint is documented, but a stable, independently verified pair of public mainnet endpoints has not yet been established. IOTA remains unmapped.
 - The executable must still be exercised on a real Windows desktop and tested against live RPC conditions before general use.
