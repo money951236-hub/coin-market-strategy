@@ -206,8 +206,14 @@ def rpc_height(client, kind, url, headers=None):
         d = r.json(); d = d.get("result", d)
         return int(d["sync_info"]["latest_block_height"])
     if kind == "solana":
-        r = client.post(url, json={"jsonrpc":"2.0","method":"getSlot","params":[{"commitment":"finalized"}],"id":1})
-        r.raise_for_status(); return int(r.json()["result"])
+        # getBlockHeight reports finalized block height; getSlot can advance
+        # through skipped slots and is not itself a produced-block count.
+        r = client.post(url, json={"jsonrpc":"2.0","method":"getBlockHeight","params":[{"commitment":"finalized"}],"id":1})
+        r.raise_for_status()
+        payload = r.json()
+        if payload.get("error") or payload.get("result") is None:
+            raise ValueError(f"Solana finalized block-height response invalid: {str(payload)[:180]}")
+        return int(payload["result"])
     if kind == "sui_graphql":
         r = client.post(url, json={"query":"{ checkpoint { sequenceNumber } }"})
         r.raise_for_status()
@@ -1022,19 +1028,19 @@ class Monitor(threading.Thread):
                                 + canton_grofty_last_detail
                             )
                             self.events.put(("error",c,detail))
-                        # A monitoring/API outage is not evidence that the chain stopped.
-                        # Restart the no-new-block timer after the next successful observation.
+                        # RPC unavailability is not proof of a chain halt. Preserve the
+                        # last verified progress timestamp and any existing halt state.
+                        # On recovery, compare fresh heights before deciding whether progress
+                        # occurred during the blind interval.
                         previous=self.state.get(c["chain_id"])
                         if previous is not None:
-                            previous["changed"]=time.monotonic()
-                            previous["stalls"]=0
-                            previous["halt"]=False
+                            previous["rpc_lost"]=True
                         if c["chain_id"] == "canton" and any("429" in e or "Too Many Requests" in e for e in errors):
                             # Keep the explicit rate-limit status above; do not overwrite it
                             # with the generic RPC connection message in the same cycle.
                             pass
                         else:
-                            self.events.put(("error",c,"RPC 응답 실패: "+(errors[0] if errors else "알 수 없는 오류")+" · 연결 복구 후 다시 판정"))
+                            self.events.put(("error",c,"RPC 응답 실패: "+(errors[0] if errors else "알 수 없는 오류")+" · 마지막 확인 높이 기준 감시 타이머 유지 · 연결 복구 후 재판정"))
                         continue
                     if c["chain_id"] == "canton":
                         canton_429_count = 0
@@ -1051,18 +1057,23 @@ class Monitor(threading.Thread):
                         self.state[key]={"height":height,"changed":now,"stalls":0,"halt":False}
                         self.events.put(("expected_frozen",c,f"예정된 네트워크 동결 확인 · 최종 높이 {height:,} · 중단 경보 제외"))
                         continue
-                    s=self.state.setdefault(key,{"height":height,"changed":now,"stalls":0,"halt":False,"confirmed":False})
+                    s=self.state.setdefault(key,{"height":height,"changed":now,"stalls":0,"halt":False,"confirmed":False,"rpc_lost":False})
                     # A chain does not need to produce a block every 10-second poll.
                     # Once forward progress has been observed, keep its healthy state
                     # between blocks; only the independent stall threshold can change it.
                     s.setdefault("confirmed", False)
                     if height>s["height"]:
-                        was=s["halt"]; downtime=now-s["changed"]
-                        s.update(height=height,changed=now,stalls=0,halt=False,confirmed=True)
-                        if was: self.emit("복구",c,f"{metric_label} 갱신: {height:,} / 관측 중단 {downtime:.0f}초")
-                        self.events.put(("ok",c,f"정상 · {metric_label} {height:,} · RPC {len(good)}/{len(c.get('rpc_endpoints',[]))}"))
+                        was=s["halt"]
+                        rpc_was_lost=s.get("rpc_lost",False)
+                        downtime=now-s["changed"]
+                        s.update(height=height,changed=now,stalls=0,halt=False,confirmed=True,rpc_lost=False)
+                        # Do not claim a measured recovery if RPC visibility was lost:
+                        # the chain may have progressed at any point during that gap.
+                        if was and not rpc_was_lost:
+                            self.emit("복구",c,f"{metric_label} 갱신: {height:,} / 관측 중단 {downtime:.0f}초")
+                        self.events.put(("ok",c,f"블록 진행 확인 · {metric_label} {height:,} · RPC {len(good)}/{len(c.get('rpc_endpoints',[]))}"))
                     elif height<s["height"]:
-                        s.update(height=height,changed=now,stalls=0,halt=False)
+                        s.update(height=height,changed=now,stalls=0,halt=False,confirmed=False,rpc_lost=False)
                         self.events.put(("warn",c,f"{metric_label} 역행 감지 · 재확인 필요 ({height:,})"))
                     else:
                         s["stalls"]+=1; elapsed=now-s["changed"]
@@ -1077,10 +1088,10 @@ class Monitor(threading.Thread):
                         elif s["halt"]:
                             self.events.put(("halt",c,f"중단 의심 지속 · {elapsed:.0f}초 · {metric_label} {height:,}"))
                         elif s.get("confirmed"):
-                            # Retain NORMAL between legitimate block intervals.
-                            self.events.put(("ok",c,f"정상 · {metric_label} {height:,} · 다음 블록 대기 중 · RPC {len(good)}/{len(c.get('rpc_endpoints',[]))}"))
+                            # Retain verified progress status between legitimate block intervals.
+                            self.events.put(("ok",c,f"블록 진행 확인 · {metric_label} {height:,} · 다음 블록 대기 중 · RPC {len(good)}/{len(c.get('rpc_endpoints',[]))}"))
                         else:
-                            self.events.put(("ok",c,f"초기 높이 확보 · 첫 블록 진행 확인 대기 · {metric_label} {height:,} · RPC {len(good)}/{len(c.get('rpc_endpoints',[]))}"))
+                            self.events.put(("pending",c,f"초기 높이 확보 · 첫 블록 진행 확인 대기 · {metric_label} {height:,} · RPC {len(good)}/{len(c.get('rpc_endpoints',[]))}"))
                 self.stop.wait(max(1,POLL_SECONDS-(time.monotonic()-started)))
         self.client.close()
         self.events.put(("info",None,"감시가 중지되었습니다."))
@@ -1327,7 +1338,7 @@ class App:
                     continue
                 if c:
                     key=c["chain_id"]
-                    status=("거래소 지연/비활성" if kind=="halt" and key.startswith(("Upbit:","Bithumb:")) else {"ok":"정상","halt":"기준시간 이상 블록 없음","error":"RPC 연결 확인 필요","warn":"확인 중","expected_frozen":"예정된 종료"}.get(kind,kind))
+                    status=("거래소 지연/비활성" if kind=="halt" and key.startswith(("Upbit:","Bithumb:")) else {"ok":"블록 진행 확인","pending":"진행 확인 대기","halt":"기준시간 이상 블록 없음","error":"RPC 연결 확인 필요","warn":"재확인 필요","expected_frozen":"예정된 종료"}.get(kind,kind))
                     ticker_display = c["ticker"]
                     bithumb_assets = sorted(c.get("bithumb_assets", set()))
                     upbit_assets = sorted(c.get("upbit_assets", set()))
@@ -1341,7 +1352,8 @@ class App:
                     else: self.rows[key]=self.tree.insert("","end",values=values,tags=(tag,))
                 else: self.summary.configure(text=detail)
                 if kind=="error" and c:
-                    self.close_halt_window(c["chain_id"])
+                    # Keep an existing halt popup visible while RPC evidence is unavailable.
+                    pass
                 elif kind=="halt" and c:
                     now=time.time()
                     if now-self.last_alert.get(c["chain_id"],0)>=30:
