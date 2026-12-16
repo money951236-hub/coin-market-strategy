@@ -33,6 +33,19 @@ class ChainConfigTests(unittest.TestCase):
                 if chain.get("rpc_type") == "evm":
                     self.assertIsInstance(chain.get("expected_chain_id"), int)
 
+    def test_additional_evm_network_chain_ids(self):
+        by_id = {row["chain_id"]: row for row in self.chains}
+        expected = {
+            "bnb_smart_chain": 56,
+            "base": 8453,
+            "kaia": 8217,
+        }
+        for chain_id, expected_chain_id in expected.items():
+            with self.subTest(chain=chain_id):
+                self.assertEqual(by_id[chain_id]["rpc_type"], "evm")
+                self.assertEqual(by_id[chain_id]["expected_chain_id"], expected_chain_id)
+                self.assertGreaterEqual(len(by_id[chain_id]["rpc_endpoints"]), 2)
+
     def test_every_exchange_mapping_targets_a_configured_chain(self):
         for mapping in self.mapping_payload["assets"]:
             with self.subTest(market=mapping.get("market"), exchange=mapping.get("exchange")):
