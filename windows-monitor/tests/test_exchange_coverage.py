@@ -104,6 +104,8 @@ class ExchangeCoverageAuditTests(unittest.TestCase):
             {"chain_id": "bnb_smart_chain", "name": "BNB Smart Chain", "ticker": "BNB", "tickers_affected": ["BNB"]},
             {"chain_id": "polkadot", "name": "Polkadot", "ticker": "DOT", "tickers_affected": ["DOT"]},
             {"chain_id": "polkadot_asset_hub", "name": "Polkadot Asset Hub", "ticker": "DOT", "tickers_affected": ["DOT"]},
+            {"chain_id": "cronos_pos", "name": "Cronos POS Chain", "ticker": "CRO", "tickers_affected": ["CRO"]},
+            {"chain_id": "qkc_root", "name": "QuarkChain Root Chain", "ticker": "QKC", "tickers_affected": ["QKC"]},
         ]
         rows = map_bithumb_network_identifiers([
             {"net_type": "ETH", "net_name": "Ethereum"},
