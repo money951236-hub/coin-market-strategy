@@ -967,7 +967,7 @@ class Monitor(threading.Thread):
                         mapping_summary = apply_bithumb_asset_networks(response.json(), self.chains)
                         upbit_assets = None
                         try:
-                            upbit_response = self.client.get("https://api.upbit.com/v1/market/all")
+                            upbit_response = self.client.get("https://api.upbit.com/v1/market/all", headers={"Accept": "application/json"})
                             upbit_response.raise_for_status()
                             upbit_markets = upbit_response.json()
                             upbit_market_tickers = {
