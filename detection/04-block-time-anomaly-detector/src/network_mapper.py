@@ -13,9 +13,17 @@ from typing import Iterable
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_MAPPING_FILE = ROOT / "config" / "asset_networks.json"
+MAPPING_TYPES = {"native", "token", "wrapped", "bridged"}
+CONFIDENCE_LEVELS = {"high", "medium", "low"}
+TOKEN_MAPPING_TYPES = {"token", "wrapped", "bridged"}
 
 
 def load_mapping(path: str | Path = DEFAULT_MAPPING_FILE) -> list[dict]:
+    """Load and validate reviewed exchange-market to network records.
+
+    Token, wrapped, and bridged assets must include a contract address. This
+    prevents a ticker-only token record from silently becoming a valid mapping.
+    """
     source = Path(path)
     payload = json.loads(source.read_text(encoding="utf-8"))
     if payload.get("schema_version") != 1:
@@ -25,7 +33,9 @@ def load_mapping(path: str | Path = DEFAULT_MAPPING_FILE) -> list[dict]:
         raise ValueError("Mapping file must contain an 'assets' list")
 
     validated = []
-    for row in assets:
+    for index, row in enumerate(assets):
+        if not isinstance(row, dict):
+            raise ValueError(f"Mapping row {index + 1} must be an object")
         required = ("exchange", "network_id", "mapping_type",
                     "verification_source", "verified_at", "confidence")
         missing = [key for key in required if not row.get(key)]
@@ -33,10 +43,14 @@ def load_mapping(path: str | Path = DEFAULT_MAPPING_FILE) -> list[dict]:
             missing.append("market")
         if missing:
             raise ValueError(f"Mapping row missing required fields: {', '.join(missing)}")
-        if row["confidence"] not in ("high", "medium", "low"):
+        if row["confidence"] not in CONFIDENCE_LEVELS:
             raise ValueError(f"Invalid confidence for {row['market']}")
-        if row["mapping_type"] not in ("native", "token", "wrapped", "bridged"):
+        if row["mapping_type"] not in MAPPING_TYPES:
             raise ValueError(f"Invalid mapping_type for {row['market']}")
+        if row["mapping_type"] in TOKEN_MAPPING_TYPES and not row.get("contract_address"):
+            raise ValueError(
+                f"Token mapping {row['market']} requires a verified contract_address"
+            )
         validated.append(row)
     return validated
 
@@ -109,6 +123,7 @@ def build_coverage_report(
         "markets": rows,
         "warning": (
             "Only exact exchange+market entries are considered. A ticker match "
-            "does not establish chain identity; unconfigured networks are not monitored."
+            "does not establish chain identity; token mappings require a contract "
+            "address; unconfigured networks are not monitored."
         ),
     }
