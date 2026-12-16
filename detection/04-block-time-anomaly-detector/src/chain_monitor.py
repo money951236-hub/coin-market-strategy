@@ -85,6 +85,17 @@ def _fetch_tendermint(client: httpx.Client, url: str) -> BlockInfo:
     return BlockInfo(height=height, timestamp=ts.timestamp(), chain_id="")
 
 
+def _fetch_evm_chain_id(client: httpx.Client, url: str) -> int:
+    """Read the EVM chain ID so a misconfigured RPC cannot masquerade as another chain."""
+    payload = {"jsonrpc": "2.0", "method": "eth_chainId", "params": [], "id": 1}
+    response = client.post(url, json=payload, timeout=REQUEST_TIMEOUT)
+    response.raise_for_status()
+    result = response.json().get("result")
+    if not isinstance(result, str) or not result.startswith("0x"):
+        raise ValueError(f"Invalid eth_chainId response from {url}")
+    return int(result, 16)
+
+
 def _fetch_evm(client: httpx.Client, url: str) -> BlockInfo:
     """Fetch latest block from an EVM-compatible JSON-RPC node."""
     # Get latest block number
@@ -299,6 +310,7 @@ class ChainMonitor:
         self.rpc_type: str = chain_config["rpc_type"]
         self.rpc_endpoints: list[str] = chain_config["rpc_endpoints"]
         self.avg_block_time: float = chain_config.get("avg_block_time", 6.0)
+        self.expected_chain_id: int | None = chain_config.get("expected_chain_id")
         self.tickers_affected: list[str] = chain_config.get("tickers_affected", [self.ticker])
 
         self._client = client or httpx.Client()
@@ -365,6 +377,13 @@ class ChainMonitor:
         errors: list[str] = []
         for endpoint in self.rpc_endpoints:
             try:
+                if self.rpc_type == "evm" and self.expected_chain_id is not None:
+                    actual_chain_id = _fetch_evm_chain_id(self._client, endpoint)
+                    if actual_chain_id != int(self.expected_chain_id):
+                        raise ValueError(
+                            f"Wrong EVM network: expected chain ID {self.expected_chain_id}, "
+                            f"received {actual_chain_id}"
+                        )
                 block = self._fetcher(self._client, endpoint)
                 successful.append((endpoint, block))
             except Exception as exc:
