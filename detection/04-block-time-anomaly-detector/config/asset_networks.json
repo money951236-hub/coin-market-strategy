@@ -122,6 +122,149 @@
       "verification_source": "Bithumb official notice 1654461 lists TRX among assets supported on Tron network; Bithumb TRX specification confirms native TRON mainnet",
       "verified_at": "2026-12-16",
       "confidence": "high"
+    },
+    {
+      "exchange": "Upbit",
+      "market": "KRW-ADA",
+      "ticker": "ADA",
+      "network_id": "cardano",
+      "mapping_type": "native",
+      "contract_address": null,
+      "verification_source": "Upbit official wallet status page lists ADA on Cardano; public Upbit market-list API confirms the current market code",
+      "verified_at": "2026-12-16",
+      "confidence": "high"
+    },
+    {
+      "exchange": "Upbit",
+      "market": "KRW-ALGO",
+      "ticker": "ALGO",
+      "network_id": "algorand",
+      "mapping_type": "native",
+      "contract_address": null,
+      "verification_source": "Upbit official wallet status page lists ALGO on Algorand; public Upbit market-list API confirms the current market code",
+      "verified_at": "2026-12-16",
+      "confidence": "high"
+    },
+    {
+      "exchange": "Upbit",
+      "market": "KRW-AKT",
+      "ticker": "AKT",
+      "network_id": "akash",
+      "mapping_type": "native",
+      "contract_address": null,
+      "verification_source": "Upbit official wallet status page lists AKT on Akash Network; public Upbit market-list API confirms the current market code",
+      "verified_at": "2026-12-16",
+      "confidence": "high"
+    },
+    {
+      "exchange": "Upbit",
+      "market": "KRW-APT",
+      "ticker": "APT",
+      "network_id": "aptos",
+      "mapping_type": "native",
+      "contract_address": null,
+      "verification_source": "Upbit official wallet status page lists APT on Aptos; public Upbit market-list API confirms the current market code",
+      "verified_at": "2026-12-16",
+      "confidence": "high"
+    },
+    {
+      "exchange": "Upbit",
+      "market": "KRW-ATOM",
+      "ticker": "ATOM",
+      "network_id": "cosmoshub",
+      "mapping_type": "native",
+      "contract_address": null,
+      "verification_source": "Upbit official wallet status page lists ATOM on Cosmos Hub; public Upbit market-list API confirms the current market code",
+      "verified_at": "2026-12-16",
+      "confidence": "high"
+    },
+    {
+      "exchange": "Upbit",
+      "market": "KRW-CELO",
+      "ticker": "CELO",
+      "network_id": "celo",
+      "mapping_type": "native",
+      "contract_address": null,
+      "verification_source": "Upbit official wallet status page lists CELO on Celo; public Upbit market-list API confirms the current market code",
+      "verified_at": "2026-12-16",
+      "confidence": "high"
+    },
+    {
+      "exchange": "Upbit",
+      "market": "KRW-CRO",
+      "ticker": "CRO",
+      "network_id": "cronos_pos",
+      "mapping_type": "native",
+      "contract_address": null,
+      "verification_source": "Upbit official wallet status page lists CRO on Cronos POS; public Upbit market-list API confirms the current market code",
+      "verified_at": "2026-12-16",
+      "confidence": "high"
+    },
+    {
+      "exchange": "Upbit",
+      "market": "KRW-INJ",
+      "ticker": "INJ",
+      "network_id": "injective",
+      "mapping_type": "native",
+      "contract_address": null,
+      "verification_source": "Upbit official wallet status page lists INJ on Injective; public Upbit market-list API confirms the current market code",
+      "verified_at": "2026-12-16",
+      "confidence": "high"
+    },
+    {
+      "exchange": "Upbit",
+      "market": "KRW-KAVA",
+      "ticker": "KAVA",
+      "network_id": "kava",
+      "mapping_type": "native",
+      "contract_address": null,
+      "verification_source": "Upbit official wallet status page lists KAVA on Kava; public Upbit market-list API confirms the current market code",
+      "verified_at": "2026-12-16",
+      "confidence": "high"
+    },
+    {
+      "exchange": "Upbit",
+      "market": "KRW-SEI",
+      "ticker": "SEI",
+      "network_id": "sei",
+      "mapping_type": "native",
+      "contract_address": null,
+      "verification_source": "Upbit official wallet status page lists SEI on Sei; public Upbit market-list API confirms the current market code",
+      "verified_at": "2026-12-16",
+      "confidence": "high"
+    },
+    {
+      "exchange": "Upbit",
+      "market": "KRW-SOL",
+      "ticker": "SOL",
+      "network_id": "solana",
+      "mapping_type": "native",
+      "contract_address": null,
+      "verification_source": "Upbit official wallet status page lists SOL on Solana; public Upbit market-list API confirms the current market code",
+      "verified_at": "2026-12-16",
+      "confidence": "high"
+    },
+    {
+      "exchange": "Upbit",
+      "market": "KRW-SUI",
+      "ticker": "SUI",
+      "network_id": "sui",
+      "mapping_type": "native",
+      "contract_address": null,
+      "verification_source": "Upbit official wallet status page lists SUI on Sui; public Upbit market-list API confirms the current market code",
+      "verified_at": "2026-12-16",
+      "confidence": "high"
+    },
+    {
+      "exchange": "Upbit",
+      "market": "KRW-TIA",
+      "ticker": "TIA",
+      "network_id": "celestia",
+      "mapping_type": "native",
+      "contract_address": null,
+      "verification_source": "Upbit official wallet status page lists TIA on Celestia; public Upbit market-list API confirms the current market code",
+      "verified_at": "2026-12-16",
+      "confidence": "high"
     }
   ]
 }
