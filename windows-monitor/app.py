@@ -687,6 +687,8 @@ def read_chain(client, chain):
             errors.append(error_text[:140])
     return chain, values, errors
 
+NETWORK_TYPES_REQUIRING_REVIEW = {"QKC"}
+
 NETWORK_ALIASES = {
     # Explicit exchange network identifiers and display names only. Never infer
     # a chain from the asset ticker: the same asset can exist on many networks.
@@ -788,9 +790,10 @@ def apply_bithumb_asset_networks(payload, chains):
         by_currency.add(currency)
         observed_pairs.add((currency, net_type))
         chain = resolve_exchange_network({"net_type": net_type}, chains)
-        if chain is None:
+        if chain is None and normalize_network_label(net_type) not in NETWORK_TYPES_REQUIRING_REVIEW:
             # Bithumb occasionally uses its native network ticker as net_type.
             # Accept only a unique exact ticker match; never use the asset currency.
+            # Ambiguous identifiers such as QKC are explicitly excluded.
             normalized_net = normalize_network_label(net_type)
             ticker_matches = [
                 candidate for candidate in chains
