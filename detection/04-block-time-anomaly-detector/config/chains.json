@@ -406,6 +406,20 @@
         "VET",
         "VTHO"
       ]
+    },
+    {
+      "chain_id": "hedera",
+      "name": "Hedera Mainnet",
+      "ticker": "HBAR",
+      "rpc_type": "hedera",
+      "rpc_endpoints": [
+        "https://mainnet-public.mirrornode.hedera.com",
+        "https://mainnet.mirrornode.hedera.com"
+      ],
+      "avg_block_time": 2,
+      "tickers_affected": [
+        "HBAR"
+      ]
     }
   ]
 }
