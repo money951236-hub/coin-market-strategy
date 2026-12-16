@@ -156,7 +156,7 @@ class DesktopMonitor:
 
     def _show_coverage(self, report):
         self.coverage_text = (
-            f"거래소 종목 {report['total_markets']}개 | "
+            f"거래 페어 {report['total_markets']}개 | "
             f"네트워크 매핑 {report['mapped']}개 | "
             f"미확인 {report['unmapped'] + report['ambiguous'] + report['needs_review']}개"
         )
