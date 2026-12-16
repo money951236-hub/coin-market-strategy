@@ -29,6 +29,24 @@ class BithumbRuntimeMappingTests(unittest.TestCase):
         self.assertEqual(chains[2]["bithumb_assets"], {"BTC"})
         self.assertNotIn("NEW", chains[0]["bithumb_assets"])
 
+    def test_counts_unique_asset_network_pairs_and_lists_unmapped_pairs(self):
+        chains = [{"chain_id": "ethereum", "ticker": "ETH"}]
+        result = app.apply_bithumb_asset_networks({
+            "status": "0000",
+            "data": [
+                {"currency": "USDT", "net_type": "ETH"},
+                {"currency": "USDT", "net_type": "ETH"},
+                {"currency": "USDT", "net_type": "UNKNOWN_A"},
+                {"currency": "USDT", "net_type": "UNKNOWN_B"},
+            ],
+        }, chains)
+        self.assertEqual(result["asset_count"], 1)
+        self.assertEqual(result["mapped_pair_count"], 1)
+        self.assertEqual(result["unmapped_pair_count"], 2)
+        self.assertEqual(result["unmapped_pairs"], [
+            "USDT / UNKNOWN_A", "USDT / UNKNOWN_B"
+        ])
+
     def test_rejects_non_success_response(self):
         with self.assertRaises(ValueError):
             app.apply_bithumb_asset_networks({"status": "5600", "data": []}, [])
