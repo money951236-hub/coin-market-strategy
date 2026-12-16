@@ -870,6 +870,7 @@ UPBIT_PUBLIC_NETWORK_NAME_ALIASES = {
     "Tron": "tron", "Vana": "vana", "Vaulta": "vaulta", "VeChain": "vechain",
     "Verona": "verona", "WAX": "wax", "Waves": "waves", "World Chain": "world_chain",
     "XRP Ledger": "xrpl", "ZKsync Era": "zksync_era", "eCash": "ecash",
+    "Filecoin": "filecoin", "FirmaChain": "firmachain",
 }
 UPBIT_PUBLIC_NETWORK_NAME_ALIASES = {
     normalize_network_label(name): chain_id
