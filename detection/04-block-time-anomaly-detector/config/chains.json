@@ -420,6 +420,20 @@
       "tickers_affected": [
         "HBAR"
       ]
+    },
+    {
+      "chain_id": "dogecoin",
+      "name": "Dogecoin Mainnet",
+      "ticker": "DOGE",
+      "rpc_type": "dogecoin",
+      "rpc_endpoints": [
+        "https://dogecoin.drpc.org",
+        "https://public-doge-mainnet.rpcnode.dev"
+      ],
+      "avg_block_time": 60,
+      "tickers_affected": [
+        "DOGE"
+      ]
     }
   ]
 }
