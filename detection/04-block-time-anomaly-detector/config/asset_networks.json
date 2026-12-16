@@ -342,6 +342,17 @@
       "verification_source": "Bithumb official notice 1654461 lists NFT on Tron; APENFT official documentation confirms the TRON contract",
       "verified_at": "2026-12-16",
       "confidence": "high"
+    },
+    {
+      "exchange": "Upbit",
+      "market": "KRW-VET",
+      "ticker": "VET",
+      "network_id": "vechain",
+      "mapping_type": "native",
+      "contract_address": null,
+      "verification_source": "Upbit official wallet status lists VET on VeChain; VeChain official mainnet docs identify the VeChainThor mainnet",
+      "verified_at": "2026-12-16",
+      "confidence": "high"
     }
   ]
 }
