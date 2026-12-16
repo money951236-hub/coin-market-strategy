@@ -9,16 +9,17 @@ The Windows GitHub Actions workflow builds a single-file GUI executable with PyI
 - Public Upbit and Bithumb market-list discovery without private account API keys.
 - Exact exchange+market network mappings are read from config/asset_networks.json.
 - Unknown and ambiguous markets remain unverified; ticker similarity is not treated as network proof.
-- 23 network adapters are configured in config/chains.json; this is network-level support, not proof that every exchange-listed asset is mapped.
+- 26 network adapters are configured in config/chains.json; this is network-level support, not proof that every exchange-listed asset is mapped.
 - Bitcoin and Ethereum mainnet tip monitoring are supported through public explorer/RPC APIs.
+- BNB Smart Chain, Base, and Kaia have been added as EVM networks with configured chain-ID checks and two public RPC endpoints each. BNB's exact Upbit and Bithumb markets are mapped to BNB Smart Chain based on official exchange network/listing information.
 - Ethereum uses two keyless public JSON-RPC endpoints; PublicNode documents its HTTPS RPC as free and available without an account.
 - Solana uses finalized produced-block height (`getBlockHeight`), not slot count, and has two public RPC endpoints configured (PublicNode and Solana's official shared endpoint). The official endpoint is rate-limited and has no SLA.
 - Monitor state and alert JSON files are stored under the current Windows user's LocalAppData when frozen.
 
 ## Important limitations
 - The reviewed mapping registry is intentionally incomplete. Only assets explicitly mapped in config/asset_networks.json are considered mapped.
-- Currently only BTC and ETH native exchange markets are explicitly mapped. ERC-20 assets and other multi-network tokens still need per-market verification.
-- Upbit's official wallet/block-status endpoint requires an authenticated request; Bithumb documents market listings as public but account/asset and deposit/withdrawal functions as private. To preserve the no-key design, the app does not silently use private exchange APIs. Exchange market listings alone do not reveal a coin's supported deposit network.
+- BTC and ETH native markets plus Upbit KRW/BTC/USDT BNB markets and Bithumb KRW-BNB are explicitly mapped (8 exact market records total). Other ERC-20 assets and multi-network tokens still need per-market verification.
+- Upbit's official wallet/block-status API requires authentication; Bithumb's wallet status is also a private API feature. The app does not silently use private exchange APIs. Official public exchange notices and wallet-status pages can verify selected mappings, but do not provide a complete machine-readable network registry through unauthenticated APIs.
 - A market appearing in the exchange list does not mean its chain is covered.
 - EVM RPC endpoints are checked with `eth_chainId` against the configured network ID before block data is accepted.
 - Chains whose RPC does not expose a block timestamp use a local last-observed-height clock; a missing timestamp is no longer replaced with the current time, which could hide a stalled height.
