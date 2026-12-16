@@ -52,6 +52,17 @@ jobs:
             windows-monitor/exchange_coverage_report.json
             windows-monitor/coingecko_manual_review.csv
           if-no-files-found: warn
+      - name: Probe Upbit public wallet-status page without credentials
+        continue-on-error: true
+        run: |
+          python windows-monitor/tests/probe_upbit_public_page.py
+      - name: Upload Upbit public page discovery report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChainPulse-Upbit-Public-Page-Probe
+          path: windows-monitor/upbit_public_page_probe.json
+          if-no-files-found: warn
       - name: Probe live public RPC endpoints
         continue-on-error: true
         run: |
