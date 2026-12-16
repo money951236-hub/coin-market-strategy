@@ -27,6 +27,22 @@ class NetworkMapperTests(unittest.TestCase):
         self.assertEqual(report["markets"][0]["network_id"], "chain-a")
         self.assertIsNone(report["markets"][1]["network_id"])
 
+    def test_verified_bnb_markets_map_to_bnb_smart_chain(self):
+        mapping_path = Path(__file__).resolve().parents[1] / "config" / "asset_networks.json"
+        mappings = load_mapping(mapping_path)
+        expected = {
+            ("Upbit", "KRW-BNB"),
+            ("Upbit", "BTC-BNB"),
+            ("Upbit", "USDT-BNB"),
+            ("Bithumb", "KRW-BNB"),
+        }
+        actual = {
+            (row["exchange"], row["market"])
+            for row in mappings
+            if row.get("ticker") == "BNB" and row.get("network_id") == "bnb_smart_chain"
+        }
+        self.assertTrue(expected.issubset(actual))
+
     def test_ticker_only_match_is_not_accepted(self):
         markets = [{"exchange": "Upbit", "market": "KRW-ABC", "ticker": "ABC"}]
         mapping = [{
