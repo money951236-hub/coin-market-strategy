@@ -6,6 +6,7 @@
       "ticker": "BTC",
       "exchange": "Upbit",
       "market": "KRW-BTC",
+      "ticker": "BTC",
       "network_id": "bitcoin",
       "mapping_type": "native",
       "contract_address": null,
