@@ -18,6 +18,7 @@ The Windows GitHub Actions workflow builds a single-file GUI executable with PyI
 - A market appearing in the exchange list does not mean its chain is covered.
 - EVM RPC endpoints are checked with `eth_chainId` against the configured network ID before block data is accepted.
 - Chains whose RPC does not expose a block timestamp use a local last-observed-height clock; a missing timestamp is no longer replaced with the current time, which could hide a stalled height.
+- Algorand block polling now treats a missing round timestamp as unavailable and uses the same local round-change clock; it no longer substitutes the current time and masks a stalled round.
 - Regression tests verify that elapsed time accumulates during a stalled height and resets when a new height is observed.
 - Multiple RPC URLs currently provide endpoint fallback/cross-checking, not independent quorum consensus.
 - Token, wrapped, and bridged mapping records are rejected unless a contract address is supplied.
