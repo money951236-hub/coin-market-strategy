@@ -177,9 +177,6 @@ class ChainConfigTests(unittest.TestCase):
         self.assertGreaterEqual(len(by_id["ethereum"]["rpc_endpoints"]), 2)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
     def test_dogecoin_has_two_public_rpc_endpoints_and_both_exchange_markets(self):
         by_id = {row["chain_id"]: row for row in self.chains}
@@ -197,3 +194,7 @@ if __name__ == "__main__":
                 self.assertEqual(len(rows), 1)
                 self.assertEqual(rows[0]["network_id"], "dogecoin")
                 self.assertEqual(rows[0]["mapping_type"], "native")
+
+
+if __name__ == "__main__":
+    unittest.main()
