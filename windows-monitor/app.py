@@ -622,6 +622,82 @@ def rpc_height(client, kind, url, headers=None):
         r.raise_for_status(); return int(r.json()["blocks"][0]["number"])
     raise ValueError("지원하지 않는 RPC 방식: " + kind)
 
+
+def parse_block_timestamp(value):
+    """Convert a chain's own block timestamp to Unix seconds; reject unknown formats."""
+    if isinstance(value, (int, float)):
+        return float(value)
+    if not isinstance(value, str) or not value.strip():
+        return None
+    raw = value.strip()
+    try:
+        parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed.timestamp()
+    except (TypeError, ValueError, OverflowError):
+        try:
+            return float(raw)
+        except (TypeError, ValueError):
+            return None
+
+
+def rpc_latest_block_timestamp(client, chain, height):
+    """Read the timestamp attached to the current tip when the chain exposes one.
+
+    Used only to seed the stall clock on app startup. A height response alone is
+    not treated as proof of live block production.
+    """
+    endpoint_types = chain.get("rpc_type_by_endpoint", {})
+    for endpoint in chain.get("rpc_endpoints", []):
+        kind = endpoint_types.get(endpoint, chain["rpc_type"])
+        try:
+            if kind == "tendermint":
+                response = client.get(endpoint.rstrip("/") + "/block",
+                                      params={"height": str(height)})
+                response.raise_for_status()
+                payload = response.json()
+                result = payload.get("result", payload)
+                block = result.get("block", {}) if isinstance(result, dict) else {}
+                header = block.get("header", {}) if isinstance(block, dict) else {}
+                raw_time = header.get("time")
+            elif kind == "bitcoin_esplora":
+                response = client.get(endpoint.rstrip("/") + "/blocks/tip/hash")
+                response.raise_for_status()
+                block_hash = response.text.strip()
+                if not block_hash:
+                    continue
+                response = client.get(endpoint.rstrip("/") + "/block/" + block_hash)
+                response.raise_for_status()
+                raw_time = response.json().get("timestamp")
+            elif kind == "arweave_info":
+                response = client.get(endpoint.rstrip("/") + f"/block/height/{int(height)}")
+                response.raise_for_status()
+                raw_time = response.json().get("timestamp")
+            elif kind == "bitcoin_jsonrpc":
+                hash_response = client.post(endpoint, json={
+                    "jsonrpc":"2.0","method":"getblockhash","params":[int(height)],"id":1})
+                hash_response.raise_for_status()
+                block_hash = hash_response.json().get("result")
+                if not block_hash:
+                    continue
+                block_response = client.post(endpoint, json={
+                    "jsonrpc":"2.0","method":"getblock","params":[block_hash],"id":2})
+                block_response.raise_for_status()
+                raw_time = block_response.json().get("result", {}).get("time")
+            elif kind == "bch_blockchair":
+                response = client.get(endpoint)
+                response.raise_for_status()
+                raw_time = (response.json().get("data") or {}).get("best_block_time")
+            else:
+                continue
+            timestamp = parse_block_timestamp(raw_time)
+            if timestamp is not None:
+                return timestamp
+        except Exception:
+            continue
+    return None
+
 def rpc_consensus(values, max_skew=1):
     """Find the largest group of RPC tips within a one-block provider lag."""
     if not values:
@@ -1057,7 +1133,20 @@ class Monitor(threading.Thread):
                         self.state[key]={"height":height,"changed":now,"stalls":0,"halt":False}
                         self.events.put(("expected_frozen",c,f"예정된 네트워크 동결 확인 · 최종 높이 {height:,} · 중단 경보 제외"))
                         continue
-                    s=self.state.setdefault(key,{"height":height,"changed":now,"stalls":0,"halt":False,"confirmed":False,"rpc_lost":False})
+                    if key not in self.state:
+                        # Seed the stall clock from the actual latest block timestamp
+                        # when the RPC exposes it. This catches chains that stopped
+                        # before ChainPulse was launched.
+                        tip_timestamp = rpc_latest_block_timestamp(self.client, c, height)
+                        initial_age = 0.0
+                        if tip_timestamp is not None:
+                            initial_age = max(0.0, datetime.now(timezone.utc).timestamp() - tip_timestamp)
+                        self.state[key] = {
+                            "height": height, "changed": now - initial_age, "stalls": 0,
+                            "halt": False, "confirmed": False, "rpc_lost": False,
+                            "initial_tip_timestamp": tip_timestamp,
+                        }
+                    s=self.state[key]
                     # A chain does not need to produce a block every 10-second poll.
                     # Once forward progress has been observed, keep its healthy state
                     # between blocks; only the independent stall threshold can change it.
