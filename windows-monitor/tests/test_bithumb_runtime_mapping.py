@@ -88,6 +88,23 @@ class BithumbRuntimeMappingTests(unittest.TestCase):
         ]
         self.assertIsNone(app.resolve_exchange_network({"net_type": "QKC"}, chains))
 
+    def test_quarkchain_exchange_pair_is_not_attached_to_root_by_unique_ticker_fallback(self):
+        chains = [
+            {"chain_id": "qkc_root", "ticker": "QKC"},
+            *[
+                {"chain_id": f"qkc_shard_{i}", "ticker": f"QKC{i}"}
+                for i in range(8)
+            ],
+        ]
+        result = app.apply_bithumb_asset_networks({
+            "status": "0000",
+            "data": [{"currency": "QKC", "net_type": "QKC"}],
+        }, chains)
+        self.assertEqual(result["mapped_pair_count"], 0)
+        self.assertEqual(result["unmapped_pair_count"], 1)
+        self.assertEqual(result["unmapped_pairs"], ["QKC / QKC"])
+        self.assertNotIn("bithumb_assets", chains[0])
+
     def test_explicit_unambiguous_network_alias_still_resolves(self):
         chains = [
             {"chain_id": "ethereum", "ticker": "ETH"},
