@@ -115,32 +115,23 @@ def _fetch_evm(client: httpx.Client, url: str) -> BlockInfo:
 
 
 def _fetch_solana(client: httpx.Client, url: str) -> BlockInfo:
-    """Fetch latest slot from Solana JSON-RPC."""
-    # Get slot
-    payload = {"jsonrpc": "2.0", "method": "getSlot", "id": 1}
+    """Fetch Solana's produced block height, not its slot counter.
+
+    Slots may be skipped, so getSlot can advance even when no block was
+    produced. getBlockHeight counts produced blocks at the selected
+    commitment. We use finalized height and let ChainMonitor measure elapsed
+    time locally, because the height endpoint does not include a block time.
+    """
+    payload = {
+        "jsonrpc": "2.0",
+        "method": "getBlockHeight",
+        "params": [{"commitment": "finalized"}],
+        "id": 1,
+    }
     resp = client.post(url, json=payload, timeout=REQUEST_TIMEOUT)
     resp.raise_for_status()
-    slot = resp.json()["result"]
-
-    # Get block time for this slot
-    payload2 = {
-        "jsonrpc": "2.0",
-        "method": "getBlockTime",
-        "params": [slot],
-        "id": 2,
-    }
-    resp2 = client.post(url, json=payload2, timeout=REQUEST_TIMEOUT)
-    resp2.raise_for_status()
-    block_time = resp2.json()["result"]
-
-    # A null block time means this slot has no retrievable block timestamp.
-    # Do not substitute the current time: ChainMonitor will measure elapsed
-    # time locally from the last observed height change instead.
-    return BlockInfo(
-        height=slot,
-        timestamp=float(block_time) if block_time else 0.0,
-        chain_id="",
-    )
+    height = int(resp.json()["result"])
+    return BlockInfo(height=height, timestamp=0.0, chain_id="")
 
 
 def _fetch_sui(client: httpx.Client, url: str) -> BlockInfo:
