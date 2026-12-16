@@ -18,6 +18,8 @@ HEADERS = {
     "User-Agent": "ChainPulse-read-only-public-explorer-discovery/1.0",
 }
 TIMEOUT = httpx.Timeout(8.0, connect=5.0)
+CHAINZ_DGB = "https://chainz.cryptoid.info/dgb/api.dws"
+DIGIEXPLORER_BLOCK = "https://digiexplorer.info/api/block"
 
 
 def parse_compat_integer(body: str) -> int:
@@ -66,13 +68,96 @@ def probe_chain(client: httpx.Client, ticker: str, chain_slug: str) -> dict:
     return result
 
 
-def main() -> int:
-    report = {
+
+def probe_dgb_secondary(client: httpx.Client) -> dict:
+    """Cross-check a Chainz-reported DGB tip block against DigiExplorer's block API."""
+    result = {
+        "purpose": "Independent explorer cross-check for DigiByte only",
+        "sources": ["Chainz CryptoID", "DigiExplorer.info"],
+        "steps": [],
+        "usable_candidate": False,
+    }
+    height = None
+    block_hash = None
+    try:
+        response = client.get(CHAINZ_DGB, params={"q": "getblockcount"})
+        response.raise_for_status()
+        height = parse_compat_integer(response.text)
+        result["steps"].append({
+            "source": "Chainz CryptoID",
+            "method": "getblockcount",
+            "status_code": response.status_code,
+            "height": height,
+            "ok": True,
+        })
+    except Exception as exc:
+        result["steps"].append({
+            "source": "Chainz CryptoID",
+            "method": "getblockcount",
+            "ok": False,
+            "error": f"{type(exc).__name__}: {str(exc)[:180]}",
+        })
+    if height is None:
+        return result
+
+    try:
+        response = client.get(CHAINZ_DGB, params={"q": "getblockhash", "height": str(height)})
+        response.raise_for_status()
+        block_hash = response.text.strip()
+        if len(block_hash) != 64 or any(ch not in "0123456789abcdefABCDEF" for ch in block_hash):
+            raise ValueError(f"Unexpected block hash response: {block_hash[:100]!r}")
+        result["steps"].append({
+            "source": "Chainz CryptoID",
+            "method": "getblockhash",
+            "status_code": response.status_code,
+            "height": height,
+            "block_hash": block_hash,
+            "ok": True,
+        })
+    except Exception as exc:
+        result["steps"].append({
+            "source": "Chainz CryptoID",
+            "method": "getblockhash",
+            "height": height,
+            "ok": False,
+            "error": f"{type(exc).__name__}: {str(exc)[:180]}",
+        })
+        return result
+
+    try:
+        response = client.get(f"{DIGIEXPLORER_BLOCK}/{block_hash}")
+        response.raise_for_status()
+        content_type = response.headers.get("content-type", "")
+        payload = response.json()
+        result["steps"].append({
+            "source": "DigiExplorer.info",
+            "method": "block_by_hash",
+            "status_code": response.status_code,
+            "content_type": content_type,
+            "requested_height": height,
+            "requested_hash": block_hash,
+            "response": payload if isinstance(payload, dict) else str(payload)[:1000],
+            "ok": True,
+        })
+        result["usable_candidate"] = True
+    except Exception as exc:
+        result["steps"].append({
+            "source": "DigiExplorer.info",
+            "method": "block_by_hash",
+            "requested_height": height,
+            "requested_hash": block_hash,
+            "ok": False,
+            "error": f"{type(exc).__name__}: {str(exc)[:180]}",
+        })
+    return result
+
+\ndef main() -> int:\n    report = {
         "checked_at_utc": datetime.now(timezone.utc).isoformat(),
         "purpose": "Read-only public explorer discovery; not used as chain-health evidence",
         "provider": "KissMyHash Explorer",
         "api_key_required": False,
         "chains": [],
+        "dgb_secondary_cross_check": {},
         "limitation": (
             "Single third-party explorer source only. Do not map to an exchange network or issue "
             "halt alerts until endpoint behavior and repeated block progression are independently validated."
@@ -81,6 +166,7 @@ def main() -> int:
     with httpx.Client(headers=HEADERS, timeout=TIMEOUT, follow_redirects=True) as client:
         for ticker, slug in CHAINS.items():
             report["chains"].append(probe_chain(client, ticker, slug))
+        report["dgb_secondary_cross_check"] = probe_dgb_secondary(client)
 
     output = Path(__file__).resolve().parents[1] / "public_explorer_api_probe.json"
     output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
