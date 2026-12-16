@@ -472,14 +472,19 @@ def parse_bithumb_asset_networks(payload):
 
 def map_bithumb_asset_networks(asset_network_rows, chains):
     """Attach exact Bithumb-returned currency/network pairs to local chain IDs."""
-    known_chain_ids = {c.get("chain_id") for c in chains}
+    network_map = {
+        row["net_type"]: row
+        for row in map_bithumb_network_identifiers(
+            [{"net_type": item["net_type"], "net_name": ""} for item in asset_network_rows],
+            chains,
+        )
+    }
     mapped = []
     for row in asset_network_rows:
-        chain_id = BITHUMB_NETWORK_TYPE_ALIASES.get(row["net_type"])
-        if chain_id not in known_chain_ids:
-            chain_id = None
+        match = network_map.get(row["net_type"], {})
+        chain_id = match.get("chain_id")
         mapped.append({**row, "chain_id": chain_id,
-                       "mapping_status": "matched_explicit_network_type" if chain_id else "unresolved_network_type"})
+                       "mapping_status": match.get("mapping_status", "unresolved")})
     return mapped
 
 
