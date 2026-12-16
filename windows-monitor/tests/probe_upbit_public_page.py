@@ -330,12 +330,13 @@ def main() -> int:
                 })
         report["interesting_scripts"] = interesting[:30]
         report["candidate_api_urls"] = sorted(set(
-            re.findall(r"""https?[^"'\\s<>]+(?:wallet|status|asset|currency)[^"'\\s<>]*""", html, re.I)
+            re.findall(r"""https?[^"'\s<>]+(?:wallet|status|asset|currency)[^"'\s<>]*""", html, re.I)
         ))[:40]
+        edge_probe = report.get("headless_edge_public_page_probe", {})
         report["usable_public_data_found"] = bool(
-            report["has_block_status_terms"] and any(report["ticker_markers"].values())
+            edge_probe.get("usable_public_data_found")
+            or (report["has_block_status_terms"] and any(report["ticker_markers"].values()))
         )
-    except Exception as exc:
         report["error"] = f"{type(exc).__name__}: {str(exc)[:300]}"
     output = Path(__file__).resolve().parents[1] / "upbit_public_page_probe.json"
     output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
