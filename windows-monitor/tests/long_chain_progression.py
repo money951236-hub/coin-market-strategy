@@ -79,12 +79,12 @@ def main():
                 )
             with open(summary_path, "a", encoding="utf-8") as summary:
                 summary.write(
-                    f"\\n### 관측 진행: {sample_number + 1}/{RECHECKS + 1}회 "
-                    f"({iso_now()})\\n"
-                    "| 네트워크 | 블록 높이 | RPC 판정 | 측정 시각(UTC) |\\n"
-                    "|---|---:|---|---|\\n"
-                    + "\\n".join(rows)
-                    + "\\n"
+                    f"\n### 관측 진행: {sample_number + 1}/{RECHECKS + 1}회 "
+                    f"({iso_now()})\n"
+                    "| 네트워크 | 블록 높이 | RPC 판정 | 측정 시각(UTC) |\n"
+                    "|---|---:|---|---|\n"
+                    + "\n".join(rows)
+                    + "\n"
                 )
 
     all_times = [
