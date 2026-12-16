@@ -1097,6 +1097,7 @@ class App:
         ttk.Button(top,text="Sui API 설정",command=self.sui_settings).pack(side="right",padx=4)
         self.start_btn=ttk.Button(top,text="감시 시작",command=self.start); self.start_btn.pack(side="right",padx=4)
         ttk.Button(top,text="경보 테스트",command=self.test_alert).pack(side="right",padx=4)
+        ttk.Button(top,text="복구 테스트",command=self.test_recovery_alert).pack(side="right",padx=4)
         self.stop_btn=ttk.Button(top,text="감시 중지",command=self.pause,state="disabled"); self.stop_btn.pack(side="right",padx=4)
         self.summary=ttk.Label(root,text="시작을 누르면 감시를 시작합니다.",padding=(10,0)); self.summary.pack(anchor="w")
         self.coverage_label=ttk.Label(root,text="거래소 연결 범위: 감시 시작 후 공개 상장 목록과 확인된 네트워크 연결 수를 표시합니다.",wraplength=1040,foreground="#555",padding=(10,2)); self.coverage_label.pack(anchor="w")
@@ -1255,6 +1256,19 @@ class App:
             "이 창과 경고음이 들리면 알림 기능이 작동합니다.\\n실제 블록 생성 중단은 아닙니다.",
             title="경보 테스트",
             footer="테스트 알림입니다. 실제 네트워크 상태에는 영향을 주지 않습니다.",
+        )
+
+    def test_recovery_alert(self):
+        """Play a local recovery test so users can verify the recovery sound and popup."""
+        try:
+            import winsound
+            winsound.MessageBeep(winsound.MB_OK)
+        except Exception:
+            self.root.bell()
+        messagebox.showinfo(
+            "복구 알림 테스트",
+            "이 창과 확인음이 들리면 복구 알림 기능이 작동합니다.\\n실제 네트워크 상태에는 영향을 주지 않습니다.",
+            parent=self.root,
         )
 
     def start(self):
