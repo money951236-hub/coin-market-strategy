@@ -1,6 +1,9 @@
+import json
+import tempfile
 import unittest
+from pathlib import Path
 
-from src.network_mapper import build_coverage_report
+from src.network_mapper import build_coverage_report, load_mapping
 
 
 class NetworkMapperTests(unittest.TestCase):
@@ -40,6 +43,7 @@ class NetworkMapperTests(unittest.TestCase):
             "exchange": "Upbit", "market": "KRW-ABC",
             "mapping_type": "token", "confidence": "high",
             "verification_source": "official docs", "verified_at": "2026-12-16",
+            "contract_address": "0x1111111111111111111111111111111111111111",
         }
         report = build_coverage_report(
             markets,
@@ -54,6 +58,7 @@ class NetworkMapperTests(unittest.TestCase):
             "exchange": "Upbit", "market": "KRW-ABC", "network_id": "chain-a",
             "mapping_type": "token", "confidence": "medium",
             "verification_source": "project docs", "verified_at": "2026-12-16",
+            "contract_address": "0x1111111111111111111111111111111111111111",
         }]
         report = build_coverage_report(markets, mapping, {"chain-a"})
         self.assertEqual(report["needs_review"], 1)
@@ -69,6 +74,30 @@ class NetworkMapperTests(unittest.TestCase):
         self.assertEqual(report["network_not_monitored"], 1)
         self.assertEqual(report["mapped"], 0)
         self.assertIsNone(report["markets"][0]["network_id"])
+
+    def test_token_mapping_without_contract_is_rejected(self):
+        payload = {"schema_version": 1, "assets": [{
+            "exchange": "Upbit", "market": "KRW-ABC", "network_id": "ethereum",
+            "mapping_type": "token", "confidence": "high",
+            "verification_source": "official docs", "verified_at": "2026-12-16",
+        }]}
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "mapping.json"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "contract_address"):
+                load_mapping(path)
+
+    def test_token_mapping_with_contract_is_accepted(self):
+        payload = {"schema_version": 1, "assets": [{
+            "exchange": "Upbit", "market": "KRW-ABC", "network_id": "ethereum",
+            "mapping_type": "token", "contract_address": "0x1111111111111111111111111111111111111111",
+            "confidence": "high", "verification_source": "official docs",
+            "verified_at": "2026-12-16",
+        }]}
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "mapping.json"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            self.assertEqual(len(load_mapping(path)), 1)
 
 
 if __name__ == "__main__":
