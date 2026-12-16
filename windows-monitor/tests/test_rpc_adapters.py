@@ -749,8 +749,10 @@ class QuarkChainAdapterTests(unittest.TestCase):
     def test_qkc_exact_mapping_and_eight_independent_shards(self):
         config_path = Path(__file__).resolve().parents[1] / "chains.json"
         chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        # Exchange identifier QKC does not distinguish the root chain from its shards.
+        # Keep the exchange asset unresolved rather than silently assigning it to the root.
         root = app.resolve_exchange_network({"currency":"QKC","net_type":"QKC"}, chains)
-        self.assertEqual(root["chain_id"], "qkc_root")
+        self.assertIsNone(root)
         shards = [c for c in chains if c["chain_id"].startswith("qkc_shard_")]
         self.assertEqual(len(shards), 8)
         self.assertEqual({c["rpc_endpoints"][0] for c in shards},
