@@ -82,8 +82,8 @@ def probe_chainz_and_digiexplorer(client: httpx.Client, ticker: str) -> dict:
 
     def chainz_query(params: dict) -> str:
         # Chainz asks clients to limit Query API calls to one every ten seconds.
-        if result["steps"]:
-            time.sleep(10)
+        # Sleep before every request, including the first request for each ticker.
+        time.sleep(10)
         response = client.get(base, params=params)
         response.raise_for_status()
         return response.text.strip()
