@@ -152,7 +152,8 @@ def poll_all(
 
         # Feed halt detector
         _restore_halt_record_from_state(halt_detector, state_store, status.chain_id)
-        halt_rec = halt_detector.observe(status.chain_id, block.height)
+        halt_eligible = status.seconds_since_last_block >= max(status.avg_block_time * 2, 60.0)
+        halt_rec = halt_detector.observe(status.chain_id, block.height, eligible=halt_eligible)
 
         # Update persistent state
         state_store.update_chain(
