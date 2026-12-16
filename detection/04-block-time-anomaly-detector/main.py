@@ -187,6 +187,11 @@ def poll_all(
                 seconds_since_last_block=status.seconds_since_last_block,
                 avg_block_time=status.avg_block_time,
                 halt_type=halt_rec.halt_type,
+                confidence=(
+                    "high"
+                    if status.rpc_success_count >= 2
+                    else "medium"
+                ),
             )
 
         # Emit resume signal if chain just resumed
