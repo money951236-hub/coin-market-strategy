@@ -1086,7 +1086,7 @@ class App:
                 kind,c,detail=self.events.get_nowait()
                 if c:
                     key=c["chain_id"]
-                    status={"ok":"정상","halt":"기준시간 이상 블록 없음","error":"RPC 연결 확인 필요","warn":"확인 중","expected_frozen":"예정된 종료"}.get(kind,kind)
+                    status=("거래소 지연/비활성" if kind=="halt" and key.startswith(("Upbit:","Bithumb:")) else {"ok":"정상","halt":"기준시간 이상 블록 없음","error":"RPC 연결 확인 필요","warn":"확인 중","expected_frozen":"예정된 종료"}.get(kind,kind))
                     values=(c["name"],c["ticker"],status,detail)
                     tag=kind if kind in ("ok","halt","expected_frozen") else ""
                     if key in self.rows: self.tree.item(self.rows[key],values=values,tags=(tag,))
@@ -1103,7 +1103,8 @@ class App:
                             winsound.MessageBeep(winsound.MB_ICONHAND)
                         except Exception:
                             self.root.bell()
-                        self.show_halt_window(c,detail,title="블록 생성 기준시간 초과")
+                        exchange_alert=key.startswith(("Upbit:","Bithumb:"))
+                        self.show_halt_window(c,detail,title="거래소 보고 네트워크 지연/비활성" if exchange_alert else "블록 생성 기준시간 초과",footer="거래소의 지갑/인덱서 관측치이며 체인 전체 장애 확정은 아닙니다." if exchange_alert else "RPC 제공자 장애 가능성도 있습니다.")
                 elif kind=="복구" and c:
                     self.close_halt_window(c["chain_id"])
                     try:
