@@ -1,0 +1,37 @@
+name: DGB and VAL Explorer Progression Diagnostic
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/windows-chain-health-monitor]
+    paths:
+      - "windows-monitor/tests/explorer_progression.py"
+      - ".github/workflows/explorer-progression.yml"
+permissions:
+  contents: read
+concurrency:
+  group: chainpulse-explorer-progression
+  cancel-in-progress: true
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 34
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: windows-monitor/requirements.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r windows-monitor/requirements.txt
+      - name: Observe DGB and VAL explorer heights for approximately 30 minutes
+        run: python windows-monitor/tests/explorer_progression.py
+      - name: Upload repeated explorer progression report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChainPulse-DGB-VAL-Explorer-Progression
+          path: windows-monitor/explorer_progression_report.json
+          if-no-files-found: warn
