@@ -6,3 +6,6 @@ Non-modal repeating alert improvements and tests.
 Chain-specific stall timing thresholds.
 
 Exchange pair parsing regression tests.
+
+Initial chain-tip timestamp monitoring to detect halts that predate app startup.
+Regression tests for Initia Tendermint and Bitcoin Esplora block timestamps.
