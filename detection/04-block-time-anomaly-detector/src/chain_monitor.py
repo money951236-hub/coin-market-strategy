@@ -133,9 +133,12 @@ def _fetch_solana(client: httpx.Client, url: str) -> BlockInfo:
     resp2.raise_for_status()
     block_time = resp2.json()["result"]
 
+    # A null block time means this slot has no retrievable block timestamp.
+    # Do not substitute the current time: ChainMonitor will measure elapsed
+    # time locally from the last observed height change instead.
     return BlockInfo(
         height=slot,
-        timestamp=float(block_time) if block_time else time.time(),
+        timestamp=float(block_time) if block_time else 0.0,
         chain_id="",
     )
 
@@ -241,10 +244,10 @@ def _fetch_substrate(client: httpx.Client, url: str) -> BlockInfo:
     result = resp.json()["result"]
 
     height = int(result["number"], 16)
-    # Substrate headers don't include timestamps directly via RPC.
-    # Use current time as approximation — halt detection works via
-    # height stalling, not timestamp comparison.
-    return BlockInfo(height=height, timestamp=time.time(), chain_id="")
+    # Substrate headers do not include timestamps. A zero timestamp is a
+    # sentinel that tells ChainMonitor to track elapsed time locally from
+    # the last observed height change. Using time.time() here would hide a halt.
+    return BlockInfo(height=height, timestamp=0.0, chain_id="")
 
 
 def _fetch_tezos(client: httpx.Client, url: str) -> BlockInfo:
@@ -322,6 +325,8 @@ class ChainMonitor:
         # State
         self._latest_block: BlockInfo | None = None
         self._previous_block: BlockInfo | None = None
+        # Used only when an RPC cannot provide a trustworthy block timestamp.
+        self._last_height_change_at: float | None = None
 
     def poll(self) -> ChainStatus:
         """Poll the chain and return current status with anomaly level."""
@@ -340,18 +345,32 @@ class ChainMonitor:
 
         block.chain_id = self.chain_id
 
-        # Update state
-        if self._latest_block is not None:
-            if block.height != self._latest_block.height:
-                self._previous_block = self._latest_block
+        # Update state and track height changes. Some chains (notably
+        # Substrate) do not expose a block timestamp through the queried RPC.
+        # For those chains, timestamp=0 is a sentinel and elapsed time is
+        # measured from the last observed height change instead.
+        now = time.time()
+        height_changed = (
+            self._latest_block is None
+            or block.height != self._latest_block.height
+        )
+        if self._latest_block is not None and height_changed:
+            self._previous_block = self._latest_block
+        if block.timestamp <= 0:
+            if height_changed or self._last_height_change_at is None:
+                self._last_height_change_at = now
+            elapsed = now - self._last_height_change_at
+            # Store the local observation time for persistence/UI display,
+            # while retaining the height-change clock separately.
+            block.timestamp = self._last_height_change_at
+        else:
+            elapsed = now - block.timestamp
+            self._last_height_change_at = block.timestamp
         self._latest_block = block
 
         status.latest_block = block
         status.previous_block = self._previous_block
 
-        # Calculate seconds since last block
-        now = time.time()
-        elapsed = now - block.timestamp
         status.seconds_since_last_block = max(0, elapsed)
 
         # Determine anomaly level
