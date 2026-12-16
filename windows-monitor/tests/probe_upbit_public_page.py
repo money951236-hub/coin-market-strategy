@@ -151,6 +151,52 @@ def main() -> int:
                     "url": script_url[:400],
                     "error": f"{type(exc).__name__}: {str(exc)[:180]}",
                 })
+        # Capture the public wallet-status page's component/data-flow region.
+        # This is static first-party JavaScript inspection only; do not call endpoints
+        # discovered here until their public/no-auth contract is independently verified.
+        wallet_contexts = []
+        for bundle_item in bundle_results:
+            script_url = bundle_item.get("url", "")
+            if not script_url or "upbit-web-dist" not in script_url:
+                continue
+            try:
+                bundle_response = httpx.get(
+                    script_url, headers={"User-Agent": HEADERS["User-Agent"]},
+                    timeout=TIMEOUT, follow_redirects=True,
+                )
+                bundle_response.raise_for_status()
+                bundle = bundle_response.text
+                markers = ("walletStatus", "blockState", "blockHeight", "blockElapsedMinutes", "networkName")
+                seen = set()
+                for marker in markers:
+                    start = 0
+                    while len(wallet_contexts) < 20:
+                        pos = bundle.find(marker, start)
+                        if pos < 0:
+                            break
+                        # Include a broad surrounding region so the calling hook/query
+                        # can be identified, not just the display component.
+                        left = max(0, pos - 3500)
+                        right = min(len(bundle), pos + 8500)
+                        key = (left, right)
+                        if key not in seen:
+                            context = bundle[left:right]
+                            wallet_contexts.append({
+                                "marker": marker,
+                                "offset": pos,
+                                "context": context,
+                                "candidate_paths": sorted(set(re.findall(
+                                    r"""["']((?:https?://[^"'\\s]+)?/[^"'\\s]{1,240})["']""",
+                                    context, re.I,
+                                )))[:100],
+                            })
+                            seen.add(key)
+                        start = pos + len(marker)
+                        if len(wallet_contexts) >= 20:
+                            break
+            except Exception as exc:
+                report["wallet_context_inspection_error"] = f"{type(exc).__name__}: {str(exc)[:180]}"
+        report["wallet_status_data_flow_contexts"] = wallet_contexts
         report["first_party_bundle_inspection"] = bundle_results
         report["inline_data_markers"] = {
             marker: marker in html
