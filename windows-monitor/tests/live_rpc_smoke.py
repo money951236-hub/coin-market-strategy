@@ -110,6 +110,24 @@ def main():
     chains = config["chains"]
     with concurrent.futures.ThreadPoolExecutor(max_workers=10) as pool:
         results = list(pool.map(probe, chains))
+
+    # A single RPC snapshot cannot establish whether blocks are progressing.
+    # Re-sample the two currently reported networks twice, 30 seconds apart,
+    # and compare both endpoint heights across the full observation window.
+    progression = {}
+    target_chains = [c for c in chains if c.get("chain_id") in ("ecash", "initia")]
+    for sample_number in (1, 2):
+        time.sleep(30)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            sampled = list(pool.map(probe, target_chains))
+        for chain, endpoints in sampled:
+            progression.setdefault(chain["chain_id"], []).append({
+                "sample_number": sample_number,
+                "sampled_at_utc": datetime.now(timezone.utc).isoformat(),
+                "height_consensus": app.summarize_rpc_endpoint_heights(endpoints),
+                "endpoints": endpoints,
+            })
+
     bithumb_network_info = probe_bithumb_network_info()
     bithumb_catalog = bithumb_network_info.get("network_catalog", [])
     bithumb_mapping = []
@@ -129,6 +147,11 @@ def main():
         "meaning": "Endpoint reachability snapshot only; not proof of chain health or halt.",
         "network_count": len(chains),
         "networks": [],
+        "targeted_progression_observations": {
+            "observation_window_seconds": 60,
+            "meaning": "Three snapshots per chain (initial snapshot plus two 30-second rechecks). Stable heights over this short window do not alone prove a halt; height increases prove observed progression.",
+            "chains": progression,
+        },
         "bithumb_public_network_info": bithumb_network_info,
         "bithumb_network_mapping": {
             "total_network_types": len(bithumb_mapping),
@@ -180,6 +203,7 @@ def main():
               f"records {bithumb_network_info.get('data_count', 'n/a')}", "",
               f"Bithumb network mapping: {len(bithumb_mapped)}/{len(bithumb_mapping)} network identifiers mapped; "
               f"{len(bithumb_unmapped)} remain unmapped.", "",
+              "Targeted eCash/Initia progression snapshots: 3 samples over 60 seconds.", "",
               "Detailed endpoint report: live_rpc_report.json"]
     summary = "\n".join(lines) + "\n"
     print(summary)
