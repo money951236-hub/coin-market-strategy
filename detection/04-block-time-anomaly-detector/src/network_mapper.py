@@ -1,8 +1,8 @@
 """Conservative mapping between exchange markets and monitored networks.
 
 A symbol/ticker match is not proof of network identity. Only explicit records
-in config/asset_networks.json are considered mapped. Unlisted, ambiguous, or
-unverified markets remain visible as unmapped instead of being guessed.
+for the exact exchange+market pair are eligible. A network must also exist in
+the active chain registry before it is counted as monitored.
 """
 from __future__ import annotations
 
@@ -29,8 +29,8 @@ def load_mapping(path: str | Path = DEFAULT_MAPPING_FILE) -> list[dict]:
         required = ("exchange", "network_id", "mapping_type",
                     "verification_source", "verified_at", "confidence")
         missing = [key for key in required if not row.get(key)]
-        if not row.get("market") and not row.get("ticker"):
-            missing.append("market or ticker")
+        if not row.get("market"):
+            missing.append("market")
         if missing:
             raise ValueError(f"Mapping row missing required fields: {', '.join(missing)}")
         if row["confidence"] not in ("high", "medium", "low"):
@@ -44,45 +44,45 @@ def load_mapping(path: str | Path = DEFAULT_MAPPING_FILE) -> list[dict]:
 def build_coverage_report(
     exchange_markets: Iterable[dict],
     mappings: Iterable[dict],
+    known_network_ids: Iterable[str] | None = None,
 ) -> dict:
-    """Join exact exchange+market mappings; never infer by ticker alone."""
+    """Join exact exchange+market records; never infer a chain from a ticker."""
     by_market: dict[tuple[str, str], list[dict]] = defaultdict(list)
-    by_ticker: dict[tuple[str, str], list[dict]] = defaultdict(list)
     for row in mappings:
-        exchange_key = str(row["exchange"]).casefold()
-        if row.get("market"):
-            by_market[(exchange_key, str(row["market"]).upper())].append(row)
-        if row.get("ticker"):
-            by_ticker[(exchange_key, str(row["ticker"]).upper())].append(row)
+        key = (str(row["exchange"]).casefold(), str(row["market"]).upper())
+        by_market[key].append(row)
 
+    known = set(known_network_ids) if known_network_ids is not None else None
     rows = []
     for market in exchange_markets:
         exchange = str(market.get("exchange", ""))
         code = str(market.get("market", "")).upper()
-        key = (exchange.casefold(), code)
-        matches = by_market.get(key, [])
-        if not matches:
-            matches = by_ticker.get((exchange.casefold(), str(market.get("ticker", "")).upper()), [])
+        matches = by_market.get((exchange.casefold(), code), [])
 
         if len(matches) == 1:
             mapping = matches[0]
-            state = "mapped" if mapping["confidence"] == "high" else "needs_review"
+            network_id = mapping["network_id"]
+            if known is not None and network_id not in known:
+                state = "network_not_monitored"
+            else:
+                state = "mapped" if mapping["confidence"] == "high" else "needs_review"
             rows.append({
                 **market,
                 "mapping_status": state,
-                "network_id": mapping["network_id"],
+                "network_id": network_id if state != "network_not_monitored" else None,
                 "mapping_type": mapping["mapping_type"],
                 "contract_address": mapping.get("contract_address"),
                 "mapping_confidence": mapping["confidence"],
                 "verification_source": mapping["verification_source"],
                 "verified_at": mapping["verified_at"],
+                "configured_network_id": network_id,
             })
         elif len(matches) > 1:
             rows.append({
                 **market,
                 "mapping_status": "ambiguous",
                 "network_id": None,
-                "mapping_candidates": [m["network_id"] for m in matches],
+                "mapping_candidates": sorted({m["network_id"] for m in matches}),
             })
         else:
             rows.append({
@@ -101,6 +101,10 @@ def build_coverage_report(
         "needs_review": counts["needs_review"],
         "ambiguous": counts["ambiguous"],
         "unmapped": counts["unmapped"],
+        "network_not_monitored": counts["network_not_monitored"],
         "markets": rows,
-        "warning": "Only exact exchange+market entries in the reviewed mapping registry are mapped. Ticker similarity is never used.",
+        "warning": (
+            "Only exact exchange+market entries are considered. A ticker match "
+            "does not establish chain identity; unconfigured networks are not monitored."
+        ),
     }
