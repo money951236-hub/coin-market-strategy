@@ -74,6 +74,7 @@ jobs:
           name: ChainPulse-Grofty-API-Probe
           path: windows-monitor/grofty_api_probe.json
           if-no-files-found: warn
+      # Package the desktop app before optional live-network diagnostics.
       - name: Build executable
         run: |
           pyinstaller --noconfirm --clean --onefile --windowed --name ChainPulse --add-data "windows-monitor/chains.json;." windows-monitor/app.py
