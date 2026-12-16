@@ -63,17 +63,6 @@ jobs:
           name: ChainPulse-Upbit-Public-Page-Probe
           path: windows-monitor/upbit_public_page_probe.json
           if-no-files-found: warn
-      - name: Probe live public RPC endpoints
-        continue-on-error: true
-        run: |
-          python windows-monitor/tests/live_rpc_smoke.py
-      - name: Upload live RPC diagnostic report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ChainPulse-RPC-Report
-          path: windows-monitor/live_rpc_report.json
-          if-no-files-found: warn
       - name: Probe Grofty Scan public API
         continue-on-error: true
         run: |
@@ -94,3 +83,14 @@ jobs:
           name: ChainPulse-Windows
           path: dist/ChainPulse.exe
           if-no-files-found: error
+      - name: Probe live public RPC endpoints
+        continue-on-error: true
+        run: |
+          python windows-monitor/tests/live_rpc_smoke.py
+      - name: Upload live RPC diagnostic report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChainPulse-RPC-Report
+          path: windows-monitor/live_rpc_report.json
+          if-no-files-found: warn
