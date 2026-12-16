@@ -109,7 +109,7 @@ def parse_wallet_rows(html):
         # The official page's visible table columns are wallet state, currency,
         # network name, block state, block height, elapsed minutes, and notice.
         currency_text = cells[1]
-        ticker_match = re.search(r"([A-Z0-9]{1,16})\\s*$", currency_text.upper())
+        ticker_match = re.search(r"([A-Z0-9]{1,16})\s*$", currency_text.upper())
         ticker = ticker_match.group(1) if ticker_match else currency_text.strip().upper()
         block_text = cells[3].strip()
         block_map = {
@@ -117,7 +117,7 @@ def parse_wallet_rows(html):
             "normal": "normal", "delayed": "delayed", "inactive": "inactive", "waiting": "waiting",
         }
         height_digits = re.sub(r"[^0-9]", "", cells[4])
-        elapsed_match = re.search(r"(\\d+)", cells[5])
+        elapsed_match = re.search(r"(\d+)", cells[5])
         rows.append({
             "currency": ticker,
             "currency_label": currency_text,
