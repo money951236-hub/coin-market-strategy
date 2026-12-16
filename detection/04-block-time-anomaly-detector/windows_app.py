@@ -62,10 +62,10 @@ class DesktopMonitor:
         self.summary = ttk.Label(header, text=f"등록된 네트워크 {len(self.chains)}개 | {POLL_SECONDS}초 간격 감시")
         self.summary.pack(anchor="w", pady=(5, 0))
 
-        columns = ("chain", "ticker", "height", "elapsed", "level", "status")
+        columns = ("chain", "ticker", "height", "elapsed", "rpc", "level", "status")
         self.table = ttk.Treeview(self.root, columns=columns, show="headings", height=18)
-        labels = {"chain": "네트워크", "ticker": "코인", "height": "최근 블록 높이", "elapsed": "마지막 블록 경과", "level": "이상 단계", "status": "상태"}
-        widths = {"chain": 210, "ticker": 75, "height": 150, "elapsed": 130, "level": 100, "status": 150}
+        labels = {"chain": "네트워크", "ticker": "코인", "height": "최근 블록 높이", "elapsed": "마지막 블록 경과", "rpc": "정상 RPC", "level": "이상 단계", "status": "상태"}
+        widths = {"chain": 190, "ticker": 65, "height": 145, "elapsed": 125, "rpc": 75, "level": 90, "status": 145}
         for col in columns:
             self.table.heading(col, text=labels[col])
             self.table.column(col, width=widths[col], anchor="center")
@@ -158,7 +158,7 @@ class DesktopMonitor:
         for s in statuses:
             if s.error:
                 errors += 1
-                values = (s.chain_name, s.ticker, "-", "-", "-", f"RPC 오류: {s.error[:55]}")
+                values = (s.chain_name, s.ticker, "-", "-", f"{s.rpc_success_count}/{s.rpc_endpoint_count}", "-", f"RPC 오류: {s.error[:55]}")
                 tag = "error"
             else:
                 if s.anomaly_level != AnomalyLevel.NONE:
@@ -168,7 +168,7 @@ class DesktopMonitor:
                 elapsed = f"{s.seconds_since_last_block:.1f}초" if block else "-"
                 level = s.anomaly_level.value.upper()
                 status = "정상" if s.anomaly_level == AnomalyLevel.NONE else "블록 지연 의심"
-                values = (s.chain_name, s.ticker, height, elapsed, level, status)
+                values = (s.chain_name, s.ticker, height, elapsed, f"{s.rpc_success_count}/{s.rpc_endpoint_count}", level, status)
                 tag = s.anomaly_level.value if s.anomaly_level.value != "none" else "ok"
             self.table.insert("", "end", values=values, tags=(tag,))
         self.summary.config(text=f"등록 네트워크 {len(statuses)}개 | 이상 {anomalies}개 | RPC 오류 {errors}개 | {POLL_SECONDS}초 간격")
