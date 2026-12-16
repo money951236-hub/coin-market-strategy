@@ -105,13 +105,30 @@ def probe_bithumb_network_info():
         return {"endpoint": url, "ok": False,
                 "error": f"{type(exc).__name__}: {str(exc)[:200]}"}
 
+def map_bithumb_network_catalog(catalog, configured_chains):
+    """Map exchange network identifiers against the full catalogue, not a diagnostic subset."""
+    rows = []
+    for item in catalog:
+        net_type = item.get("net_type")
+        resolved = app.resolve_exchange_network({"net_type": net_type}, configured_chains) if net_type else None
+        rows.append({
+            "net_type": net_type,
+            "net_name": item.get("net_name"),
+            "chain_id": resolved["chain_id"] if resolved else None,
+            "chain_name": resolved["name"] if resolved else None,
+        })
+    return rows
+
+
 def main():
     config = json.loads((ROOT / "chains.json").read_text(encoding="utf-8"))
-    chains = config["chains"]
+    all_chains = config["chains"]
+    chains = all_chains
     # CI focuses live progression diagnostics on the two chains currently under
-    # investigation. The desktop app still monitors the full configured catalogue.
+    # investigation. Exchange network identifiers must still be resolved against
+    # the full configured catalogue, never the targeted RPC subset.
     if os.getenv("CHAINPULSE_TARGETED_ONLY") == "1":
-        chains = [c for c in chains if c.get("chain_id") in ("ecash", "initia")]
+        chains = [c for c in all_chains if c.get("chain_id") in ("ecash", "initia")]
     with concurrent.futures.ThreadPoolExecutor(max_workers=32) as pool:
         results = list(pool.map(probe, chains))
 
@@ -166,22 +183,14 @@ def main():
 
     bithumb_network_info = probe_bithumb_network_info()
     bithumb_catalog = bithumb_network_info.get("network_catalog", [])
-    bithumb_mapping = []
-    for item in bithumb_catalog:
-        net_type = item.get("net_type")
-        resolved = app.resolve_exchange_network({"net_type": net_type}, chains) if net_type else None
-        bithumb_mapping.append({
-            "net_type": net_type,
-            "net_name": item.get("net_name"),
-            "chain_id": resolved["chain_id"] if resolved else None,
-            "chain_name": resolved["name"] if resolved else None,
-        })
+    bithumb_mapping = map_bithumb_network_catalog(bithumb_catalog, all_chains)
     bithumb_mapped = [item for item in bithumb_mapping if item["chain_id"]]
     bithumb_unmapped = [item for item in bithumb_mapping if not item["chain_id"]]
     report = {
         "checked_at_utc": datetime.now(timezone.utc).isoformat(),
         "meaning": "Endpoint reachability snapshot only; not proof of chain health or halt.",
         "network_count": len(chains),
+        "configured_chain_count": len(all_chains),
         "networks": [],
         "targeted_progression_observations": {
             "observation_window_seconds": round(actual_observation_window, 1),
