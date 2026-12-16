@@ -36,7 +36,8 @@ def build_exchange_readonly_token(exchange, access_key, secret_key, nonce=None, 
     payload = {"access_key": access_key, "nonce": nonce or str(uuid.uuid4())}
     if exchange == "Bithumb":
         payload["timestamp"] = int(timestamp_ms if timestamp_ms is not None else time.time() * 1000)
-    return jwt.encode(payload, secret_key, algorithm="HS256")
+    algorithm = "HS512" if exchange == "Upbit" else "HS256"
+    return jwt.encode(payload, secret_key, algorithm=algorithm)
 
 
 def validate_exchange_wallet_status(payload):
