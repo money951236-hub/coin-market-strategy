@@ -41,6 +41,8 @@ class SignalEmitter:
         halt_type: str = "unexpected",
         severity: str = "critical",
         confidence: str = "high",
+        rpc_success_count: int = 0,
+        rpc_endpoint_count: int = 0,
     ) -> dict:
         """Emit a block_halt signal."""
         now = datetime.now(timezone.utc)
@@ -60,6 +62,8 @@ class SignalEmitter:
             "halt_type": halt_type,
             "severity": severity,
             "confidence": confidence,
+            "rpc_success_count": int(rpc_success_count),
+            "rpc_endpoint_count": int(rpc_endpoint_count),
             "detected_at": now.isoformat(),
         }
 
