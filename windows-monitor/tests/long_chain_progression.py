@@ -1,0 +1,92 @@
+"""Long-window public RPC progression check for eCash and Initia.
+
+This is diagnostic-only. A stable height over a short window is not a halt
+verdict; this report records actual sample timestamps and provider agreement.
+"""
+import concurrent.futures
+import json
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+TESTS = Path(__file__).resolve().parent
+sys.path.insert(0, str(TESTS))
+sys.path.insert(0, str(ROOT))
+from live_rpc_smoke import probe
+
+OUT = ROOT / "long_chain_progression_report.json"
+TARGETS = {"ecash", "initia"}
+SAMPLE_INTERVAL_SECONDS = 60
+RECHECKS = 10  # initial sample + 10 rechecks = approximately 10 minutes
+
+
+def iso_now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def main():
+    config = json.loads((ROOT / "chains.json").read_text(encoding="utf-8"))
+    chains = [c for c in config["chains"] if c.get("chain_id") in TARGETS]
+    report = {
+        "started_at_utc": iso_now(),
+        "sample_interval_seconds": SAMPLE_INTERVAL_SECONDS,
+        "planned_samples_per_chain": RECHECKS + 1,
+        "meaning": (
+            "Long-window diagnostic only. RPC agreement and block timestamps "
+            "are evidence, not a standalone consensus-level halt determination."
+        ),
+        "chains": {c["chain_id"]: [] for c in chains},
+    }
+
+    def save():
+        report["updated_at_utc"] = iso_now()
+        OUT.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    for sample_number in range(RECHECKS + 1):
+        if sample_number:
+            time.sleep(SAMPLE_INTERVAL_SECONDS)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, len(chains))) as pool:
+            results = list(pool.map(probe, chains))
+        for chain, endpoints in results:
+            valid_times = [e.get("sampled_at_utc") for e in endpoints if e.get("sampled_at_utc")]
+            sample_time = max(valid_times) if valid_times else iso_now()
+            from app import summarize_rpc_endpoint_heights
+            report["chains"][chain["chain_id"]].append({
+                "sample_number": sample_number,
+                "sampled_at_utc": sample_time,
+                "height_consensus": summarize_rpc_endpoint_heights(endpoints),
+                "endpoints": endpoints,
+            })
+        # Persist each round so a later interruption still leaves useful evidence.
+        save()
+
+    all_times = [
+        datetime.fromisoformat(s["sampled_at_utc"])
+        for samples in report["chains"].values() for s in samples
+    ]
+    report["actual_observation_window_seconds"] = (
+        round((max(all_times) - min(all_times)).total_seconds(), 1)
+        if len(all_times) >= 2 else 0
+    )
+    for samples in report["chains"].values():
+        times = [datetime.fromisoformat(s["sampled_at_utc"]) for s in samples]
+        heights = [s["height_consensus"].get("latest_height") for s in samples]
+        report["chain_summaries"] = report.get("chain_summaries", {})
+        report["chain_summaries"][next(
+            key for key, value in report["chains"].items() if value is samples
+        )] = {
+            "first_height": next((h for h in heights if h is not None), None),
+            "last_height": next((h for h in reversed(heights) if h is not None), None),
+            "height_changed": len({h for h in heights if h is not None}) > 1,
+            "actual_window_seconds": round((max(times) - min(times)).total_seconds(), 1)
+                if len(times) >= 2 else 0,
+        }
+    report["completed_at_utc"] = iso_now()
+    save()
+    print(json.dumps(report.get("chain_summaries", {}), ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()
