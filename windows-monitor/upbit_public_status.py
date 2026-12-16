@@ -72,14 +72,14 @@ def parse_wallet_status_dom(html: str) -> list[dict]:
         if len(cells) < 6:
             continue
         currency_text = cells[1].strip()
-        match = re.search(r"([A-Z0-9_]{1,20})\\s*$", currency_text.upper())
+        match = re.search(r"([A-Z0-9_]{1,20})\s*$", currency_text.upper())
         currency = match.group(1) if match else ""
         network_name = cells[2].strip()
         if not currency or not network_name or currency in {"COIN", "CURRENCY"}:
             continue
         state_text = cells[3].strip()
         height_digits = re.sub(r"[^0-9]", "", cells[4])
-        elapsed_match = re.search(r"(\\d+)", cells[5])
+        elapsed_match = re.search(r"(\d+)", cells[5])
         wallet_label = cells[0].strip()
         rows.append({
             "currency": currency,
