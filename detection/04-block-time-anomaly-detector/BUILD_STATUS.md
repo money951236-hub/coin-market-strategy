@@ -9,9 +9,9 @@ The Windows GitHub Actions workflow builds a single-file GUI executable with PyI
 - Public Upbit and Bithumb market-list discovery without private account API keys.
 - Exact exchange+market network mappings are read from config/asset_networks.json.
 - Unknown and ambiguous markets remain unverified; ticker similarity is not treated as network proof.
-- 29 network adapters are configured in config/chains.json; this is network-level support, not proof that every exchange-listed asset is mapped.
+- 30 network adapters are configured in config/chains.json; this is network-level support, not proof that every exchange-listed asset is mapped.
 - Bitcoin and Ethereum mainnet tip monitoring are supported through public explorer/RPC APIs.
-- Hive monitoring reads the latest head block and UTC block time from two public HTTPS API nodes listed by the official Hive developer portal.
+- VeChainThor monitoring reads the best block and timestamp from two public HTTPS nodes listed by official VeChain documentation; Upbit KRW-VET is mapped to VeChainThor based on Upbit's official wallet status.\n- Hive monitoring reads the latest head block and UTC block time from two public HTTPS API nodes listed by the official Hive developer portal.
 - TRON monitoring cross-checks the latest FullNode block against the solidified block view using PublicNode's free, shared HTTP endpoints; the solidified view is expected to lag.
 - XRP Ledger monitoring uses the latest validated ledger sequence from two public XRPL JSON-RPC servers; missing timestamps use the local observed-height clock.
 - BNB Smart Chain, Base, and Kaia have been added as EVM networks with configured chain-ID checks and two public RPC endpoints each. BNB's exact Upbit and Bithumb markets are mapped to BNB Smart Chain based on official exchange network/listing information.
@@ -21,7 +21,7 @@ The Windows GitHub Actions workflow builds a single-file GUI executable with PyI
 
 ## Important limitations
 - The reviewed mapping registry is intentionally incomplete. Only assets explicitly mapped in config/asset_networks.json are considered mapped.
-- BTC and ETH native markets plus Upbit KRW/BTC/USDT BNB markets, Bithumb KRW-BNB, Upbit KRW-XRP, Upbit/Bithumb KRW-TRX, and 13 additional Upbit native-network markets, Upbit KRW-HIVE, and six verified TRON token markets are explicitly mapped (31 exact market records total). Other ERC-20 assets and multi-network tokens still need per-market verification.
+- BTC and ETH native markets plus Upbit KRW/BTC/USDT BNB markets, Bithumb KRW-BNB, Upbit KRW-XRP, Upbit/Bithumb KRW-TRX, and 13 additional Upbit native-network markets, Upbit KRW-HIVE, six verified TRON token markets, and Upbit KRW-VET are explicitly mapped (32 exact market records total). Other ERC-20 assets and multi-network tokens still need per-market verification.
 - Upbit's official wallet/block-status API requires authentication; Bithumb's wallet status is also a private API feature. The app does not silently use private exchange APIs. Official public exchange notices and wallet-status pages can verify selected mappings, but do not provide a complete machine-readable network registry through unauthenticated APIs.
 - A market appearing in the exchange list does not mean its chain is covered.
 - EVM RPC endpoints are checked with `eth_chainId` against the configured network ID before block data is accepted.
