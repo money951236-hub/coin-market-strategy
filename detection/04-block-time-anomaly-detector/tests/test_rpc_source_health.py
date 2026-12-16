@@ -41,6 +41,7 @@ class TestRpcSourceHealth(unittest.TestCase):
         self.assertIsNone(status.error)
         self.assertEqual(status.rpc_success_count, 1)
         self.assertEqual(status.rpc_endpoint_count, 2)
+        self.assertFalse(status.rpc_heights_agree)
 
     def test_counts_both_healthy_endpoints(self):
         monitor = self._monitor(["https://rpc-a.example", "https://rpc-b.example"])
@@ -54,6 +55,20 @@ class TestRpcSourceHealth(unittest.TestCase):
 
         self.assertEqual(status.rpc_success_count, 2)
         self.assertEqual(status.rpc_endpoint_count, 2)
+        self.assertTrue(status.rpc_heights_agree)
+
+    def test_disagreeing_heights_are_not_marked_as_agreement(self):
+        monitor = self._monitor(["https://rpc-a.example", "https://rpc-b.example"])
+
+        def fetch(_client, endpoint):
+            height = 500 if endpoint.endswith("rpc-a.example") else 503
+            return BlockInfo(height=height, timestamp=0.0, chain_id="")
+
+        monitor._fetcher = fetch
+        status = monitor.poll()
+
+        self.assertEqual(status.rpc_success_count, 2)
+        self.assertFalse(status.rpc_heights_agree)
 
     def test_all_endpoint_failures_are_reported_as_zero_healthy(self):
         monitor = self._monitor(["https://rpc-a.example", "https://rpc-b.example"])
@@ -67,6 +82,7 @@ class TestRpcSourceHealth(unittest.TestCase):
         self.assertIsNotNone(status.error)
         self.assertEqual(status.rpc_success_count, 0)
         self.assertEqual(status.rpc_endpoint_count, 2)
+        self.assertFalse(status.rpc_heights_agree)
 
 
 if __name__ == "__main__":
