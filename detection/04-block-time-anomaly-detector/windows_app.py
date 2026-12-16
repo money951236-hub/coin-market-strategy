@@ -264,8 +264,10 @@ class DesktopMonitor:
                 f"{ticker} 네트워크에서 블록 생성 중단이 의심됩니다.\n"
                 f"네트워크: {signal.get('chain')}\n"
                 f"마지막 블록 높이: {signal.get('last_block_height')}\n"
-                f"마지막 블록 이후: {signal.get('seconds_since_last_block')}초\n\n"
-                "RPC 장애 가능성도 있으므로 다른 탐색기/RPC로 교차 확인하세요.",
+                f"마지막 블록 이후: {signal.get('seconds_since_last_block')}초\n"
+                f"정상 응답 RPC: {signal.get('rpc_success_count', 0)}/{signal.get('rpc_endpoint_count', 0)}개\n"
+                f"판정 신뢰도: {signal.get('confidence', 'medium')}\n\n"
+                "공개 RPC 장애 가능성도 있으므로 거래소 출금 공지와 다른 탐색기로 교차 확인하세요.",
                 parent=self.root,
             )
         elif signal.get("signal_type") == "chain_resumed":
