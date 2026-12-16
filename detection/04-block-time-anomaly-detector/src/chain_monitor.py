@@ -13,7 +13,7 @@ from __future__ import annotations
 import logging
 import time
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 from typing import Any
 
@@ -112,6 +112,32 @@ def _fetch_evm(client: httpx.Client, url: str) -> BlockInfo:
     height = int(result["number"], 16)
     timestamp = int(result["timestamp"], 16)
     return BlockInfo(height=height, timestamp=float(timestamp), chain_id="")
+
+
+def _fetch_hive(client: httpx.Client, url: str) -> BlockInfo:
+    """Fetch Hive's latest head block and UTC block timestamp over JSON-RPC."""
+    payload = {
+        "jsonrpc": "2.0",
+        "method": "condenser_api.get_dynamic_global_properties",
+        "params": [],
+        "id": 1,
+    }
+    resp = client.post(url, json=payload, timeout=REQUEST_TIMEOUT)
+    resp.raise_for_status()
+    data = resp.json()
+    result = data.get("result")
+    if not isinstance(result, dict):
+        raise ValueError("Hive endpoint did not return dynamic global properties")
+    if "head_block_number" not in result or "time" not in result:
+        raise ValueError("Hive response is missing head block number or time")
+    height = int(result["head_block_number"])
+    block_time = datetime.fromisoformat(str(result["time"]).replace("Z", "+00:00"))
+    if block_time.tzinfo is None:
+        block_time = block_time.replace(tzinfo=timezone.utc)
+    timestamp = block_time.timestamp()
+    if height <= 0 or timestamp <= 0:
+        raise ValueError("Hive block height and timestamp must be positive")
+    return BlockInfo(height=height, timestamp=timestamp, chain_id="")
 
 
 def _fetch_tron(client: httpx.Client, url: str) -> BlockInfo:
@@ -344,6 +370,7 @@ FETCHERS: dict[str, Any] = {
     "bitcoin_explorer": _fetch_bitcoin,
     "xrpl": _fetch_xrpl,
     "tron": _fetch_tron,
+    "hive": _fetch_hive,
 }
 
 
