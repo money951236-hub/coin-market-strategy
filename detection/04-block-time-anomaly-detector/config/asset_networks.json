@@ -89,6 +89,17 @@
       "verification_source": "Bithumb official notice 1656031/1654569 listing BNB under BNB Smart Chain network assets",
       "verified_at": "2026-12-16",
       "confidence": "high"
+    },
+    {
+      "exchange": "Upbit",
+      "market": "KRW-XRP",
+      "ticker": "XRP",
+      "network_id": "xrpl",
+      "mapping_type": "native",
+      "contract_address": null,
+      "verification_source": "Upbit official wallet status page identifies XRP as XRP Ledger; Upbit public market-list API documents current trading-pair codes",
+      "verified_at": "2026-12-16",
+      "confidence": "high"
     }
   ]
 }
