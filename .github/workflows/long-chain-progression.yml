@@ -27,9 +27,21 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r windows-monitor/requirements.txt
+      - name: Probe Validity public explorer API (read-only)
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          python windows-monitor/tests/probe_validity_public_api.py
       - name: Observe eCash and Initia for approximately 30 minutes
         run: |
           python windows-monitor/tests/long_chain_progression.py
+      - name: Upload Validity public API discovery report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChainPulse-Validity-Public-API-Probe
+          path: windows-monitor/validity_public_api_probe.json
+          if-no-files-found: warn
       - name: Upload long-window RPC report
         if: always()
         uses: actions/upload-artifact@v4
