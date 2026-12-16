@@ -9,8 +9,9 @@ The Windows GitHub Actions workflow builds a single-file GUI executable with PyI
 - Public Upbit and Bithumb market-list discovery without private account API keys.
 - Exact exchange+market network mappings are read from config/asset_networks.json.
 - Unknown and ambiguous markets remain unverified; ticker similarity is not treated as network proof.
-- 31 network adapters are configured in config/chains.json; this is network-level support, not proof that every exchange-listed asset is mapped.
+- 32 network adapters are configured in config/chains.json; this is network-level support, not proof that every exchange-listed asset is mapped.
 - Bitcoin and Ethereum mainnet tip monitoring are supported through public explorer/RPC APIs.
+- Dogecoin monitoring reads the current height and block timestamp via Bitcoin-style JSON-RPC from two public endpoints; Upbit and Bithumb KRW-DOGE are mapped to Dogecoin mainnet.
 - Hedera monitoring reads the latest block number and consensus timestamp from the public Hedera-operated Mirror Node REST API; Upbit KRW-HBAR is mapped to Hedera based on the official wallet status.
 - VeChainThor monitoring reads the best block and timestamp from two public HTTPS nodes listed by official VeChain documentation; Upbit KRW-VET and KRW-VTHO are mapped to VeChainThor based on Upbit's official wallet status.
 - Hive monitoring reads the latest head block and UTC block time from two public HTTPS API nodes listed by the official Hive developer portal.
