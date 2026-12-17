@@ -895,14 +895,17 @@
       "ticker": "WLD",
       "rpc_type": "evm",
       "rpc_endpoints": [
-        "https://worldchain-mainnet.g.alchemy.com/public"
+        "https://480.rpc.thirdweb.com",
+        "https://worldchain.drpc.org"
       ],
       "avg_block_time": 2,
       "tickers_affected": [
         "WLD"
       ],
       "stall_multiplier": 4,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 480,
+      "confidence_note": "Chain ID 480 verified and block progression observed across three samples on thirdweb and dRPC on 2026-12-17 UTC. Runtime verifies chain ID before each height read; public RPC providers may still fail independently."
     },
     {
       "chain_id": "bob",
