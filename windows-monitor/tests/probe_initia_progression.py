@@ -135,6 +135,7 @@ def main() -> int:
                 for item in samples
             ]
             for chain_id, samples in observations.items()
+            if chain_id != "initia_rest_diagnostics"
         },
         "output": str(output),
     }, ensure_ascii=False, indent=2))
