@@ -21,6 +21,7 @@ import httpx
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import app
+from upbit_public_status import parse_wallet_status_dom
 
 URL = "https://www.upbit.com/service_center/wallet_status"
 HEADERS = {
@@ -105,35 +106,8 @@ def find_edge_executable():
 
 
 def parse_wallet_rows(html):
-    parser = WalletTableParser()
-    parser.feed(html)
-    rows = []
-    for cells in parser.rows:
-        if len(cells) < 6:
-            continue
-        # The official page's visible table columns are wallet state, currency,
-        # network name, block state, block height, elapsed minutes, and notice.
-        currency_text = cells[1]
-        ticker_match = re.search(r"([A-Z0-9]{1,16})\s*$", currency_text.upper())
-        ticker = ticker_match.group(1) if ticker_match else currency_text.strip().upper()
-        block_text = cells[3].strip()
-        block_map = {
-            "정상": "normal", "지연": "delayed", "비활성": "inactive", "대기중": "waiting",
-            "normal": "normal", "delayed": "delayed", "inactive": "inactive", "waiting": "waiting",
-        }
-        height_digits = re.sub(r"[^0-9]", "", cells[4])
-        elapsed_match = re.search(r"(\d+)", cells[5])
-        rows.append({
-            "currency": ticker,
-            "currency_label": currency_text,
-            "network_name": cells[2].strip(),
-            "block_state": block_map.get(block_text.lower(), block_map.get(block_text, "unknown")),
-            "block_height": int(height_digits) if height_digits else None,
-            "block_elapsed_minutes": int(elapsed_match.group(1)) if elapsed_match else None,
-            "wallet_state_label": cells[0].strip(),
-            "notice": cells[6].strip() if len(cells) > 6 else "",
-        })
-    return rows
+    """Use the same tested parser as the Windows app; keep probe counts consistent."""
+    return parse_wallet_status_dom(html)
 
 
 def render_public_page_with_edge(url):
