@@ -6,6 +6,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import app
 from upbit_public_status import parse_wallet_status_dom
+from probe_upbit_public_page import parse_wallet_rows
 
 
 class UpbitPublicStatusTests(unittest.TestCase):
@@ -30,6 +31,18 @@ class UpbitPublicStatusTests(unittest.TestCase):
         self.assertIsNone(rows[1]["block_height"])
         self.assertIsNone(rows[1]["block_elapsed_minutes"])
         self.assertEqual(rows[1]["wallet_state"], "withdraw_only")
+
+    def test_public_page_probe_reuses_runtime_parser(self):
+        html = """
+        <table><tbody>
+          <tr><th>입출금 현황</th><th>코인</th><th>네트워크</th><th>블록 상태</th><th>블록높이</th><th>블록 업데이트</th><th>비고</th></tr>
+          <tr><td>입출금</td><td>TEST_1</td><td>Ethereum</td><td>정상</td><td>1,234</td><td>1,234분 전</td><td>-</td></tr>
+        </tbody></table>
+        """
+        rows = parse_wallet_rows(html)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["currency"], "TEST_1")
+        self.assertEqual(rows[0]["block_elapsed_minutes"], 1234)
 
     def test_parses_elapsed_time_units_without_truncating_values(self):
         from upbit_public_status import parse_elapsed_minutes
