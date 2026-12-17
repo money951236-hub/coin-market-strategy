@@ -8,6 +8,24 @@ import app
 
 
 class RpcConsensusSummaryTests(unittest.TestCase):
+    def test_lower_rpc_tip_does_not_replace_verified_height(self):
+        state = {"height": 1005, "changed": 123.0, "stalls": 8, "halt": False, "confirmed": True}
+        preserved = app.record_rpc_height_rollback(state)
+        self.assertEqual(preserved, 1005)
+        self.assertEqual(state["height"], 1005)
+        self.assertEqual(state["changed"], 123.0)
+        self.assertEqual(state["stalls"], 8)
+        self.assertTrue(state["confirmed"])
+        self.assertEqual(state["rollback_observations"], 1)
+
+    def test_repeated_lower_rpc_tips_are_counted_without_resetting_progress_clock(self):
+        state = {"height": 2000, "changed": 456.0, "stalls": 3}
+        self.assertEqual(app.record_rpc_height_rollback(state), 2000)
+        self.assertEqual(app.record_rpc_height_rollback(state), 2000)
+        self.assertEqual(state["rollback_observations"], 2)
+        self.assertEqual(state["changed"], 456.0)
+        self.assertEqual(state["stalls"], 3)
+
     def test_multiple_disagreeing_endpoints_defer_stall_assessment(self):
         self.assertTrue(app.should_defer_stall_assessment(2, 1))
         self.assertTrue(app.should_defer_stall_assessment(3, 1))
