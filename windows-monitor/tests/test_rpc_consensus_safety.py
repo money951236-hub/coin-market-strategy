@@ -185,7 +185,7 @@ class DgbValMappingSafetyTests(unittest.TestCase):
                 {"currency": "DGB", "net_type": "DGB"},
                 {"currency": "VAL", "net_type": "VAL"},
             ],
-        }, chains)
+        }, chains, {"DGB", "VAL"})
         self.assertEqual(summary["mapped_pair_count"], 0)
         self.assertEqual(summary["unmapped_pair_count"], 2)
 
