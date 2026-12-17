@@ -163,8 +163,11 @@ def fetch_upbit_public_wallet_status(timeout_seconds: int = 60) -> list[dict]:
             detail = (result.stderr or "Edge 실행 실패")[-300:]
             raise RuntimeError(f"업비트 공개 페이지 렌더링 실패: {detail}")
         rows = parse_wallet_status_dom(result.stdout or "")
-        if len(rows) < 3:
+        # The live page normally contains hundreds of asset/network rows.
+        # Reject a partially rendered table so a transient browser failure cannot
+        # erase a previously complete exchange-to-chain mapping.
+        if len(rows) < 100:
             raise RuntimeError(
-                f"업비트 공개 페이지에서 표 데이터를 충분히 읽지 못했습니다. 추출 행: {len(rows)}"
+                f"업비트 공개 페이지 표가 일부만 렌더링된 것으로 보여 갱신을 보류합니다. 추출 행: {len(rows)}"
             )
         return rows
