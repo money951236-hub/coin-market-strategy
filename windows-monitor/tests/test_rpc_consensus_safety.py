@@ -189,9 +189,15 @@ class DgbValMappingSafetyTests(unittest.TestCase):
         self.assertEqual(summary["mapped_pair_count"], 0)
         self.assertEqual(summary["unmapped_pair_count"], 2)
 
-    def test_qkc_remains_explicitly_unmapped(self):
+    def test_qkc_exchange_network_maps_to_documented_quarkchain_family(self):
         config_path = Path(__file__).resolve().parents[1] / "chains.json"
         chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        targets = app.resolve_exchange_networks({"currency": "QKC", "net_type": "QKC"}, chains)
+        self.assertEqual(len(targets), 9)
+        self.assertEqual(
+            {chain["chain_id"] for chain in targets},
+            {"qkc_root", *(f"qkc_shard_{i}" for i in range(8))},
+        )
         self.assertIsNone(app.resolve_exchange_network({"currency": "QKC", "net_type": "QKC"}, chains))
 
     def test_configured_rpc_endpoints_do_not_duplicate_hostnames_within_a_chain(self):
