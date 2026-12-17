@@ -46,6 +46,30 @@ class _WalletTableParser(HTMLParser):
             self._cell = None
 
 
+def parse_elapsed_minutes(value: str) -> int | None:
+    """Convert explicit elapsed-time units to minutes; never guess a bare number."""
+    text = (value or "").strip().lower().replace(",", "").replace(" ", "")
+    if not text or text in {"-", "—", "없음", "방금", "방금전", "justnow"}:
+        return 0 if text in {"방금", "방금전", "justnow"} else None
+
+    units = [
+        (r"(\\d+)일|(?:\\d+)days?", 1440),
+        (r"(\\d+)시간|(?:\\d+)hours?", 60),
+        (r"(\\d+)분|(?:\\d+)minutes?|(?:\\d+)mins?", 1),
+        (r"(\\d+)초|(?:\\d+)seconds?|(?:\\d+)secs?", 1 / 60),
+        (r"(\\d+)주|(?:\\d+)weeks?", 10080),
+    ]
+    total = 0.0
+    found = False
+    for pattern, multiplier in units:
+        for match in re.finditer(pattern, text):
+            number = re.search(r"\\d+", match.group(0))
+            if number:
+                total += int(number.group(0)) * multiplier
+                found = True
+    return max(0, int(total)) if found else None
+
+
 def parse_wallet_status_dom(html: str) -> list[dict]:
     """Parse official visible wallet-status table rows; never infer a chain from a ticker."""
     parser = _WalletTableParser()
@@ -79,7 +103,7 @@ def parse_wallet_status_dom(html: str) -> list[dict]:
             continue
         state_text = cells[3].strip()
         height_digits = re.sub(r"[^0-9]", "", cells[4])
-        elapsed_match = re.search(r"(\d+)", cells[5])
+        elapsed_minutes = parse_elapsed_minutes(cells[5])
         wallet_label = cells[0].strip()
         rows.append({
             "currency": currency,
@@ -87,7 +111,7 @@ def parse_wallet_status_dom(html: str) -> list[dict]:
             "network_name": network_name,
             "block_state": state_map.get(state_text, "unknown"),
             "block_height": int(height_digits) if height_digits else None,
-            "block_elapsed_minutes": int(elapsed_match.group(1)) if elapsed_match else None,
+            "block_elapsed_minutes": elapsed_minutes,
             "wallet_state": wallet_map.get(wallet_label, "unknown"),
             "wallet_state_label": wallet_label,
             "notice": cells[6].strip() if len(cells) > 6 else "",
