@@ -61,6 +61,19 @@ class StallThresholdTests(unittest.TestCase):
         self.assertEqual(app.stall_threshold_seconds({"avg_block_time": 2}), 600)
         self.assertEqual(app.stall_threshold_seconds({}), 600)
 
+    def test_ecash_and_initia_thresholds_match_long_window_observations(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        by_id = {chain["chain_id"]: chain for chain in chains}
+        ecash = by_id["ecash"]
+        initia = by_id["initia"]
+        self.assertEqual(app.stall_threshold_seconds(ecash), 1800)
+        self.assertEqual(app.stall_threshold_seconds(initia), 600)
+        self.assertEqual(ecash["rpc_type"], "bitcoin_esplora")
+        self.assertEqual(initia["rpc_type"], "tendermint")
+        self.assertGreaterEqual(len(ecash["rpc_endpoints"]), 2)
+        self.assertGreaterEqual(len(initia["rpc_endpoints"]), 2)
+
     def test_bitcoin_and_bitcoin_cash_get_longer_thresholds(self):
         config_path = Path(__file__).resolve().parents[1] / "chains.json"
         chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
