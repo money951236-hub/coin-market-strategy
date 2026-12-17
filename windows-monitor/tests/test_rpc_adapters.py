@@ -394,7 +394,7 @@ class RpcConsensusTests(unittest.TestCase):
     def test_monitor_defers_stall_detection_on_multi_rpc_disagreement(self):
         source=(Path(__file__).resolve().parents[1] / "app.py").read_text(encoding="utf-8")
         self.assertIn("should_defer_stall_assessment(len(good), agreeing)", source)
-        self.assertIn("RPC {metric_label} 불일치 · 중단 판정 보류", source)
+        self.assertIn('f"{provider_label} {metric_label} 불일치 · 중단 판정 보류', source)
 
 
 class ChainConfigTests(unittest.TestCase):
@@ -416,7 +416,7 @@ class ChainConfigTests(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         supported = {"evm", "quarkchain_root", "ardor_status", "tendermint", "solana", "sui_graphql", "aptos", "tezos",
                      "algorand", "cardano", "substrate", "bitcoin_esplora",
-                     "tron", "xrpl", "near", "stellar_horizon", "stellar_soroban", "hedera_mirror", "vechain_rest", "dogecoin_jsonrpc", "dogecoin_blockcypher", "bch_bitcore", "bch_biggestfan", "bch_blockchair", "qtum_info", "wax_get_info", "steem_dynamic_properties", "waves_height", "iost_chain_info", "aelf_block_height", "ckb_tip", "hive_dynamic_properties", "ontology", "neo_jsonrpc", "multiversx_status", "arweave_info", "filecoin_chain_head", "stacks_info", "iota_checkpoint", "starknet_block", "ton_masterchain", "antelope_info", "bitcoin_jsonrpc", "casper_jsonrpc", "mina_graphql", "ark_public_api", "ardor_status", "sia_explorer_tip", "icp_subnet_blocks", "canton_latest_round", "payprotocol_blockheight", "luniverse_evm"}
+                     "tron", "xrpl", "near", "stellar_horizon", "stellar_soroban", "hedera_mirror", "vechain_rest", "dogecoin_jsonrpc", "dogecoin_blockcypher", "bch_bitcore", "bch_biggestfan", "bch_blockchair", "qtum_info", "wax_get_info", "steem_dynamic_properties", "waves_height", "iost_chain_info", "aelf_block_height", "ckb_tip", "hive_dynamic_properties", "ontology", "neo_jsonrpc", "multiversx_status", "arweave_info", "filecoin_chain_head", "stacks_info", "iota_checkpoint", "starknet_block", "ton_masterchain", "antelope_info", "bitcoin_jsonrpc", "casper_jsonrpc", "mina_graphql", "ark_public_api", "ardor_status", "sia_explorer_tip", "icp_subnet_blocks", "canton_latest_round", "payprotocol_blockheight", "luniverse_evm", "explorer_getblockcount"}
         self.assertTrue(all(chain["rpc_type"] in supported for chain in chains))
         self.assertTrue(all(chain.get("rpc_endpoints") for chain in chains))
         self.assertTrue(all(float(chain.get("stall_multiplier", 0)) > 0 for chain in chains))
