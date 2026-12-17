@@ -1141,8 +1141,11 @@ def resolve_exchange_network(item, chains):
     return None
 
 
-def apply_bithumb_asset_networks(payload, chains):
-    """Attach exchange-confirmed Bithumb assets to chains using exact net_type values."""
+def apply_bithumb_asset_networks(payload, chains, market_tickers):
+    """Attach only currently listed Bithumb assets to chains using exact net_type values."""
+    market = {str(ticker).strip().upper() for ticker in (market_tickers or set()) if str(ticker).strip()}
+    if not market:
+        raise ValueError("빗썸 현재 거래지원 종목 목록을 확인하지 못했습니다.")
     if not isinstance(payload, dict) or str(payload.get("status", "")) != "0000":
         raise ValueError("빗썸 공개 네트워크 조회 응답이 올바르지 않습니다.")
     data = payload.get("data")
@@ -1162,13 +1165,17 @@ def apply_bithumb_asset_networks(payload, chains):
                                 for item in value.values() if isinstance(item, dict))
     else:
         raise ValueError("빗썸 공개 네트워크 조회 결과에 자산 목록이 없습니다.")
+    # Rebuild this exchange's live asset sets on every refresh so delisted
+    # tickers cannot remain attached from an earlier snapshot.
+    for chain in chains:
+        chain.pop("bithumb_assets", None)
     by_currency = set()
     observed_pairs = set()
     mapped_pairs = set()
     for item in rows:
         currency = str(item.get("currency") or "").strip().upper()
         net_type = str(item.get("net_type") or "").strip()
-        if not currency or not net_type:
+        if not currency or not net_type or currency not in market:
             continue
         by_currency.add(currency)
         observed_pairs.add((currency, net_type))
@@ -1187,8 +1194,8 @@ def apply_bithumb_asset_networks(payload, chains):
             for chain in chain_targets:
                 chain.setdefault("bithumb_assets", set()).add(currency)
             mapped_pairs.add((currency, net_type))
-    if not rows:
-        raise ValueError("빗썸 공개 네트워크 조회 결과가 비어 있습니다.")
+    if not observed_pairs:
+        raise ValueError("현재 거래지원 종목과 일치하는 빗썸 네트워크 정보가 없습니다.")
     unmapped_pairs = sorted(observed_pairs - mapped_pairs)
     return {"asset_count": len(by_currency), "mapped_pair_count": len(mapped_pairs),
             "unmapped_pair_count": len(unmapped_pairs),
@@ -1254,9 +1261,27 @@ class Monitor(threading.Thread):
                     last_upbit_page_refresh = now_mono
                 if now_mono - last_mapping_refresh >= MARKET_REFRESH_SECONDS:
                     try:
+                        bithumb_market_response = self.client.get(
+                            "https://api.bithumb.com/v1/market/all",
+                            params={"isDetails": "false"},
+                            headers={"Accept": "application/json"},
+                        )
+                        bithumb_market_response.raise_for_status()
+                        bithumb_markets = bithumb_market_response.json()
+                        if not isinstance(bithumb_markets, list):
+                            raise ValueError("빗썸 현재 거래지원 종목 응답 형식이 올바르지 않습니다.")
+                        bithumb_market_tickers = {
+                            str(item.get("market", "")).split("-", 1)[-1].upper()
+                            for item in bithumb_markets
+                            if isinstance(item, dict) and item.get("market")
+                        }
+                        if not bithumb_market_tickers:
+                            raise ValueError("빗썸 현재 거래지원 종목이 비어 있습니다.")
                         response = self.client.get("https://api.bithumb.com/public/assetsstatus/multichain/ALL")
                         response.raise_for_status()
-                        mapping_summary = apply_bithumb_asset_networks(response.json(), self.chains)
+                        mapping_summary = apply_bithumb_asset_networks(
+                            response.json(), self.chains, bithumb_market_tickers
+                        )
                         upbit_assets = None
                         try:
                             upbit_response = self.client.get("https://api.upbit.com/v1/market/all", headers={"Accept": "application/json"})
