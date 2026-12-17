@@ -32,6 +32,22 @@ class UpbitPublicStatusTests(unittest.TestCase):
         self.assertIsNone(rows[1]["block_elapsed_minutes"])
         self.assertEqual(rows[1]["wallet_state"], "withdraw_only")
 
+    def test_attaches_upbit_page_block_state_as_separate_advisory(self):
+        chains = [{"chain_id": "ethereum", "ticker": "ETH"}]
+        rows = [
+            {"currency": "AAA", "network_name": "Ethereum", "block_state": "normal",
+             "block_height": 123, "block_elapsed_minutes": 1, "wallet_state": "working"},
+            {"currency": "BBB", "network_name": "Ethereum", "block_state": "inactive",
+             "block_height": 123, "block_elapsed_minutes": 881, "wallet_state": "paused"},
+        ]
+        result = app.apply_upbit_public_wallet_status(rows, {"AAA", "BBB"}, chains)
+        self.assertEqual(result["status_network_count"], 1)
+        self.assertEqual(result["status_non_normal_count"], 1)
+        self.assertEqual(chains[0]["upbit_public_status"]["status"], "inactive")
+        self.assertEqual(chains[0]["upbit_public_status"]["elapsed_minutes_max"], 881)
+        self.assertEqual(chains[0]["upbit_public_status"]["heights"], [123])
+        self.assertEqual(chains[0]["upbit_public_status"]["wallet_states"], ["paused", "working"])
+
     def test_public_page_probe_reuses_runtime_parser(self):
         html = """
         <table><tbody>
