@@ -709,13 +709,20 @@ def rpc_latest_block_timestamp(client, chain, height):
     return max(timestamps) if timestamps else None
 
 
+def reset_rpc_height_rollback_candidate(state):
+    """Forget a partial reorg candidate when consecutive agreeing samples are interrupted."""
+    if state is None:
+        return
+    state.pop("rollback_candidate_height", None)
+    state["rollback_candidate_observations"] = 0
+
+
 def record_rpc_height_rollback(state, observed_height=None, agreeing=0,
                                 independent_quorum=False, required_observations=3):
     """Track a lower tip; only accept a reorg with explicitly verified independent RPC quorum."""
     state["rollback_observations"] = state.get("rollback_observations", 0) + 1
     if observed_height is None or agreeing < 2 or not independent_quorum:
-        state.pop("rollback_candidate_height", None)
-        state["rollback_candidate_observations"] = 0
+        reset_rpc_height_rollback_candidate(state)
         return {"verified_height": state.get("height"), "accepted": False, "observations": 0,
                 "independent_quorum": bool(independent_quorum)}
     candidate = state.get("rollback_candidate_height")
@@ -1170,6 +1177,7 @@ class Monitor(threading.Thread):
                         # occurred during the blind interval.
                         previous=self.state.get(c["chain_id"])
                         if previous is not None:
+                            reset_rpc_height_rollback_candidate(previous)
                             previous["rpc_lost"]=True
                         if c["chain_id"] == "canton" and any("429" in e or "Too Many Requests" in e for e in errors):
                             # Keep the explicit rate-limit status above; do not overwrite it
@@ -1185,6 +1193,9 @@ class Monitor(threading.Thread):
                     metric_label = c.get("progress_label", "높이")
                     now=time.monotonic(); key=c["chain_id"]
                     if should_defer_stall_assessment(len(good), agreeing):
+                        # A disagreement interrupts any consecutive lower-tip reorg
+                        # confirmation; stale partial evidence must not survive it.
+                        reset_rpc_height_rollback_candidate(self.state.get(key))
                         # Conflicting multi-provider tips are not sufficient evidence
                         # for a chain halt. Wait for agreement before changing the
                         # progress clock or issuing a halt alert.
