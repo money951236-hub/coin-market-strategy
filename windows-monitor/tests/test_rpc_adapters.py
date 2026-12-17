@@ -1160,3 +1160,37 @@ class EvrmoreRpcAdapterTests(unittest.TestCase):
         self.assertEqual(app.resolve_upbit_public_network_name("Evrmore", config["chains"]), chain)
         self.assertEqual(len(chain["rpc_endpoints"]), 2)
         self.assertEqual(chain["rpc_type_by_endpoint"][chain["rpc_endpoints"][1]], "kissmyhash_compat")
+
+
+class BithumbCurrentListingFilterTests(unittest.TestCase):
+    def test_bithumb_mapping_ignores_delisted_assets_and_clears_stale_sets(self):
+        chains = [{
+            "chain_id": "ethereum",
+            "ticker": "ETH",
+            "network_aliases": ["ETH", "Ethereum"],
+        }]
+        payload = {
+            "status": "0000",
+            "data": {
+                "LIVE": [{"net_type": "ETH"}],
+                "DELISTED": [{"net_type": "ETH"}],
+            },
+        }
+        summary = app.apply_bithumb_asset_networks(payload, chains, {"LIVE"})
+        self.assertEqual(summary["asset_count"], 1)
+        self.assertEqual(summary["mapped_pair_count"], 1)
+        self.assertEqual(summary["unmapped_pair_count"], 0)
+        self.assertEqual(chains[0]["bithumb_assets"], {"LIVE"})
+
+    def test_bithumb_mapping_fails_closed_when_market_list_is_empty(self):
+        chains = [{"chain_id": "ethereum", "ticker": "ETH"}]
+        payload = {"status": "0000", "data": {"LIVE": [{"net_type": "ETH"}]}}
+        with self.assertRaisesRegex(ValueError, "현재 거래지원"):
+            app.apply_bithumb_asset_networks(payload, chains, set())
+
+    def test_bithumb_mapping_removes_assets_missing_from_new_snapshot(self):
+        chains = [{"chain_id": "ethereum", "ticker": "ETH"}]
+        chains[0]["bithumb_assets"] = {"OLD"}
+        payload = {"status": "0000", "data": {"NEW": [{"net_type": "ETH"}]}}
+        app.apply_bithumb_asset_networks(payload, chains, {"NEW"})
+        self.assertEqual(chains[0]["bithumb_assets"], {"NEW"})
