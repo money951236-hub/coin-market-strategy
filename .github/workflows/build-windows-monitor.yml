@@ -90,6 +90,18 @@ jobs:
           name: ChainPulse-Upbit-Public-Page-Probe
           path: windows-monitor/upbit_public_page_probe.json
           if-no-files-found: warn
+      - name: Probe World Chain public RPC candidates and repeated progression
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          python windows-monitor/tests/probe_worldchain_rpc.py
+      - name: Upload World Chain RPC candidate diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChainPulse-WorldChain-RPC-Probe
+          path: windows-monitor/worldchain_rpc_probe.json
+          if-no-files-found: warn
       - name: Probe Grofty Scan public API
         continue-on-error: true
         timeout-minutes: 2
