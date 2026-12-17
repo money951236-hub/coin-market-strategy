@@ -69,6 +69,21 @@ class DgbValMappingSafetyTests(unittest.TestCase):
         chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
         self.assertIsNone(app.resolve_exchange_network({"currency": "QKC", "net_type": "QKC"}, chains))
 
+    def test_configured_rpc_endpoints_do_not_duplicate_hostnames_within_a_chain(self):
+        from urllib.parse import urlparse
+
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        for chain in chains:
+            with self.subTest(chain=chain.get("chain_id")):
+                endpoints = chain.get("rpc_endpoints", [])
+                hosts = [urlparse(endpoint).hostname for endpoint in endpoints]
+                self.assertTrue(all(hosts), "Every RPC endpoint must have a valid hostname")
+                self.assertEqual(
+                    len(hosts), len(set(hosts)),
+                    "Duplicate hostnames must not be counted as independent RPC providers",
+                )
+
 
 if __name__ == "__main__":
     unittest.main()
