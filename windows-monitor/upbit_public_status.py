@@ -53,17 +53,17 @@ def parse_elapsed_minutes(value: str) -> int | None:
         return 0 if text in {"방금", "방금전", "justnow"} else None
 
     units = [
-        (r"(\\d+)일|(?:\\d+)days?", 1440),
-        (r"(\\d+)시간|(?:\\d+)hours?", 60),
-        (r"(\\d+)분|(?:\\d+)minutes?|(?:\\d+)mins?", 1),
-        (r"(\\d+)초|(?:\\d+)seconds?|(?:\\d+)secs?", 1 / 60),
-        (r"(\\d+)주|(?:\\d+)weeks?", 10080),
+        (r"(\d+)일|(?:\d+)days?", 1440),
+        (r"(\d+)시간|(?:\d+)hours?", 60),
+        (r"(\d+)분|(?:\d+)minutes?|(?:\d+)mins?", 1),
+        (r"(\d+)초|(?:\d+)seconds?|(?:\d+)secs?", 1 / 60),
+        (r"(\d+)주|(?:\d+)weeks?", 10080),
     ]
     total = 0.0
     found = False
     for pattern, multiplier in units:
         for match in re.finditer(pattern, text):
-            number = re.search(r"\\d+", match.group(0))
+            number = re.search(r"\d+", match.group(0))
             if number:
                 total += int(number.group(0)) * multiplier
                 found = True
