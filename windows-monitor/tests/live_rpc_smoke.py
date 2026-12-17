@@ -120,6 +120,19 @@ def map_bithumb_network_catalog(catalog, configured_chains):
     return rows
 
 
+
+def initia_rpc_candidates():
+    """Return unconfigured, public-provider candidates for diagnostic-only probing."""
+    return [{
+        "chain_id": "initia_lavenderfive_candidate",
+        "name": "Initia Mainnet · LavenderFive candidate",
+        "ticker": "INIT",
+        "rpc_type": "tendermint",
+        "rpc_endpoints": ["https://rpc.lavenderfive.com/initia"],
+        "avg_block_time": 1,
+        "progress_label": "높이",
+    }]
+
 def main():
     config = json.loads((ROOT / "chains.json").read_text(encoding="utf-8"))
     all_chains = config["chains"]
@@ -132,15 +145,22 @@ def main():
     with concurrent.futures.ThreadPoolExecutor(max_workers=32) as pool:
         results = list(pool.map(probe, chains))
 
+    # Probe a documented public Initia provider as a candidate only. It is not
+    # added to chains.json or counted as an independent production RPC unless
+    # anonymous access and repeated block progression are actually verified.
+    candidate_chains = initia_rpc_candidates()
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+        candidate_initial_results = list(pool.map(probe, candidate_chains))
+
     # A single RPC snapshot cannot establish whether blocks are progressing.
     # Re-sample the two currently reported networks twice, 30 seconds apart,
     # and compare both endpoint heights across the full observation window.
     progression = {}
-    target_chains = [c for c in chains if c.get("chain_id") in ("ecash", "initia")]
+    target_chains = [c for c in chains if c.get("chain_id") in ("ecash", "initia")] + candidate_chains
     # Reuse the initial snapshot above as sample 0, then take two 30-second
     # rechecks. This makes the reported three-sample / ~60-second window real.
-    for chain, endpoints in results:
-        if chain.get("chain_id") not in ("ecash", "initia"):
+    for chain, endpoints in results + candidate_initial_results:
+        if chain.get("chain_id") not in ("ecash", "initia", "initia_lavenderfive_candidate"):
             continue
         observed_at = max(
             (r.get("sampled_at_utc") for r in endpoints if r.get("sampled_at_utc")),
@@ -197,6 +217,14 @@ def main():
             "meaning": "Three snapshots per chain (initial snapshot plus two 30-second rechecks); observation_window_seconds is measured from actual sample timestamps. Stable heights over this short window do not alone prove a halt; height increases prove observed progression.",
             "chains": progression,
         },
+        "unconfigured_provider_candidates": [{
+            "chain_id": candidate["chain_id"],
+            "provider": "LavenderFive",
+            "endpoint": candidate["rpc_endpoints"][0],
+            "configured_for_monitoring": False,
+            "meaning": "Diagnostic candidate only; no API key is supplied. Not included in production RPC quorum or exchange network mapping.",
+            "observations": progression.get(candidate["chain_id"], []),
+        } for candidate in candidate_chains],
         "bithumb_public_network_info": bithumb_network_info,
         "bithumb_network_mapping": {
             "total_network_types": len(bithumb_mapping),
