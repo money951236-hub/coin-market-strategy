@@ -395,7 +395,7 @@ def build_coverage_report(exchange_markets, chains, metadata_candidates=None):
 
 
 
-BITHUMB_NETWORK_TYPES_REQUIRING_REVIEW = set()
+BITHUMB_NETWORK_TYPES_REQUIRING_REVIEW = {"QKC"}
 BITHUMB_NETWORK_GROUP_ALIASES = {
     "QKC": ("qkc_root", *(f"qkc_shard_{i}" for i in range(8))),
 }
