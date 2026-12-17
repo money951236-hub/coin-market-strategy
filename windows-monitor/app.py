@@ -787,7 +787,7 @@ def read_chain(client, chain):
             errors.append(error_text[:140])
     return chain, values, errors
 
-NETWORK_TYPES_REQUIRING_REVIEW = {"QKC"}
+NETWORK_TYPES_REQUIRING_REVIEW = {"QKC", "DGB", "VAL"}
 
 NETWORK_ALIASES = {
     # Explicit exchange network identifiers and display names only. Never infer
