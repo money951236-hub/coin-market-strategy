@@ -1041,3 +1041,28 @@ class WorldChainRpcConfigTests(unittest.TestCase):
             app.rpc_height(client, "evm", "https://wrong-chain.example",
                            expected_chain_id=480)
         self.assertEqual(client.calls, 1)
+
+
+class MajorEvmChainIdentityConfigTests(unittest.TestCase):
+    def test_major_evm_networks_have_expected_chain_id_preflight(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        expected = {
+            "ethereum": 1,
+            "polygon": 137,
+            "arbitrum": 42161,
+            "optimism": 10,
+            "avalanche": 43114,
+            "celo": 42220,
+            "bnb_smart_chain": 56,
+            "base": 8453,
+            "kaia": 8217,
+            "linea": 59144,
+            "scroll": 534352,
+            "zksync_era": 324,
+        }
+        by_id = {chain["chain_id"]: chain for chain in chains}
+        for chain_id, expected_chain_id in expected.items():
+            with self.subTest(chain_id=chain_id):
+                self.assertEqual(by_id[chain_id]["expected_chain_id"], expected_chain_id)
+                self.assertEqual(by_id[chain_id]["rpc_type"], "evm")
