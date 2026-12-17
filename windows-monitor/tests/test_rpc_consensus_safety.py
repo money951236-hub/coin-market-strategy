@@ -10,8 +10,9 @@ import app
 class RpcConsensusSummaryTests(unittest.TestCase):
     def test_lower_rpc_tip_does_not_replace_verified_height(self):
         state = {"height": 1005, "changed": 123.0, "stalls": 8, "halt": False, "confirmed": True}
-        preserved = app.record_rpc_height_rollback(state)
-        self.assertEqual(preserved, 1005)
+        rollback = app.record_rpc_height_rollback(state)
+        self.assertEqual(rollback["verified_height"], 1005)
+        self.assertFalse(rollback["accepted"])
         self.assertEqual(state["height"], 1005)
         self.assertEqual(state["changed"], 123.0)
         self.assertEqual(state["stalls"], 8)
