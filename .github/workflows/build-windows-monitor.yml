@@ -90,8 +90,6 @@ jobs:
       - name: Probe live public RPC endpoints
         continue-on-error: true
         timeout-minutes: 4
-        env:
-          CHAINPULSE_TARGETED_ONLY: "1"
         run: |
           python windows-monitor/tests/live_rpc_smoke.py
       - name: Upload live RPC diagnostic report
