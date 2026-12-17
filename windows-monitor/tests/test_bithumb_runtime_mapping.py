@@ -139,3 +139,19 @@ class CurrentExchangeListingScopeTests(unittest.TestCase):
         self.assertFalse(app.chain_has_current_exchange_listing({
             "chain_id": "unmapped", "upbit_assets": set(), "bithumb_assets": set()
         }))
+
+
+class ExchangeSnapshotAtomicityTests(unittest.TestCase):
+    def test_bithumb_empty_live_intersection_does_not_erase_last_good_snapshot(self):
+        chains = [{"chain_id": "ethereum", "ticker": "ETH", "bithumb_assets": {"LIVE"}}]
+        payload = {"status": "0000", "data": {"DELISTED": [{"net_type": "ETH"}]}}
+        with self.assertRaises(ValueError):
+            app.apply_bithumb_asset_networks(payload, chains, {"OTHER"})
+        self.assertEqual(chains[0]["bithumb_assets"], {"LIVE"})
+
+    def test_upbit_empty_live_intersection_does_not_erase_last_good_snapshot(self):
+        chains = [{"chain_id": "ethereum", "ticker": "ETH", "upbit_assets": {"LIVE"}}]
+        rows = [{"currency": "DELISTED", "network_name": "Ethereum"}]
+        with self.assertRaises(ValueError):
+            app.apply_upbit_public_wallet_status(rows, {"OTHER"}, chains)
+        self.assertEqual(chains[0]["upbit_assets"], {"LIVE"})
