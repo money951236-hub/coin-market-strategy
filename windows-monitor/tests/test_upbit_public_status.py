@@ -31,6 +31,22 @@ class UpbitPublicStatusTests(unittest.TestCase):
         self.assertIsNone(rows[1]["block_elapsed_minutes"])
         self.assertEqual(rows[1]["wallet_state"], "withdraw_only")
 
+    def test_parses_elapsed_time_units_without_truncating_values(self):
+        from upbit_public_status import parse_elapsed_minutes
+        cases = {
+            "1분 전": 1,
+            "1,234분 전": 1234,
+            "2시간 5분 전": 125,
+            "1일 2시간 3분 전": 1563,
+            "45초 전": 0,
+            "방금 전": 0,
+            "-": None,
+            "점검 중": None,
+        }
+        for value, expected in cases.items():
+            with self.subTest(value=value):
+                self.assertEqual(parse_elapsed_minutes(value), expected)
+
     def test_maps_exact_official_network_labels_only(self):
         chains = [
             {"chain_id": "ethereum", "ticker": "ETH"},
