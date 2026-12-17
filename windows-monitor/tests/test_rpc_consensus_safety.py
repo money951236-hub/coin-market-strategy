@@ -64,15 +64,15 @@ class RpcConsensusSummaryTests(unittest.TestCase):
 
 
 class InitiaRpcProviderTests(unittest.TestCase):
-    def test_initia_uses_three_distinct_public_rpc_providers(self):
+    def test_initia_does_not_count_unauthenticated_proxy_as_independent_rpc(self):
         config_path = Path(__file__).resolve().parents[1] / "chains.json"
         chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
         initia = next(chain for chain in chains if chain["chain_id"] == "initia")
         endpoints = initia["rpc_endpoints"]
         self.assertIn("https://rpc.initia.xyz", endpoints)
         self.assertIn("https://initia-rpc.polkachu.com", endpoints)
-        self.assertIn("https://rpc.lavenderfive.com/initia", endpoints)
         self.assertNotIn("https://rpc.cosmos.directory/initia", endpoints)
+        self.assertNotIn("https://rpc.lavenderfive.com/initia", endpoints)
         self.assertEqual(len(endpoints), len(set(endpoints)))
 
 
