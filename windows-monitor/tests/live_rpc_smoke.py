@@ -30,10 +30,19 @@ def probe(chain):
                 continue
             try:
                 rpc_type = endpoint_types.get(endpoint, chain["rpc_type"])
+                expected_chain_id = chain.get("expected_chain_id")
+                if expected_chain_id is not None:
+                    identity = client.post(endpoint, json={"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]})
+                    identity.raise_for_status()
+                    actual_chain_id = int(identity.json().get("result", "0x0"), 16)
+                    if actual_chain_id != int(expected_chain_id):
+                        raise ValueError(f"Wrong chain ID: expected {expected_chain_id}, got {actual_chain_id}")
                 height = app.rpc_height(client, rpc_type, endpoint)
                 sampled_at = datetime.now(timezone.utc)
                 endpoint_result = {
                     "endpoint": endpoint, "ok": True, "skipped": False, "height": str(height),
+                    "chain_id_verified": expected_chain_id is None or actual_chain_id == int(expected_chain_id),
+                    "actual_chain_id": actual_chain_id if expected_chain_id is not None else None,
                     "sampled_at_utc": sampled_at.isoformat(),
                     "latency_ms": round((time.perf_counter() - started) * 1000, 1),
                     "error": None,
@@ -125,7 +134,7 @@ def map_bithumb_network_catalog(catalog, configured_chains):
 
 def is_progression_target(chain_id):
     """Networks receiving repeated live progression samples in CI."""
-    return chain_id in ("ecash", "initia") or chain_id.startswith(("initia_", "qkc_"))
+    return chain_id in ("ecash", "initia") or chain_id.startswith(("initia_", "qkc_", "worldchain_"))
 
 
 def initia_rpc_candidates():
@@ -161,6 +170,41 @@ def initia_rpc_candidates():
         "meaning": "Diagnostic candidate only; do not add to production RPC quorum until repeated height/timestamp progression and provider independence are verified.",
     } for candidate in candidates]
 
+
+def worldchain_rpc_candidates():
+    """Public World Chain RPC candidates; verify chain ID 480 and repeated progress before use."""
+    candidates = [
+        {
+            "chain_id": "worldchain_thirdweb_candidate",
+            "name": "World Chain Mainnet · thirdweb candidate",
+            "provider": "thirdweb",
+            "rpc_endpoints": ["https://480.rpc.thirdweb.com"],
+        },
+        {
+            "chain_id": "worldchain_drpc_candidate",
+            "name": "World Chain Mainnet · dRPC candidate",
+            "provider": "dRPC",
+            "rpc_endpoints": ["https://worldchain.drpc.org"],
+        },
+        {
+            "chain_id": "worldchain_tenderly_candidate",
+            "name": "World Chain Mainnet · Tenderly candidate",
+            "provider": "Tenderly",
+            "rpc_endpoints": ["https://worldchain-mainnet.gateway.tenderly.co"],
+        },
+    ]
+    return [{
+        **candidate,
+        "ticker": "WLD",
+        "rpc_type": "evm",
+        "avg_block_time": 2,
+        "progress_label": "높이",
+        "expected_chain_id": 480,
+        "configured_for_monitoring": False,
+        "production_quorum": False,
+        "meaning": "Diagnostic-only public endpoint. Must return EVM chain ID 480 and show repeated height progression; not production quorum.",
+    } for candidate in candidates]
+
 def qkc_rpc_candidates():
     """Documented official alternate shard RPCs; diagnostic only, not independent-provider quorum."""
     return [{
@@ -193,7 +237,7 @@ def main():
     # Probe a documented public Initia provider as a candidate only. It is not
     # added to chains.json or counted as an independent production RPC unless
     # anonymous access and repeated block progression are actually verified.
-    candidate_chains = initia_rpc_candidates() + qkc_rpc_candidates()
+    candidate_chains = initia_rpc_candidates() + qkc_rpc_candidates() + worldchain_rpc_candidates()
     # These are independent, read-only diagnostic probes. Run them concurrently
     # so one slow public endpoint cannot delay the remaining candidates.
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, len(candidate_chains))) as pool:
