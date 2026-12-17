@@ -131,7 +131,8 @@ class ExchangeCoverageAuditTests(unittest.TestCase):
         self.assertEqual(rows[4]["chain_id"], "cronos_pos")
         self.assertEqual(rows[4]["mapping_status"], "matched_explicit_network_type")
         self.assertIsNone(rows[5]["chain_id"])
-        self.assertEqual(rows[5]["mapping_status"], "requires_manual_network_review")
+        self.assertEqual(rows[5]["chain_ids"], ["qkc_root"])
+        self.assertEqual(rows[5]["mapping_status"], "matched_explicit_network_family")
 
     def test_coingecko_candidates_require_exact_name_symbol_and_known_platform(self):
         markets = {"Upbit": [
@@ -211,6 +212,10 @@ class ExchangeCoverageAuditTests(unittest.TestCase):
         self.assertEqual(by_type["XEC"]["chain_id"], "ecash")
         self.assertEqual(by_type["INIT"]["chain_id"], "initia")
         self.assertIsNone(by_type["QKC"]["chain_id"])
+        self.assertEqual(
+            set(by_type["QKC"]["chain_ids"]),
+            {"qkc_root", *(f"qkc_shard_{i}" for i in range(8))},
+        )
         self.assertEqual(len(targeted), 2)
 
     def test_current_bithumb_public_network_catalog_fixture_is_fully_mapped(self):
@@ -221,12 +226,14 @@ class ExchangeCoverageAuditTests(unittest.TestCase):
             [{"net_type": code, "net_name": ""} for code in identifiers], chains
         )
         self.assertEqual(len(rows), 131)
-        unresolved = [row for row in rows if not row["chain_id"]]
-        # QKC does not distinguish QuarkChain Root from its shard networks.
-        # Keep this single ambiguous identifier unresolved instead of guessing.
-        self.assertEqual([row["net_type"] for row in unresolved], ["QKC"])
-        self.assertEqual(unresolved[0]["mapping_status"], "requires_manual_network_review")
+        unresolved = [row for row in rows if not (row.get("chain_ids") or row["chain_id"])]
+        self.assertEqual(unresolved, [])
         by_type = {row["net_type"]: row for row in rows}
+        self.assertEqual(by_type["QKC"]["mapping_status"], "matched_explicit_network_family")
+        self.assertEqual(
+            set(by_type["QKC"]["chain_ids"]),
+            {"qkc_root", *(f"qkc_shard_{i}" for i in range(8))},
+        )
         self.assertEqual(by_type["AVAX"]["chain_id"], "avalanche")
         self.assertEqual(by_type["DOT"]["chain_id"], "polkadot_asset_hub")
         self.assertEqual(by_type["CRO"]["chain_id"], "cronos_pos")
