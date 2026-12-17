@@ -709,10 +709,28 @@ def rpc_latest_block_timestamp(client, chain, height):
     return max(timestamps) if timestamps else None
 
 
-def record_rpc_height_rollback(state):
-    """Record a lower/stale RPC tip without lowering the verified high-water mark."""
+def record_rpc_height_rollback(state, observed_height=None, agreeing=0, required_observations=3):
+    """Track a lower tip; accept a sustained multi-RPC rollback as a new baseline."""
     state["rollback_observations"] = state.get("rollback_observations", 0) + 1
-    return state.get("height")
+    if observed_height is None or agreeing < 2:
+        state.pop("rollback_candidate_height", None)
+        state["rollback_candidate_observations"] = 0
+        return {"verified_height": state.get("height"), "accepted": False, "observations": 0}
+    candidate = state.get("rollback_candidate_height")
+    observations = state.get("rollback_candidate_observations", 0)
+    if candidate is None or observed_height < candidate:
+        candidate = observed_height
+        observations = 1
+    else:
+        observations += 1
+    state["rollback_candidate_height"] = observed_height
+    state["rollback_candidate_observations"] = observations
+    if observations >= required_observations:
+        previous_height = state.get("height")
+        state.pop("rollback_candidate_height", None)
+        state["rollback_candidate_observations"] = 0
+        return {"verified_height": previous_height, "accepted": True, "observations": observations}
+    return {"verified_height": state.get("height"), "accepted": False, "observations": observations}
 
 
 def should_defer_stall_assessment(responding, agreeing):
@@ -1208,12 +1226,23 @@ class Monitor(threading.Thread):
                             self.emit("복구",c,f"{metric_label} 갱신: {height:,} / 관측 중단 {downtime:.0f}초")
                         self.events.put(("ok",c,f"블록 진행 확인 · {metric_label} {height:,} · {provider_label} {len(good)}/{len(c.get('rpc_endpoints',[]))}"))
                     elif height<s["height"]:
-                        # A lower tip can be a lagging/stale RPC or a temporary reorg.
-                        # Never move the verified high-water mark or reset the stall
-                        # clock on one lower observation; doing so can hide a real stall.
-                        verified_height = record_rpc_height_rollback(s)
-                        self.events.put(("warn",c,f"{metric_label} 역행/지연 응답 감지 · 기존 확인 높이 {verified_height:,} 유지 · 새 응답 {height:,} · 재확인 필요"))
+                        # Ignore isolated stale/lower tips. A sustained lower tip agreed
+                        # by multiple RPC endpoints may represent a real chain reorg;
+                        # after three consecutive agreeing samples, adopt it as a new
+                        # baseline so the monitor can detect subsequent forward progress.
+                        rollback = record_rpc_height_rollback(s, height, agreeing)
+                        if rollback["accepted"]:
+                            previous_height = rollback["verified_height"]
+                            s.update(height=height, changed=now, stalls=0, halt=False,
+                                     confirmed=False, initial_tip_timestamp=None,
+                                     initial_tip_age_seconds=None, rpc_lost=False)
+                            self.events.put(("warn",c,f"{metric_label} 복수 RPC 하향 높이 {height:,} 3회 일치 · 기존 {previous_height:,}에서 재구성 기준점 갱신 · 새 블록 진행 확인 대기"))
+                        else:
+                            verified_height = rollback["verified_height"]
+                            self.events.put(("warn",c,f"{metric_label} 역행/지연 응답 감지 · 기존 확인 높이 {verified_height:,} 유지 · 새 응답 {height:,} · 복수 RPC 일치 {rollback['observations']}/3 · 재확인 필요"))
                     else:
+                        s.pop("rollback_candidate_height", None)
+                        s["rollback_candidate_observations"] = 0
                         s["stalls"]+=1; elapsed=now-s["changed"]
                         threshold = stall_threshold_seconds(c)
                         if elapsed>=threshold and s["stalls"]>=3 and not s["halt"]:
