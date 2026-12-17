@@ -15,6 +15,52 @@ from app import summarize_rpc_endpoint_heights
 from live_rpc_smoke import initia_rpc_candidates, probe
 
 
+def parse_initia_rest_block(payload: dict) -> tuple[str | None, str | None]:
+    """Extract CometBFT block height/time from the Cosmos REST latest-block response."""
+    block = payload.get("block", {}) if isinstance(payload, dict) else {}
+    header = block.get("header", {}) if isinstance(block, dict) else {}
+    height = header.get("height")
+    timestamp = header.get("time")
+    return (str(height) if height is not None else None,
+            str(timestamp) if timestamp is not None else None)
+
+
+def probe_initia_rest_endpoint(provider: str, endpoint: str) -> dict:
+    """Read-only REST diagnostic; provider is not added to production RPC quorum."""
+    url = endpoint.rstrip("/") + "/cosmos/base/tendermint/v1beta1/blocks/latest"
+    started = time.perf_counter()
+    try:
+        import httpx
+        with httpx.Client(timeout=8.0, headers={"User-Agent": "ChainPulse-Initia-REST-Probe/1.0"}) as client:
+            response = client.get(url)
+            response.raise_for_status()
+            height, timestamp = parse_initia_rest_block(response.json())
+        sampled_at = datetime.now(timezone.utc)
+        tip_age = None
+        if timestamp:
+            tip_dt = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
+            tip_age = round(max(0.0, sampled_at.timestamp() - tip_dt.timestamp()), 1)
+        return {
+            "provider": provider, "endpoint": url, "ok": height is not None,
+            "height": height, "tip_timestamp_utc": timestamp,
+            "tip_age_seconds": tip_age, "sampled_at_utc": sampled_at.isoformat(),
+            "latency_ms": round((time.perf_counter() - started) * 1000, 1),
+            "configured_for_monitoring": False, "production_quorum": False,
+            "meaning": "REST diagnostic only; not an independent provider quorum unless provider independence is verified.",
+            "error": None if height is not None else "REST response did not contain block.header.height",
+        }
+    except Exception as exc:
+        return {
+            "provider": provider, "endpoint": url, "ok": False, "height": None,
+            "tip_timestamp_utc": None, "tip_age_seconds": None,
+            "sampled_at_utc": datetime.now(timezone.utc).isoformat(),
+            "latency_ms": round((time.perf_counter() - started) * 1000, 1),
+            "configured_for_monitoring": False, "production_quorum": False,
+            "meaning": "REST diagnostic only; not an independent provider quorum unless provider independence is verified.",
+            "error": f"{type(exc).__name__}: {str(exc)[:200]}",
+        }
+
+
 def main() -> int:
     config = json.loads((ROOT / "chains.json").read_text(encoding="utf-8"))
     configured = next(
@@ -26,6 +72,8 @@ def main() -> int:
 
     targets = [configured] + initia_rpc_candidates()
     observations = {chain["chain_id"]: [] for chain in targets}
+    rest_targets = [("Initia Labs REST", "https://rest.initia.xyz"), ("Polkachu REST", "https://initia-api.polkachu.com")]
+    observations["initia_rest_diagnostics"] = []
     sample_count = 6
     sample_interval_seconds = 60
     started = time.monotonic()
@@ -47,6 +95,14 @@ def main() -> int:
                 "height_consensus": summarize_rpc_endpoint_heights(endpoints),
                 "endpoints": endpoints,
             })
+        rest_samples = [probe_initia_rest_endpoint(provider, endpoint) for provider, endpoint in rest_targets]
+        observations["initia_rest_diagnostics"].append({
+            "sample_number": sample_number,
+            "sampled_at_utc": datetime.now(timezone.utc).isoformat(),
+            "configured_for_monitoring": False,
+            "production_quorum": False,
+            "endpoints": rest_samples,
+        })
         if sample_number < sample_count - 1:
             time.sleep(sample_interval_seconds)
 
@@ -58,8 +114,8 @@ def main() -> int:
         "meaning": (
             "Six read-only snapshots approximately 60 seconds apart. A responding RPC "
             "or a stable height is not proof of block production. Only an observed height "
-            "increase proves progression during this window. Candidate endpoints are not "
-            "enabled for production monitoring and are not counted as independent quorum."
+            "increase proves progression during this window. Candidate endpoints and REST "
+            "diagnostics are not enabled for production monitoring and are not counted as quorum."
         ),
         "chain_id": "initia",
         "observations": observations,
