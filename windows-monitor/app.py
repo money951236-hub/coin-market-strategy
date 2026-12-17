@@ -1220,6 +1220,8 @@ class Monitor(threading.Thread):
                         downtime=now-s["changed"]
                         s.update(height=height,changed=now,stalls=0,halt=False,confirmed=True,rpc_lost=False,
                                  initial_tip_timestamp=None,initial_tip_age_seconds=None)
+                        s.pop("rollback_candidate_height", None)
+                        s["rollback_candidate_observations"] = 0
                         # Do not claim a measured recovery if RPC visibility was lost:
                         # the chain may have progressed at any point during that gap.
                         if was and not rpc_was_lost:
