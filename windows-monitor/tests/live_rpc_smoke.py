@@ -138,6 +138,21 @@ def initia_rpc_candidates():
         "progress_label": "높이",
     }]
 
+def qkc_rpc_candidates():
+    """Documented official alternate shard RPCs; diagnostic only, not independent-provider quorum."""
+    return [{
+        "chain_id": f"qkc_shard_{shard}_official_http_candidate",
+        "name": f"QuarkChain Shard {shard} · official alternate HTTP RPC candidate",
+        "ticker": "QKC",
+        "rpc_type": "evm",
+        "rpc_endpoints": [f"http://eth-jrpc.mainnet.quarkchain.io:{39000 + shard}"],
+        "provider": "QuarkChain official alternate HTTP RPC",
+        "configured_for_monitoring": False,
+        "production_quorum": False,
+        "meaning": "Officially documented alternate URL; same operator, so not counted as an independent provider or production quorum.",
+    } for shard in range(8)]
+
+
 def main():
     config = json.loads((ROOT / "chains.json").read_text(encoding="utf-8"))
     all_chains = config["chains"]
@@ -153,7 +168,7 @@ def main():
     # Probe a documented public Initia provider as a candidate only. It is not
     # added to chains.json or counted as an independent production RPC unless
     # anonymous access and repeated block progression are actually verified.
-    candidate_chains = initia_rpc_candidates()
+    candidate_chains = initia_rpc_candidates() + qkc_rpc_candidates()
     with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
         candidate_initial_results = list(pool.map(probe, candidate_chains))
 
@@ -224,10 +239,14 @@ def main():
         },
         "unconfigured_provider_candidates": [{
             "chain_id": candidate["chain_id"],
-            "provider": "LavenderFive",
+            "provider": candidate.get("provider", "LavenderFive"),
             "endpoint": candidate["rpc_endpoints"][0],
-            "configured_for_monitoring": False,
-            "meaning": "Diagnostic candidate only; no API key is supplied. Not included in production RPC quorum or exchange network mapping.",
+            "configured_for_monitoring": candidate.get("configured_for_monitoring", False),
+            "production_quorum": candidate.get("production_quorum", False),
+            "meaning": candidate.get(
+                "meaning",
+                "Diagnostic candidate only; no API key is supplied. Not included in production RPC quorum or exchange network mapping.",
+            ),
             "observations": progression.get(candidate["chain_id"], []),
         } for candidate in candidate_chains],
         "bithumb_public_network_info": bithumb_network_info,
