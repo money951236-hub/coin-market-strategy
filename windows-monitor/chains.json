@@ -1730,7 +1730,7 @@
       "rpc_endpoints": [
         "https://rpc.initia.xyz",
         "https://initia-rpc.polkachu.com",
-        "https://rpc.cosmos.directory/initia"
+        "https://rpc.lavenderfive.com/initia"
       ],
       "avg_block_time": 1,
       "tickers_affected": [
