@@ -21,7 +21,7 @@ class BithumbRuntimeMappingTests(unittest.TestCase):
                 {"currency": "BTC", "net_type": "BTC"},
                 {"currency": "NEW", "net_type": "UNLISTED"},
             ],
-        }, chains)
+        }, chains, {"USDT", "BTC", "NEW"})
         self.assertEqual(result["asset_count"], 3)
         self.assertEqual(result["mapped_pair_count"], 3)
         self.assertEqual(chains[0]["bithumb_assets"], {"USDT"})
@@ -39,7 +39,7 @@ class BithumbRuntimeMappingTests(unittest.TestCase):
                 {"currency": "USDT", "net_type": "UNKNOWN_A"},
                 {"currency": "USDT", "net_type": "UNKNOWN_B"},
             ],
-        }, chains)
+        }, chains, {"USDT"})
         self.assertEqual(result["asset_count"], 1)
         self.assertEqual(result["mapped_pair_count"], 1)
         self.assertEqual(result["unmapped_pair_count"], 2)
@@ -49,14 +49,14 @@ class BithumbRuntimeMappingTests(unittest.TestCase):
 
     def test_rejects_non_success_response(self):
         with self.assertRaises(ValueError):
-            app.apply_bithumb_asset_networks({"status": "5600", "data": []}, [])
+            app.apply_bithumb_asset_networks({"status": "5600", "data": []}, [], {"ANY"})
 
     def test_unknown_network_is_not_guessed_from_asset_symbol(self):
         chains = [{"chain_id": "ethereum", "ticker": "ETH"}]
         result = app.apply_bithumb_asset_networks({
             "status": "0000",
             "data": [{"currency": "ETH", "net_type": "UNKNOWN_NETWORK"}],
-        }, chains)
+        }, chains, {"ETH"})
         self.assertEqual(result["mapped_pair_count"], 0)
         self.assertNotIn("bithumb_assets", chains[0])
 
@@ -72,7 +72,7 @@ class BithumbRuntimeMappingTests(unittest.TestCase):
                 {"currency": "USDT", "net_type": "ADA"},
                 {"currency": "ADA", "net_type": "UNRECOGNIZED"},
             ],
-        }, chains)
+        }, chains, {"USDT", "ADA"})
         self.assertEqual(result["mapped_pair_count"], 1)
         self.assertEqual(chains[0]["bithumb_assets"], {"USDT"})
         self.assertNotIn("ADA", chains[0].get("bithumb_assets", set()))
@@ -105,7 +105,7 @@ class BithumbRuntimeMappingTests(unittest.TestCase):
         result = app.apply_bithumb_asset_networks({
             "status": "0000",
             "data": [{"currency": "QKC", "net_type": "QKC"}],
-        }, chains)
+        }, chains, {"QKC"})
         self.assertEqual(result["mapped_pair_count"], 1)
         self.assertEqual(result["unmapped_pair_count"], 0)
         self.assertTrue(all(chain["bithumb_assets"] == {"QKC"} for chain in chains))
