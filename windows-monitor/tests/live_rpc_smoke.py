@@ -121,6 +121,11 @@ def map_bithumb_network_catalog(catalog, configured_chains):
 
 
 
+def is_progression_target(chain_id):
+    """Networks receiving repeated live progression samples in CI."""
+    return chain_id in ("ecash", "initia", "initia_lavenderfive_candidate") or chain_id.startswith("qkc_")
+
+
 def initia_rpc_candidates():
     """Return unconfigured, public-provider candidates for diagnostic-only probing."""
     return [{
@@ -141,7 +146,7 @@ def main():
     # investigation. Exchange network identifiers must still be resolved against
     # the full configured catalogue, never the targeted RPC subset.
     if os.getenv("CHAINPULSE_TARGETED_ONLY") == "1":
-        chains = [c for c in all_chains if c.get("chain_id") in ("ecash", "initia")]
+        chains = [c for c in all_chains if c.get("chain_id") in ("ecash", "initia") or c.get("chain_id", "").startswith("qkc_")]
     with concurrent.futures.ThreadPoolExecutor(max_workers=32) as pool:
         results = list(pool.map(probe, chains))
 
@@ -156,11 +161,11 @@ def main():
     # Re-sample the two currently reported networks twice, 30 seconds apart,
     # and compare both endpoint heights across the full observation window.
     progression = {}
-    target_chains = [c for c in chains if c.get("chain_id") in ("ecash", "initia")] + candidate_chains
+    target_chains = [c for c in chains if c.get("chain_id") in ("ecash", "initia") or c.get("chain_id", "").startswith("qkc_")] + candidate_chains
     # Reuse the initial snapshot above as sample 0, then take two 30-second
     # rechecks. This makes the reported three-sample / ~60-second window real.
     for chain, endpoints in results + candidate_initial_results:
-        if chain.get("chain_id") not in ("ecash", "initia", "initia_lavenderfive_candidate"):
+        if not is_progression_target(chain.get("chain_id", "")):
             continue
         observed_at = max(
             (r.get("sampled_at_utc") for r in endpoints if r.get("sampled_at_utc")),
@@ -276,7 +281,7 @@ def main():
               f"records {bithumb_network_info.get('data_count', 'n/a')}", "",
               f"Bithumb network mapping: {len(bithumb_mapped)}/{len(bithumb_mapping)} network identifiers mapped; "
               f"{len(bithumb_unmapped)} remain unmapped.", "",
-              f"Targeted eCash/Initia progression snapshots: 3 samples; measured window {actual_observation_window:.1f} seconds.", "",
+              f"Targeted eCash/Initia/QuarkChain progression snapshots: 3 samples; measured window {actual_observation_window:.1f} seconds.", "",
               "Detailed endpoint report: live_rpc_report.json"]
     summary = "\n".join(lines) + "\n"
     print(summary)
