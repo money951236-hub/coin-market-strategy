@@ -134,7 +134,7 @@ def render_public_page_with_edge(url):
                 "stderr_preview": (result.stderr or "")[-1200:],
                 "rendered_row_count": len(rows),
                 "rendered_rows": rows[:500],
-                "usable_public_data_found": len(rows) >= 3,
+                "usable_public_data_found": len(rows) >= 100,
             }
         except Exception as exc:
             return {
