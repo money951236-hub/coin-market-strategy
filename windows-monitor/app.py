@@ -709,6 +709,12 @@ def rpc_latest_block_timestamp(client, chain, height):
     return max(timestamps) if timestamps else None
 
 
+def record_rpc_height_rollback(state):
+    """Record a lower/stale RPC tip without lowering the verified high-water mark."""
+    state["rollback_observations"] = state.get("rollback_observations", 0) + 1
+    return state.get("height")
+
+
 def should_defer_stall_assessment(responding, agreeing):
     """Defer stall assessment when responding RPC endpoints disagree."""
     return responding >= 2 and agreeing < 2
@@ -1205,8 +1211,8 @@ class Monitor(threading.Thread):
                         # A lower tip can be a lagging/stale RPC or a temporary reorg.
                         # Never move the verified high-water mark or reset the stall
                         # clock on one lower observation; doing so can hide a real stall.
-                        s["rollback_observations"] = s.get("rollback_observations", 0) + 1
-                        self.events.put(("warn",c,f"{metric_label} 역행/지연 응답 감지 · 기존 확인 높이 {s['height']:,} 유지 · 새 응답 {height:,} · 재확인 필요"))
+                        verified_height = record_rpc_height_rollback(s)
+                        self.events.put(("warn",c,f"{metric_label} 역행/지연 응답 감지 · 기존 확인 높이 {verified_height:,} 유지 · 새 응답 {height:,} · 재확인 필요"))
                     else:
                         s["stalls"]+=1; elapsed=now-s["changed"]
                         threshold = stall_threshold_seconds(c)
