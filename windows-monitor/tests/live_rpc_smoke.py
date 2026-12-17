@@ -123,20 +123,41 @@ def map_bithumb_network_catalog(catalog, configured_chains):
 
 def is_progression_target(chain_id):
     """Networks receiving repeated live progression samples in CI."""
-    return chain_id in ("ecash", "initia", "initia_lavenderfive_candidate") or chain_id.startswith("qkc_")
+    return chain_id in ("ecash", "initia") or chain_id.startswith(("initia_", "qkc_"))
 
 
 def initia_rpc_candidates():
-    """Return unconfigured, public-provider candidates for diagnostic-only probing."""
+    """Unconfigured public Initia RPC candidates; never count them as production quorum."""
+    candidates = [
+        {
+            "chain_id": "initia_lavenderfive_candidate",
+            "name": "Initia Mainnet · LavenderFive candidate",
+            "provider": "LavenderFive",
+            "rpc_endpoints": ["https://rpc.lavenderfive.com/initia"],
+        },
+        {
+            "chain_id": "initia_cosmos_directory_candidate",
+            "name": "Initia Mainnet · Cosmos Directory proxy candidate",
+            "provider": "Cosmos Directory public RPC proxy",
+            "rpc_endpoints": ["https://rpc.cosmos.directory/initia"],
+        },
+        {
+            "chain_id": "initia_autostake_candidate",
+            "name": "Initia Mainnet · AutoStake candidate",
+            "provider": "AutoStake",
+            "rpc_endpoints": ["https://initia-mainnet-rpc.autostake.com"],
+        },
+    ]
     return [{
-        "chain_id": "initia_lavenderfive_candidate",
-        "name": "Initia Mainnet · LavenderFive candidate",
+        **candidate,
         "ticker": "INIT",
         "rpc_type": "tendermint",
-        "rpc_endpoints": ["https://rpc.lavenderfive.com/initia"],
         "avg_block_time": 1,
         "progress_label": "높이",
-    }]
+        "configured_for_monitoring": False,
+        "production_quorum": False,
+        "meaning": "Diagnostic candidate only; do not add to production RPC quorum until repeated height/timestamp progression and provider independence are verified.",
+    } for candidate in candidates]
 
 def qkc_rpc_candidates():
     """Documented official alternate shard RPCs; diagnostic only, not independent-provider quorum."""
