@@ -1174,8 +1174,7 @@ def apply_bithumb_asset_networks(payload, chains, market_tickers):
         raise ValueError("빗썸 공개 네트워크 조회 결과에 자산 목록이 없습니다.")
     # Rebuild this exchange's live asset sets on every refresh so delisted
     # tickers cannot remain attached from an earlier snapshot.
-    for chain in chains:
-        chain.pop("bithumb_assets", None)
+    pending_assets = {}
     by_currency = set()
     observed_pairs = set()
     mapped_pairs = set()
@@ -1199,10 +1198,17 @@ def apply_bithumb_asset_networks(payload, chains, market_tickers):
                 chain_targets = ticker_matches
         if chain_targets:
             for chain in chain_targets:
-                chain.setdefault("bithumb_assets", set()).add(currency)
+                pending_assets.setdefault(chain["chain_id"], set()).add(currency)
             mapped_pairs.add((currency, net_type))
     if not observed_pairs:
         raise ValueError("현재 거래지원 종목과 일치하는 빗썸 네트워크 정보가 없습니다.")
+    # Commit only after validating a non-empty current listing snapshot.
+    for chain in chains:
+        chain.pop("bithumb_assets", None)
+    for chain in chains:
+        assets = pending_assets.get(chain.get("chain_id"))
+        if assets:
+            chain["bithumb_assets"] = assets
     unmapped_pairs = sorted(observed_pairs - mapped_pairs)
     return {"asset_count": len(by_currency), "mapped_pair_count": len(mapped_pairs),
             "unmapped_pair_count": len(unmapped_pairs),
