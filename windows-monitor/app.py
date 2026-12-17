@@ -1281,6 +1281,30 @@ class Monitor(threading.Thread):
                     upbit_status_future = upbit_page_pool.submit(fetch_upbit_public_wallet_status, 35)
                     last_upbit_page_refresh = now_mono
                 if now_mono - last_mapping_refresh >= MARKET_REFRESH_SECONDS:
+                    # Refresh Upbit markets independently; a Bithumb API outage
+                    # must not block the Upbit listing snapshot.
+                    upbit_assets = None
+                    try:
+                        upbit_response = self.client.get(
+                            "https://api.upbit.com/v1/market/all",
+                            headers={"Accept": "application/json"},
+                        )
+                        upbit_response.raise_for_status()
+                        upbit_markets = upbit_response.json()
+                        if not isinstance(upbit_markets, list):
+                            raise ValueError("업비트 현재 거래지원 종목 응답 형식이 올바르지 않습니다.")
+                        fresh_upbit_tickers = {
+                            str(item.get("market", "")).split("-", 1)[-1].upper()
+                            for item in upbit_markets
+                            if isinstance(item, dict) and item.get("market")
+                        }
+                        if not fresh_upbit_tickers:
+                            raise ValueError("업비트 현재 거래지원 종목이 비어 있습니다.")
+                        upbit_market_tickers = fresh_upbit_tickers
+                        upbit_assets = len(upbit_market_tickers)
+                    except Exception as upbit_market_exc:
+                        self.events.put(("info", None,
+                            f"업비트 현재 상장 목록 조회 실패 · 마지막 정상 목록 유지 · {str(upbit_market_exc)[:80]}"))
                     try:
                         bithumb_market_response = self.client.get(
                             "https://api.bithumb.com/v1/market/all",
@@ -1304,19 +1328,6 @@ class Monitor(threading.Thread):
                             response.json(), self.chains, bithumb_market_tickers
                         )
                         bithumb_mapping_ready = True
-                        upbit_assets = None
-                        try:
-                            upbit_response = self.client.get("https://api.upbit.com/v1/market/all", headers={"Accept": "application/json"})
-                            upbit_response.raise_for_status()
-                            upbit_markets = upbit_response.json()
-                            upbit_market_tickers = {
-                                str(item.get("market", "")).split("-", 1)[-1].upper()
-                                for item in upbit_markets
-                                if isinstance(item, dict) and item.get("market")
-                            }
-                            upbit_assets = len(upbit_market_tickers)
-                        except Exception:
-                            pass
                         upbit_note = (
                             f"업비트 공개 상장 자산 {upbit_assets}개 · {upbit_coverage_text}"
                             if upbit_assets is not None else
