@@ -229,6 +229,17 @@ class RpcAdapterTests(unittest.TestCase):
         client = FakeClient(post_response=FakeResponse({"result": "0x10"}))
         self.assertEqual(app.rpc_height(client, "evm", "https://rpc.example"), 16)
 
+    def test_explorer_getblockcount_adapter_reads_numeric_text_and_query(self):
+        client = FakeClient(get_response=FakeResponse(text="24749159"))
+        self.assertEqual(app.rpc_height(client, "explorer_getblockcount", "https://api.kissmyhash.com/api/v1/explorer/compat/dgb"), 24749159)
+        self.assertEqual(client.last_get_args[0], "https://api.kissmyhash.com/api/v1/explorer/compat/dgb")
+        self.assertEqual(client.last_get_kwargs["params"], {"q": "getblockcount"})
+
+    def test_explorer_getblockcount_rejects_html_or_non_numeric_body(self):
+        client = FakeClient(get_response=FakeResponse(text="<html>not found</html>"))
+        with self.assertRaises(ValueError):
+            app.rpc_height(client, "explorer_getblockcount", "https://chainz.cryptoid.info/val/api.dws")
+
     def test_bitcoin_esplora_tip(self):
         client = FakeClient(get_response=FakeResponse(text="900000"))
         self.assertEqual(app.rpc_height(client, "bitcoin_esplora", "https://explorer.example/"), 900000)
