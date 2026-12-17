@@ -1729,7 +1729,8 @@
       "rpc_type": "tendermint",
       "rpc_endpoints": [
         "https://rpc.initia.xyz",
-        "https://initia-rpc.polkachu.com"
+        "https://initia-rpc.polkachu.com",
+        "https://initia-rpc.cosmosspaces.zone"
       ],
       "avg_block_time": 1,
       "tickers_affected": [
