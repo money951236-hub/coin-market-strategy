@@ -970,13 +970,13 @@ class RpcAgreementConfidenceTests(unittest.TestCase):
     def test_multiple_endpoints_do_not_claim_independent_operators_by_default(self):
         self.assertEqual(
             app.rpc_agreement_confidence(2, 2),
-            "복수 RPC 응답 높이 일치 · 운영자 독립성 미검증",
+            "복수 RPC 응답 과반 높이 일치 · 운영자 독립성 미검증",
         )
 
     def test_independent_operator_wording_requires_explicit_verification(self):
         self.assertEqual(
             app.rpc_agreement_confidence(2, 2, provider_independence_verified=True),
-            "독립 운영자 RPC 높이 일치",
+            "독립 운영자 RPC 과반 높이 일치",
         )
 
     def test_single_rpc_is_not_described_as_chain_wide_confirmation(self):
