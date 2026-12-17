@@ -932,7 +932,7 @@ def resolve_upbit_public_network_name(network_name, chains):
 
 
 def apply_upbit_public_wallet_status(rows, market_tickers, chains):
-    """Attach Upbit market assets using the exact network label shown by its public page."""
+    """Attach Upbit assets and its separate, advisory block-status signal to mapped chains."""
     if not isinstance(rows, list):
         raise ValueError("업비트 공개 입출금 현황 데이터 형식이 올바르지 않습니다.")
     market = {str(ticker).strip().upper() for ticker in (market_tickers or set()) if str(ticker).strip()}
@@ -941,8 +941,10 @@ def apply_upbit_public_wallet_status(rows, market_tickers, chains):
     by_currency = set()
     observed_pairs = set()
     mapped_pairs = set()
+    status_groups = {}
     for chain in chains:
         chain.pop("upbit_assets", None)
+        chain.pop("upbit_public_status", None)
     for item in rows:
         if not isinstance(item, dict):
             continue
@@ -957,15 +959,58 @@ def apply_upbit_public_wallet_status(rows, market_tickers, chains):
         if chain is not None:
             chain.setdefault("upbit_assets", set()).add(currency)
             mapped_pairs.add(pair)
+            group = status_groups.setdefault(chain["chain_id"], {
+                "network_names": set(), "currencies": set(), "block_states": set(),
+                "heights": set(), "elapsed_minutes": [], "wallet_states": set(),
+            })
+            group["network_names"].add(network_name)
+            group["currencies"].add(currency)
+            group["block_states"].add(str(item.get("block_state") or "unknown").lower())
+            height = item.get("block_height")
+            try:
+                if height is not None and int(height) >= 0:
+                    group["heights"].add(int(height))
+            except (TypeError, ValueError):
+                pass
+            elapsed = item.get("block_elapsed_minutes")
+            try:
+                if elapsed is not None and int(elapsed) >= 0:
+                    group["elapsed_minutes"].append(int(elapsed))
+            except (TypeError, ValueError):
+                pass
+            wallet_state = item.get("wallet_state") or item.get("wallet_state_label")
+            if wallet_state:
+                group["wallet_states"].add(str(wallet_state).lower())
     if not observed_pairs:
         raise ValueError("업비트 공개 입출금 현황과 상장 종목의 일치 항목이 없습니다.")
     unmapped_pairs = sorted(observed_pairs - mapped_pairs)
+    for chain_id, group in status_groups.items():
+        states = group["block_states"]
+        status = ("inactive" if "inactive" in states else
+                  "delayed" if "delayed" in states else
+                  "normal" if "normal" in states else "unknown")
+        chain = next((c for c in chains if c.get("chain_id") == chain_id), None)
+        if chain is not None:
+            chain["upbit_public_status"] = {
+                "status": status,
+                "network_names": sorted(group["network_names"]),
+                "currencies": sorted(group["currencies"]),
+                "heights": sorted(group["heights"]),
+                "elapsed_minutes_max": max(group["elapsed_minutes"], default=None),
+                "wallet_states": sorted(group["wallet_states"]),
+                "source": "Upbit official public wallet-status page",
+            }
     return {
         "asset_count": len(by_currency),
         "pair_count": len(observed_pairs),
         "mapped_pair_count": len(mapped_pairs),
         "unmapped_pair_count": len(unmapped_pairs),
         "unmapped_pairs": [f"{currency} / {network}" for currency, network in unmapped_pairs],
+        "status_network_count": len(status_groups),
+        "status_non_normal_count": sum(
+            1 for group in status_groups.values()
+            if "inactive" in group["block_states"] or "delayed" in group["block_states"]
+        ),
         "source": "Upbit official public wallet-status page network display labels",
     }
 
@@ -1544,6 +1589,14 @@ class App:
                         ticker_display += " · 빗썸: " + ", ".join(bithumb_assets)
                     if upbit_assets:
                         ticker_display += " · 업비트: " + ", ".join(upbit_assets)
+                    upbit_page_status = c.get("upbit_public_status")
+                    if upbit_page_status:
+                        page_state = upbit_page_status.get("status")
+                        if page_state in ("inactive", "delayed"):
+                            state_label = "비활성" if page_state == "inactive" else "지연"
+                            age = upbit_page_status.get("elapsed_minutes_max")
+                            age_text = f" · {age}분 경과" if age is not None else ""
+                            ticker_display += f" · 업비트 공식페이지: {state_label}{age_text}"
                     values=(c["name"],ticker_display,status,detail)
                     tag=kind if kind in ("ok","halt","expected_frozen") else ""
                     if key in self.rows: self.tree.item(self.rows[key],values=values,tags=(tag,))
