@@ -876,6 +876,18 @@ def normalize_network_label(value):
     return re.sub(r"[^A-Z0-9]", "", str(value or "").upper())
 
 
+# QuarkChain's QKC native asset is supported across its root chain and eight
+# shards. Exchange network labels identify the network family, not one shard.
+QUARKCHAIN_CHAIN_IDS = ("qkc_root", *(f"qkc_shard_{i}" for i in range(8)))
+NETWORK_GROUP_ALIASES = {
+    "QKC": QUARKCHAIN_CHAIN_IDS,
+    "QUARKCHAIN": QUARKCHAIN_CHAIN_IDS,
+}
+UPBIT_PUBLIC_NETWORK_GROUP_ALIASES = {
+    "QUARKCHAIN": QUARKCHAIN_CHAIN_IDS,
+}
+
+
 # Curated exact labels shown by Upbit's public wallet-status page. These are
 # display-name mappings for monitoring only, not withdrawal network identifiers.
 # No asset ticker is used as a fallback; ambiguous/unsupported labels stay unknown.
@@ -931,6 +943,26 @@ def resolve_upbit_public_network_name(network_name, chains):
     return next((chain for chain in chains if chain.get("chain_id") == chain_id), None)
 
 
+def resolve_upbit_public_networks(network_name, chains):
+    """Resolve exact public labels to one chain or a documented multi-chain family."""
+    normalized = normalize_network_label(network_name)
+    group_ids = UPBIT_PUBLIC_NETWORK_GROUP_ALIASES.get(normalized)
+    if group_ids:
+        return [chain for chain in chains if chain.get("chain_id") in group_ids]
+    chain = resolve_upbit_public_network_name(network_name, chains)
+    return [chain] if chain is not None else []
+
+
+def resolve_exchange_networks(item, chains):
+    """Resolve an explicit exchange network identifier to its full chain family."""
+    normalized = normalize_network_label(item.get("net_type"))
+    group_ids = NETWORK_GROUP_ALIASES.get(normalized)
+    if group_ids:
+        return [chain for chain in chains if chain.get("chain_id") in group_ids]
+    chain = resolve_exchange_network(item, chains)
+    return [chain] if chain is not None else []
+
+
 def apply_upbit_public_wallet_status(rows, market_tickers, chains):
     """Attach Upbit assets and its separate, advisory block-status signal to mapped chains."""
     if not isinstance(rows, list):
@@ -955,32 +987,33 @@ def apply_upbit_public_wallet_status(rows, market_tickers, chains):
         by_currency.add(currency)
         pair = (currency, network_name)
         observed_pairs.add(pair)
-        chain = resolve_upbit_public_network_name(network_name, chains)
-        if chain is not None:
-            chain.setdefault("upbit_assets", set()).add(currency)
+        chain_targets = resolve_upbit_public_networks(network_name, chains)
+        if chain_targets:
             mapped_pairs.add(pair)
-            group = status_groups.setdefault(chain["chain_id"], {
-                "network_names": set(), "currencies": set(), "block_states": set(),
-                "heights": set(), "elapsed_minutes": [], "wallet_states": set(),
-            })
-            group["network_names"].add(network_name)
-            group["currencies"].add(currency)
-            group["block_states"].add(str(item.get("block_state") or "unknown").lower())
-            height = item.get("block_height")
-            try:
-                if height is not None and int(height) >= 0:
-                    group["heights"].add(int(height))
-            except (TypeError, ValueError):
-                pass
-            elapsed = item.get("block_elapsed_minutes")
-            try:
-                if elapsed is not None and int(elapsed) >= 0:
-                    group["elapsed_minutes"].append(int(elapsed))
-            except (TypeError, ValueError):
-                pass
-            wallet_state = item.get("wallet_state") or item.get("wallet_state_label")
-            if wallet_state:
-                group["wallet_states"].add(str(wallet_state).lower())
+            for chain in chain_targets:
+                chain.setdefault("upbit_assets", set()).add(currency)
+                group = status_groups.setdefault(chain["chain_id"], {
+                    "network_names": set(), "currencies": set(), "block_states": set(),
+                    "heights": set(), "elapsed_minutes": [], "wallet_states": set(),
+                })
+                group["network_names"].add(network_name)
+                group["currencies"].add(currency)
+                group["block_states"].add(str(item.get("block_state") or "unknown").lower())
+                height = item.get("block_height")
+                try:
+                    if height is not None and int(height) >= 0:
+                        group["heights"].add(int(height))
+                except (TypeError, ValueError):
+                    pass
+                elapsed = item.get("block_elapsed_minutes")
+                try:
+                    if elapsed is not None and int(elapsed) >= 0:
+                        group["elapsed_minutes"].append(int(elapsed))
+                except (TypeError, ValueError):
+                    pass
+                wallet_state = item.get("wallet_state") or item.get("wallet_state_label")
+                if wallet_state:
+                    group["wallet_states"].add(str(wallet_state).lower())
     if not observed_pairs:
         raise ValueError("업비트 공개 입출금 현황과 상장 종목의 일치 항목이 없습니다.")
     unmapped_pairs = sorted(observed_pairs - mapped_pairs)
@@ -1060,20 +1093,20 @@ def apply_bithumb_asset_networks(payload, chains):
             continue
         by_currency.add(currency)
         observed_pairs.add((currency, net_type))
-        chain = resolve_exchange_network({"net_type": net_type}, chains)
-        if chain is None and normalize_network_label(net_type) not in NETWORK_TYPES_REQUIRING_REVIEW:
+        chain_targets = resolve_exchange_networks({"net_type": net_type}, chains)
+        if not chain_targets and normalize_network_label(net_type) not in NETWORK_TYPES_REQUIRING_REVIEW:
             # Bithumb occasionally uses its native network ticker as net_type.
             # Accept only a unique exact ticker match; never use the asset currency.
-            # Ambiguous identifiers such as QKC are explicitly excluded.
             normalized_net = normalize_network_label(net_type)
             ticker_matches = [
                 candidate for candidate in chains
                 if normalize_network_label(candidate.get("ticker", "")) == normalized_net
             ]
             if len(ticker_matches) == 1:
-                chain = ticker_matches[0]
-        if chain is not None:
-            chain.setdefault("bithumb_assets", set()).add(currency)
+                chain_targets = ticker_matches
+        if chain_targets:
+            for chain in chain_targets:
+                chain.setdefault("bithumb_assets", set()).add(currency)
             mapped_pairs.add((currency, net_type))
     if not rows:
         raise ValueError("빗썸 공개 네트워크 조회 결과가 비어 있습니다.")
