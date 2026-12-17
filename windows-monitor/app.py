@@ -747,6 +747,17 @@ def should_defer_stall_assessment(responding, agreeing):
     return responding >= 2 and agreeing < 2
 
 
+def rpc_agreement_confidence(responding, agreeing, provider_independence_verified=False):
+    """Describe endpoint agreement without implying independent operators unless verified."""
+    if responding >= 2 and agreeing >= 2:
+        if provider_independence_verified:
+            return "독립 운영자 RPC 높이 일치"
+        return "복수 RPC 응답 높이 일치 · 운영자 독립성 미검증"
+    if responding >= 2:
+        return "RPC 응답 높이 불일치 · 체인 중단 미확정"
+    return "단일 RPC만 응답 · 체인 중단 미확정, 공급자 장애 가능성 있음"
+
+
 def rpc_consensus(values, max_skew=1):
     """Find the largest group of RPC tips within a one-block provider lag."""
     if not values:
@@ -1349,9 +1360,10 @@ class Monitor(threading.Thread):
                         threshold = stall_threshold_seconds(c)
                         if elapsed>=threshold and s["stalls"]>=3 and not s["halt"]:
                             s["halt"]=True
-                            confidence=(f"복수 RPC 응답 높이 일치" if len(good)>=2 and agreeing>=2 else
-                                        f"{provider_label} 높이 불일치 — 최신 응답 기준, 체인 중단 미확정" if len(good)>=2 else
-                                        f"단일 {provider_label}만 응답 — 체인 중단 미확정, 공급자 장애 가능성 있음")
+                            confidence=rpc_agreement_confidence(
+                                len(good), agreeing,
+                                provider_independence_verified=bool(c.get("rpc_provider_independence_verified", False)),
+                            )
                             tip_age_detail = (
                                 f" · 최신 블록 시각 기준 경과 {int(elapsed // 60)}분"
                                 if s.get("initial_tip_timestamp") is not None else ""
