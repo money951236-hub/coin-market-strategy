@@ -155,3 +155,13 @@ class ExchangeSnapshotAtomicityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             app.apply_upbit_public_wallet_status(rows, {"OTHER"}, chains)
         self.assertEqual(chains[0]["upbit_assets"], {"LIVE"})
+
+
+class ExchangeSnapshotReadinessTests(unittest.TestCase):
+    def test_either_validated_exchange_snapshot_enables_safe_scope(self):
+        self.assertTrue(app.has_valid_exchange_listing_snapshot(True, False))
+        self.assertTrue(app.has_valid_exchange_listing_snapshot(False, True))
+        self.assertTrue(app.has_valid_exchange_listing_snapshot(True, True))
+
+    def test_no_validated_exchange_snapshot_keeps_all_chains_out_of_scope(self):
+        self.assertFalse(app.has_valid_exchange_listing_snapshot(False, False))
