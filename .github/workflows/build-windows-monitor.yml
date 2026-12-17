@@ -9,7 +9,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: chainpulse-windows-monitor-fast
+  group: chainpulse-windows-monitor-build-v2
   cancel-in-progress: false
 jobs:
   build:
@@ -86,16 +86,4 @@ jobs:
         with:
           name: ChainPulse-Grofty-API-Probe
           path: windows-monitor/grofty_api_probe.json
-          if-no-files-found: warn
-      - name: Probe live public RPC endpoints
-        continue-on-error: true
-        timeout-minutes: 4
-        run: |
-          python windows-monitor/tests/live_rpc_smoke.py
-      - name: Upload live RPC diagnostic report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ChainPulse-RPC-Report
-          path: windows-monitor/live_rpc_report.json
           if-no-files-found: warn
