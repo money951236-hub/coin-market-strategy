@@ -83,6 +83,24 @@ class DgbValMappingSafetyTests(unittest.TestCase):
         self.assertIsNone(app.resolve_exchange_network({"currency": "DGB", "net_type": "DGB"}, chains))
         self.assertIsNone(app.resolve_exchange_network({"currency": "VAL", "net_type": "VAL"}, chains))
 
+    def test_exact_upbit_display_labels_resolve_dgb_and_val(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        self.assertEqual(app.resolve_upbit_public_network_name("DigiByte", chains)["chain_id"], "digibyte")
+        self.assertEqual(app.resolve_upbit_public_network_name("Validity", chains)["chain_id"], "validity")
+        self.assertIsNone(app.resolve_upbit_public_network_name("Unknown", chains))
+
+    def test_dgb_val_explorer_polling_is_staggered_for_rate_limit(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        by_id = {chain["chain_id"]: chain for chain in chains}
+        dgb, val = by_id["digibyte"], by_id["validity"]
+        self.assertEqual(dgb["poll_interval_seconds"], 60)
+        self.assertEqual(val["poll_interval_seconds"], 60)
+        self.assertEqual(val["poll_offset_seconds"] - dgb["poll_offset_seconds"], 30)
+        self.assertEqual(dgb["provider_label"], "공개 블록 탐색기")
+        self.assertEqual(val["provider_label"], "공개 블록 탐색기")
+
     def test_qkc_remains_explicitly_unmapped(self):
         config_path = Path(__file__).resolve().parents[1] / "chains.json"
         chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
