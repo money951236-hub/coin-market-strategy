@@ -1078,6 +1078,44 @@
       "minimum_stall_seconds": 120
     },
     {
+      "chain_id": "digibyte",
+      "name": "DigiByte Mainnet",
+      "ticker": "DGB",
+      "rpc_type": "explorer_getblockcount",
+      "rpc_endpoints": [
+        "https://api.kissmyhash.com/api/v1/explorer/compat/dgb",
+        "https://chainz.cryptoid.info/dgb/api.dws"
+      ],
+      "avg_block_time": 15,
+      "tickers_affected": [
+        "DGB"
+      ],
+      "stall_multiplier": 4,
+      "minimum_stall_seconds": 600,
+      "poll_interval_seconds": 60,
+      "poll_offset_seconds": 0,
+      "provider_label": "공개 블록 탐색기"
+    },
+    {
+      "chain_id": "validity",
+      "name": "Validity Mainnet",
+      "ticker": "VAL",
+      "rpc_type": "explorer_getblockcount",
+      "rpc_endpoints": [
+        "https://api.kissmyhash.com/api/v1/explorer/compat/val",
+        "https://chainz.cryptoid.info/val/api.dws"
+      ],
+      "avg_block_time": 60,
+      "tickers_affected": [
+        "VAL"
+      ],
+      "stall_multiplier": 3,
+      "minimum_stall_seconds": 600,
+      "poll_interval_seconds": 60,
+      "poll_offset_seconds": 30,
+      "provider_label": "공개 블록 탐색기"
+    },
+    {
       "chain_id": "dydx",
       "name": "dYdX Chain",
       "ticker": "DYDX",
