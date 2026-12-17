@@ -53,6 +53,19 @@ class RpcConsensusSummaryTests(unittest.TestCase):
         self.assertEqual(state["height"], 2000)
         self.assertEqual(state["changed"], 456.0)
 
+    def test_interrupted_reorg_candidate_is_cleared(self):
+        state = {
+            "height": 2000,
+            "rollback_candidate_height": 1990,
+            "rollback_candidate_observations": 2,
+        }
+        app.reset_rpc_height_rollback_candidate(state)
+        self.assertNotIn("rollback_candidate_height", state)
+        self.assertEqual(state["rollback_candidate_observations"], 0)
+
+    def test_reset_reorg_candidate_is_safe_for_missing_state(self):
+        app.reset_rpc_height_rollback_candidate(None)
+
     def test_multiple_urls_without_verified_provider_independence_cannot_accept_reorg(self):
         state = {"height": 2000, "changed": 456.0, "stalls": 3}
         for height in (1990, 1991, 1992, 1993):
