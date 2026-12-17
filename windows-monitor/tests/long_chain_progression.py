@@ -45,9 +45,16 @@ def main():
         report["updated_at_utc"] = iso_now()
         OUT.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
 
+    schedule_started_monotonic = time.monotonic()
     for sample_number in range(RECHECKS + 1):
+        # Keep samples aligned to a fixed start-to-start cadence. Sleeping a
+        # full minute after each RPC round would add network latency 30 times
+        # and could push this diagnostic beyond its Actions timeout.
         if sample_number:
-            time.sleep(SAMPLE_INTERVAL_SECONDS)
+            scheduled_elapsed = sample_number * SAMPLE_INTERVAL_SECONDS
+            remaining = schedule_started_monotonic + scheduled_elapsed - time.monotonic()
+            if remaining > 0:
+                time.sleep(remaining)
         with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, len(chains))) as pool:
             results = list(pool.map(probe, chains))
         for chain, endpoints in results:
