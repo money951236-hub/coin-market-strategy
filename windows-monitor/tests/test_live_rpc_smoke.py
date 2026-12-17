@@ -6,6 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
 import live_rpc_smoke
+import probe_initia_progression
 
 
 class InitiaRpcCandidateTests(unittest.TestCase):
@@ -32,6 +33,18 @@ class InitiaRpcCandidateTests(unittest.TestCase):
         for candidate in candidates:
             self.assertNotIn(candidate["rpc_endpoints"][0], initia["rpc_endpoints"])
 
+
+
+class InitiaRestDiagnosticTests(unittest.TestCase):
+    def test_parses_cometbft_rest_latest_block_height_and_timestamp(self):
+        payload = {"block": {"header": {"height": "24692814", "time": "2026-12-16T12:56:45.315854Z"}}}
+        self.assertEqual(
+            probe_initia_progression.parse_initia_rest_block(payload),
+            ("24692814", "2026-12-16T12:56:45.315854Z"),
+        )
+
+    def test_missing_rest_height_is_not_treated_as_success(self):
+        self.assertEqual(probe_initia_progression.parse_initia_rest_block({"block": {}}), (None, None))
 
 class ProgressionTargetTests(unittest.TestCase):
     def test_quarkchain_root_and_all_eight_shards_are_repeatedly_sampled(self):
