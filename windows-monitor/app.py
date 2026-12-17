@@ -1126,7 +1126,8 @@ class Monitor(threading.Thread):
                         upbit_coverage_text = (
                             f"업비트 공식 페이지 {upbit_summary['asset_count']}개 자산 · "
                             f"{upbit_summary['mapped_pair_count']}/{upbit_summary['pair_count']}개 네트워크 연결 · "
-                            f"미연결 {upbit_summary['unmapped_pair_count']}개"
+                            f"미연결 {upbit_summary['unmapped_pair_count']}개 · "
+                            f"공식페이지 지연/비활성 {upbit_summary['status_non_normal_count']}개 네트워크"
                         )
                         self.events.put(("upbit_coverage", None, (
                             upbit_coverage_text, upbit_summary["unmapped_pairs"]
