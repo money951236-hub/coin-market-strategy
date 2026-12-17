@@ -395,7 +395,10 @@ def build_coverage_report(exchange_markets, chains, metadata_candidates=None):
 
 
 
-BITHUMB_NETWORK_TYPES_REQUIRING_REVIEW = {"QKC"}
+BITHUMB_NETWORK_TYPES_REQUIRING_REVIEW = set()
+BITHUMB_NETWORK_GROUP_ALIASES = {
+    "QKC": ("qkc_root", *(f"qkc_shard_{i}" for i in range(8))),
+}
 
 BITHUMB_NETWORK_TYPE_ALIASES = {
 "ETH":"ethereum","LINEA":"linea","CRO":"cronos_pos",
@@ -423,18 +426,24 @@ def map_bithumb_network_identifiers(identifiers, chains):
     for item in identifiers if isinstance(identifiers, list) else []:
         code = str(item.get('net_type', '')).strip().upper()
         name = str(item.get('net_name', '')).strip()
+        group_targets = [chain_id for chain_id in BITHUMB_NETWORK_GROUP_ALIASES.get(code, ()) if chain_id in by_id]
         target = BITHUMB_NETWORK_TYPE_ALIASES.get(code)
-        if code in BITHUMB_NETWORK_TYPES_REQUIRING_REVIEW:
-            chain_id, status = None, 'requires_manual_network_review'
+        if group_targets:
+            chain_ids, chain_id = group_targets, None
+            status = 'matched_explicit_network_family'
+        elif code in BITHUMB_NETWORK_TYPES_REQUIRING_REVIEW:
+            chain_ids, chain_id, status = [], None, 'requires_manual_network_review'
         elif target in by_id:
-            chain_id, status = target, 'matched_explicit_network_type'
+            chain_ids, chain_id, status = [target], target, 'matched_explicit_network_type'
         else:
             matches = [c for c in chains if code in {str(x).upper() for x in [c.get('ticker'), *(c.get('tickers_affected') or [])] if x}]
             exact = [c for c in chains if normalize_name(c.get('name')) == normalize_name(name)]
             if len(exact) == 1: matches = exact
             chain_id = matches[0]['chain_id'] if len(matches) == 1 else None
+            chain_ids = [chain_id] if chain_id else []
             status = 'matched_unique_catalog_ticker' if chain_id else ('ambiguous' if matches else 'unresolved')
-        rows.append({'net_type': code, 'net_name': name, 'chain_id': chain_id, 'mapping_status': status})
+        rows.append({'net_type': code, 'net_name': name, 'chain_id': chain_id,
+                     'chain_ids': chain_ids, 'mapping_status': status})
     return rows
 
 
@@ -495,6 +504,7 @@ def map_bithumb_asset_networks(asset_network_rows, chains):
         match = network_map.get(row["net_type"], {})
         chain_id = match.get("chain_id")
         mapped.append({**row, "chain_id": chain_id,
+                       "chain_ids": match.get("chain_ids") or ([chain_id] if chain_id else []),
                        "mapping_status": match.get("mapping_status", "unresolved")})
     return mapped
 
@@ -510,8 +520,8 @@ def build_bithumb_asset_network_report(asset_network_rows, chains):
         "api_key_required": False,
         "asset_network_pair_count": len(mapped),
         "asset_count": len(by_currency),
-        "matched_pair_count": sum(bool(row["chain_id"]) for row in mapped),
-        "unresolved_pair_count": sum(not row["chain_id"] for row in mapped),
+        "matched_pair_count": sum(bool(row.get("chain_ids") or row["chain_id"]) for row in mapped),
+        "unresolved_pair_count": sum(not (row.get("chain_ids") or row["chain_id"]) for row in mapped),
         "assets": {currency: sorted(rows, key=lambda item: item["net_type"])
                    for currency, rows in sorted(by_currency.items())},
         "mappings": mapped,
