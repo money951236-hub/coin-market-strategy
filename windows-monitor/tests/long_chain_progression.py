@@ -27,6 +27,32 @@ def iso_now():
     return datetime.now(timezone.utc).isoformat()
 
 
+def probe_chain_endpoints_parallel(chain):
+    """Probe each RPC endpoint independently so a slow endpoint cannot serialize a chain round."""
+    endpoints = list(chain.get("rpc_endpoints", []))
+    if not endpoints:
+        return chain, []
+    endpoint_jobs = []
+    for endpoint in endpoints:
+        isolated_chain = dict(chain)
+        isolated_chain["rpc_endpoints"] = [endpoint]
+        endpoint_jobs.append(isolated_chain)
+    # Each endpoint owns its own HTTP client and timeout budget. Results are
+    # reassembled in configured endpoint order for deterministic reports.
+    with concurrent.futures.ThreadPoolExecutor(max_workers=len(endpoint_jobs)) as pool:
+        results = list(pool.map(probe, endpoint_jobs))
+    combined = []
+    for _, endpoint_results in results:
+        combined.extend(endpoint_results)
+    return chain, combined
+
+
+def sample_chains(chains):
+    """Run all endpoint probes concurrently across all target chains."""
+    workers = max(1, sum(len(c.get("rpc_endpoints", [])) for c in chains))
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+        return list(pool.map(probe_chain_endpoints_parallel, chains))
+
 def main():
     config = json.loads((ROOT / "chains.json").read_text(encoding="utf-8"))
     chains = [c for c in config["chains"] if c.get("chain_id") in TARGETS]
@@ -34,6 +60,7 @@ def main():
         "started_at_utc": iso_now(),
         "sample_interval_seconds": SAMPLE_INTERVAL_SECONDS,
         "planned_samples_per_chain": RECHECKS + 1,
+        "probe_strategy": "one worker per RPC endpoint; endpoint results are reassembled in configured order",
         "meaning": (
             "Long-window diagnostic only. RPC agreement and block timestamps "
             "are evidence, not a standalone consensus-level halt determination."
@@ -55,8 +82,7 @@ def main():
             remaining = schedule_started_monotonic + scheduled_elapsed - time.monotonic()
             if remaining > 0:
                 time.sleep(remaining)
-        with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, len(chains))) as pool:
-            results = list(pool.map(probe, chains))
+        results = sample_chains(chains)
         for chain, endpoints in results:
             valid_times = [e.get("sampled_at_utc") for e in endpoints if e.get("sampled_at_utc")]
             sample_time = max(valid_times) if valid_times else iso_now()
