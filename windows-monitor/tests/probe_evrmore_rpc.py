@@ -1,4 +1,5 @@
 """Read-only live progression check for Evrmore's two documented public sources."""
+import concurrent.futures
 import json
 import time
 from datetime import datetime, timezone
@@ -95,7 +96,8 @@ def probe(source):
 
 
 def main():
-    results = [probe(source) for source in SOURCES]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=len(SOURCES)) as pool:
+        results = list(pool.map(probe, SOURCES))
     report = {
         "checked_at_utc": datetime.now(timezone.utc).isoformat(),
         "chain": "Evrmore Mainnet",
