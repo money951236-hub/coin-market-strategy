@@ -1053,9 +1053,7 @@ def apply_upbit_public_wallet_status(rows, market_tickers, chains):
     observed_pairs = set()
     mapped_pairs = set()
     status_groups = {}
-    for chain in chains:
-        chain.pop("upbit_assets", None)
-        chain.pop("upbit_public_status", None)
+    pending_assets = {}
     for item in rows:
         if not isinstance(item, dict):
             continue
@@ -1070,7 +1068,7 @@ def apply_upbit_public_wallet_status(rows, market_tickers, chains):
         if chain_targets:
             mapped_pairs.add(pair)
             for chain in chain_targets:
-                chain.setdefault("upbit_assets", set()).add(currency)
+                pending_assets.setdefault(chain["chain_id"], set()).add(currency)
                 group = status_groups.setdefault(chain["chain_id"], {
                     "network_names": set(), "currencies": set(), "block_states": set(),
                     "heights": set(), "elapsed_minutes": [], "wallet_states": set(),
@@ -1095,6 +1093,15 @@ def apply_upbit_public_wallet_status(rows, market_tickers, chains):
                     group["wallet_states"].add(str(wallet_state).lower())
     if not observed_pairs:
         raise ValueError("업비트 공개 입출금 현황과 상장 종목의 일치 항목이 없습니다.")
+    # Commit the new snapshot only after the source has passed validation.
+    # A transient empty/stale page must not erase the last known-good scope.
+    for chain in chains:
+        chain.pop("upbit_assets", None)
+        chain.pop("upbit_public_status", None)
+    for chain in chains:
+        assets = pending_assets.get(chain.get("chain_id"))
+        if assets:
+            chain["upbit_assets"] = assets
     unmapped_pairs = sorted(observed_pairs - mapped_pairs)
     for chain_id, group in status_groups.items():
         states = group["block_states"]
