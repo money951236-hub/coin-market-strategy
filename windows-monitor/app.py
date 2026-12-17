@@ -1202,6 +1202,11 @@ def apply_bithumb_asset_networks(payload, chains, market_tickers):
             "unmapped_pairs": [f"{currency} / {net_type}" for currency, net_type in unmapped_pairs]}
 
 
+def chain_has_current_exchange_listing(chain):
+    """True only when an exact current Upbit/Bithumb mapping attached a live asset."""
+    return bool(chain.get("upbit_assets") or chain.get("bithumb_assets"))
+
+
 class Monitor(threading.Thread):
     def __init__(self, events, stop):
         super().__init__(daemon=True); self.events=events; self.stop=stop
@@ -1223,6 +1228,8 @@ class Monitor(threading.Thread):
         last_upbit_page_refresh = -UPBIT_PUBLIC_REFRESH_SECONDS
         upbit_status_future = None
         upbit_market_tickers = set()
+        upbit_mapping_ready = False
+        bithumb_mapping_ready = False
         upbit_coverage_text = "업비트 공개 네트워크 정보 확인 대기"
         # Back off public Canton Scan requests after HTTP 429 instead of
         # polling every 10 seconds and extending the provider rate limit.
@@ -1242,6 +1249,7 @@ class Monitor(threading.Thread):
                         upbit_summary = apply_upbit_public_wallet_status(
                             public_rows, upbit_market_tickers, self.chains
                         )
+                        upbit_mapping_ready = True
                         upbit_coverage_text = (
                             f"업비트 공식 페이지 {upbit_summary['asset_count']}개 자산 · "
                             f"{upbit_summary['mapped_pair_count']}/{upbit_summary['pair_count']}개 네트워크 연결 · "
@@ -1255,7 +1263,7 @@ class Monitor(threading.Thread):
                         self.events.put(("info", None,
                             f"업비트 공개 네트워크 페이지 조회 실패 · 기존 RPC 감시는 계속됩니다 · {str(page_exc)[:100]}"))
                     upbit_status_future = None
-                if (upbit_status_future is None
+                if (upbit_status_future is None and upbit_market_tickers
                         and now_mono - last_upbit_page_refresh >= UPBIT_PUBLIC_REFRESH_SECONDS):
                     upbit_status_future = upbit_page_pool.submit(fetch_upbit_public_wallet_status, 35)
                     last_upbit_page_refresh = now_mono
@@ -1282,6 +1290,7 @@ class Monitor(threading.Thread):
                         mapping_summary = apply_bithumb_asset_networks(
                             response.json(), self.chains, bithumb_market_tickers
                         )
+                        bithumb_mapping_ready = True
                         upbit_assets = None
                         try:
                             upbit_response = self.client.get("https://api.upbit.com/v1/market/all", headers={"Accept": "application/json"})
@@ -1314,7 +1323,10 @@ class Monitor(threading.Thread):
                             f"빗썸 공개 네트워크 연결 조회 실패 · 기존 감시는 계속됩니다 · {str(mapping_exc)[:100]}"))
                     last_mapping_refresh = now_mono
                 eligible_chains = []
+                exchange_scope_ready = upbit_mapping_ready and bithumb_mapping_ready
                 for chain in self.chains:
+                    if exchange_scope_ready and not chain_has_current_exchange_listing(chain):
+                        continue
                     if chain["chain_id"] == "canton" and now_mono < canton_retry_after.get("canton", 0):
                         continue
                     interval = max(float(POLL_SECONDS), float(chain.get("poll_interval_seconds", POLL_SECONDS)))
