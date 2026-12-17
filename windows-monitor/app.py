@@ -439,6 +439,13 @@ def rpc_height(client, kind, url, headers=None):
         if height is None:
             raise ValueError(f"Antelope response missing head_block_num: {str(payload)[:180]}")
         return int(height)
+    if kind == "explorer_getblockcount":
+        r = client.get(url, params={"q": "getblockcount"})
+        r.raise_for_status()
+        value = r.text.strip()
+        if not value.isdecimal():
+            raise ValueError(f"Explorer response is not a non-negative block height: {value[:120]!r}")
+        return int(value)
     if kind == "bitcoin_jsonrpc":
         r = client.post(url, json={"jsonrpc":"2.0","method":"getblockcount","params":[],"id":1})
         r.raise_for_status()
@@ -1026,6 +1033,8 @@ class Monitor(threading.Thread):
         canton_429_count = 0
         canton_grofty_next_check = 0.0
         canton_grofty_last_detail = "Grofty Scan 보조 정보 미확인"
+        # Rate-limited public explorers can use staggered, slower polling intervals.
+        chain_poll_schedule = {}
         with ThreadPoolExecutor(max_workers=12) as pool, ThreadPoolExecutor(max_workers=1) as upbit_page_pool:
             while not self.stop.is_set():
                 started=time.monotonic()
@@ -1088,13 +1097,28 @@ class Monitor(threading.Thread):
                         self.events.put(("info", None,
                             f"빗썸 공개 네트워크 연결 조회 실패 · 기존 감시는 계속됩니다 · {str(mapping_exc)[:100]}"))
                     last_mapping_refresh = now_mono
-                futures=[pool.submit(read_chain,self.client,c) for c in self.chains
-                         if c["chain_id"] != "canton" or now_mono >= canton_retry_after.get("canton", 0)]
+                eligible_chains = []
+                for chain in self.chains:
+                    if chain["chain_id"] == "canton" and now_mono < canton_retry_after.get("canton", 0):
+                        continue
+                    interval = max(float(POLL_SECONDS), float(chain.get("poll_interval_seconds", POLL_SECONDS)))
+                    if interval <= POLL_SECONDS:
+                        eligible_chains.append(chain)
+                        continue
+                    key = chain["chain_id"]
+                    if key not in chain_poll_schedule:
+                        offset = max(0.0, float(chain.get("poll_offset_seconds", 0)))
+                        chain_poll_schedule[key] = started + offset
+                    if now_mono >= chain_poll_schedule[key]:
+                        eligible_chains.append(chain)
+                        chain_poll_schedule[key] = now_mono + interval
+                futures=[pool.submit(read_chain,self.client,c) for c in eligible_chains]
                 for future in as_completed(futures):
                     if self.stop.is_set(): break
                     try: c,good,errors=future.result()
                     except Exception as exc:
                         self.events.put(("info",None,f"감시 작업 오류: {str(exc)[:120]}")); continue
+                    provider_label = c.get("provider_label", "RPC")
                     if not good:
                         if c["chain_id"] == "canton" and any("429" in e or "Too Many Requests" in e for e in errors):
                             canton_429_count = min(canton_429_count + 1, 5)
@@ -1126,7 +1150,7 @@ class Monitor(threading.Thread):
                             # with the generic RPC connection message in the same cycle.
                             pass
                         else:
-                            self.events.put(("error",c,"RPC 응답 실패: "+(errors[0] if errors else "알 수 없는 오류")+" · 마지막 확인 높이 기준 감시 타이머 유지 · 연결 복구 후 재판정"))
+                            self.events.put(("error",c,provider_label+" 응답 실패: "+(errors[0] if errors else "알 수 없는 오류")+" · 마지막 확인 높이 기준 감시 타이머 유지 · 연결 복구 후 재판정"))
                         continue
                     if c["chain_id"] == "canton":
                         canton_429_count = 0
@@ -1138,7 +1162,7 @@ class Monitor(threading.Thread):
                         # Conflicting multi-provider tips are not sufficient evidence
                         # for a chain halt. Wait for agreement before changing the
                         # progress clock or issuing a halt alert.
-                        self.events.put(("warn",c,f"RPC {metric_label} 불일치 · 중단 판정 보류 · 응답 {good}"))
+                        self.events.put(("warn",c,f"{provider_label} {metric_label} 불일치 · 중단 판정 보류 · 응답 {good}"))
                         continue
                     if is_expected_terminal_state(c, height):
                         self.state[key]={"height":height,"changed":now,"stalls":0,"halt":False}
@@ -1176,7 +1200,7 @@ class Monitor(threading.Thread):
                         # the chain may have progressed at any point during that gap.
                         if was and not rpc_was_lost:
                             self.emit("복구",c,f"{metric_label} 갱신: {height:,} / 관측 중단 {downtime:.0f}초")
-                        self.events.put(("ok",c,f"블록 진행 확인 · {metric_label} {height:,} · RPC {len(good)}/{len(c.get('rpc_endpoints',[]))}"))
+                        self.events.put(("ok",c,f"블록 진행 확인 · {metric_label} {height:,} · {provider_label} {len(good)}/{len(c.get('rpc_endpoints',[]))}"))
                     elif height<s["height"]:
                         s.update(height=height,changed=now,stalls=0,halt=False,confirmed=False,rpc_lost=False)
                         self.events.put(("warn",c,f"{metric_label} 역행 감지 · 재확인 필요 ({height:,})"))
@@ -1185,9 +1209,9 @@ class Monitor(threading.Thread):
                         threshold = stall_threshold_seconds(c)
                         if elapsed>=threshold and s["stalls"]>=3 and not s["halt"]:
                             s["halt"]=True
-                            confidence=("복수 RPC 높이 일치" if len(good)>=2 and agreeing>=2 else
-                                        "RPC 높이 불일치 — 최신 응답 기준, 체인 중단 미확정" if len(good)>=2 else
-                                        "단일 RPC만 응답 — 체인 중단 미확정, 공급자 장애 가능성 있음")
+                            confidence=(f"복수 {provider_label} 높이 일치" if len(good)>=2 and agreeing>=2 else
+                                        f"{provider_label} 높이 불일치 — 최신 응답 기준, 체인 중단 미확정" if len(good)>=2 else
+                                        f"단일 {provider_label}만 응답 — 체인 중단 미확정, 공급자 장애 가능성 있음")
                             tip_age_detail = (
                                 f" · 최신 블록 시각 기준 경과 {int(elapsed // 60)}분"
                                 if s.get("initial_tip_timestamp") is not None else ""
@@ -1202,9 +1226,9 @@ class Monitor(threading.Thread):
                             self.events.put(("halt",c,f"중단 의심 지속 · {elapsed:.0f}초{tip_age_detail} · {metric_label} {height:,}"))
                         elif s.get("confirmed"):
                             # Retain verified progress status between legitimate block intervals.
-                            self.events.put(("ok",c,f"블록 진행 확인 · {metric_label} {height:,} · 다음 블록 대기 중 · RPC {len(good)}/{len(c.get('rpc_endpoints',[]))}"))
+                            self.events.put(("ok",c,f"블록 진행 확인 · {metric_label} {height:,} · 다음 블록 대기 중 · {provider_label} {len(good)}/{len(c.get('rpc_endpoints',[]))}"))
                         else:
-                            self.events.put(("pending",c,f"초기 높이 확보 · 첫 블록 진행 확인 대기 · {metric_label} {height:,} · RPC {len(good)}/{len(c.get('rpc_endpoints',[]))}"))
+                            self.events.put(("pending",c,f"초기 높이 확보 · 첫 블록 진행 확인 대기 · {metric_label} {height:,} · {provider_label} {len(good)}/{len(c.get('rpc_endpoints',[]))}"))
                 self.stop.wait(max(1,POLL_SECONDS-(time.monotonic()-started)))
         self.client.close()
         self.events.put(("info",None,"감시가 중지되었습니다."))
