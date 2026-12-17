@@ -1202,8 +1202,11 @@ class Monitor(threading.Thread):
                             self.emit("복구",c,f"{metric_label} 갱신: {height:,} / 관측 중단 {downtime:.0f}초")
                         self.events.put(("ok",c,f"블록 진행 확인 · {metric_label} {height:,} · {provider_label} {len(good)}/{len(c.get('rpc_endpoints',[]))}"))
                     elif height<s["height"]:
-                        s.update(height=height,changed=now,stalls=0,halt=False,confirmed=False,rpc_lost=False)
-                        self.events.put(("warn",c,f"{metric_label} 역행 감지 · 재확인 필요 ({height:,})"))
+                        # A lower tip can be a lagging/stale RPC or a temporary reorg.
+                        # Never move the verified high-water mark or reset the stall
+                        # clock on one lower observation; doing so can hide a real stall.
+                        s["rollback_observations"] = s.get("rollback_observations", 0) + 1
+                        self.events.put(("warn",c,f"{metric_label} 역행/지연 응답 감지 · 기존 확인 높이 {s['height']:,} 유지 · 새 응답 {height:,} · 재확인 필요"))
                     else:
                         s["stalls"]+=1; elapsed=now-s["changed"]
                         threshold = stall_threshold_seconds(c)
