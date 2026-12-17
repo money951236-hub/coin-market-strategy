@@ -101,6 +101,19 @@ class DgbValMappingSafetyTests(unittest.TestCase):
         self.assertEqual(dgb["provider_label"], "공개 블록 탐색기")
         self.assertEqual(val["provider_label"], "공개 블록 탐색기")
 
+    def test_bithumb_dgb_val_net_type_is_not_guessed_from_ticker(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        summary = app.apply_bithumb_asset_networks({
+            "status": "0000",
+            "data": [
+                {"currency": "DGB", "net_type": "DGB"},
+                {"currency": "VAL", "net_type": "VAL"},
+            ],
+        }, chains)
+        self.assertEqual(summary["mapped_pair_count"], 0)
+        self.assertEqual(summary["unmapped_pair_count"], 2)
+
     def test_qkc_remains_explicitly_unmapped(self):
         config_path = Path(__file__).resolve().parents[1] / "chains.json"
         chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
