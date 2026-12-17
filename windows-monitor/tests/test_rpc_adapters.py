@@ -1066,3 +1066,43 @@ class MajorEvmChainIdentityConfigTests(unittest.TestCase):
             with self.subTest(chain_id=chain_id):
                 self.assertEqual(by_id[chain_id]["expected_chain_id"], expected_chain_id)
                 self.assertEqual(by_id[chain_id]["rpc_type"], "evm")
+
+
+class ExplorerTipTimestampTests(unittest.TestCase):
+    def test_explorer_getblockcount_seeds_timer_from_tip_block_time(self):
+        class ExplorerClient:
+            def __init__(self):
+                self.calls = []
+            def get(self, url, **kwargs):
+                self.calls.append((url, kwargs))
+                if "kissmyhash" in url:
+                    return FakeResponse(text="1797492703")
+                return FakeResponse(text="1797492715")
+
+        client = ExplorerClient()
+        chain = {
+            "rpc_type": "explorer_getblockcount",
+            "rpc_endpoints": [
+                "https://api.kissmyhash.com/api/v1/explorer/compat/dgb",
+                "https://chainz.cryptoid.info/dgb/api.dws",
+            ],
+        }
+        timestamp = app.rpc_latest_block_timestamp(client, chain, 24750975)
+        self.assertEqual(timestamp, 1797492715)
+        self.assertEqual(client.calls[0][1]["params"], {
+            "q": "getblocktime", "a": "24750975"
+        })
+        self.assertEqual(client.calls[1][1]["params"], {
+            "q": "getblocktime", "height": "24750975"
+        })
+
+    def test_explorer_tip_timestamp_rejects_non_numeric_response(self):
+        class ExplorerClient:
+            def get(self, url, **kwargs):
+                return FakeResponse(text="<html>rate limited</html>")
+
+        chain = {
+            "rpc_type": "explorer_getblockcount",
+            "rpc_endpoints": ["https://api.kissmyhash.com/api/v1/explorer/compat/dgb"],
+        }
+        self.assertIsNone(app.rpc_latest_block_timestamp(ExplorerClient(), chain, 100))
