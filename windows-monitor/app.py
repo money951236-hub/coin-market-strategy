@@ -702,6 +702,11 @@ def rpc_latest_block_timestamp(client, chain, height):
     return max(timestamps) if timestamps else None
 
 
+def should_defer_stall_assessment(responding, agreeing):
+    """Do not infer a chain stall when multiple RPC providers disagree."""
+    return responding >= 2 and agreeing < 2
+
+
 def rpc_consensus(values, max_skew=1):
     """Find the largest group of RPC tips within a one-block provider lag."""
     if not values:
@@ -1129,11 +1134,12 @@ class Monitor(threading.Thread):
                     height, agreeing = rpc_consensus(good)
                     metric_label = c.get("progress_label", "높이")
                     now=time.monotonic(); key=c["chain_id"]
-                    if len(good) >= 2 and agreeing < 2:
-                        # Provider tips may be temporarily out of sync. rpc_consensus
-                        # selects the freshest reported tip when no quorum exists;
-                        # keep monitoring it instead of suppressing halt detection.
-                        self.events.put(("warn",c,f"RPC {metric_label} 불일치 · 최신 응답 {height:,} 기준으로 감시 계속 · 응답 {good}"))
+                    if should_defer_stall_assessment(len(good), agreeing):
+                        # Conflicting multi-provider tips are not sufficient evidence
+                        # for a chain halt. Wait for agreement before changing the
+                        # progress clock or issuing a halt alert.
+                        self.events.put(("warn",c,f"RPC {metric_label} 불일치 · 중단 판정 보류 · 응답 {good}"))
+                        continue
                     if is_expected_terminal_state(c, height):
                         self.state[key]={"height":height,"changed":now,"stalls":0,"halt":False}
                         self.events.put(("expected_frozen",c,f"예정된 네트워크 동결 확인 · 최종 높이 {height:,} · 중단 경보 제외"))
