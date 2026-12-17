@@ -1220,6 +1220,11 @@ def has_valid_exchange_listing_snapshot(upbit_ready, bithumb_ready):
     return bool(upbit_ready or bithumb_ready)
 
 
+def chain_is_in_exchange_scope(chain, upbit_ready, bithumb_ready):
+    """Poll only after at least one validated exchange snapshot and an exact live mapping."""
+    return has_valid_exchange_listing_snapshot(upbit_ready, bithumb_ready) and chain_has_current_exchange_listing(chain)
+
+
 def chain_has_current_exchange_listing(chain):
     """True only when an exact current Upbit/Bithumb mapping attached a live asset."""
     return bool(chain.get("upbit_assets") or chain.get("bithumb_assets"))
@@ -1352,9 +1357,8 @@ class Monitor(threading.Thread):
                             f"빗썸 공개 네트워크 연결 조회 실패 · 기존 감시는 계속됩니다 · {str(mapping_exc)[:100]}"))
                     last_mapping_refresh = now_mono
                 eligible_chains = []
-                exchange_scope_ready = has_valid_exchange_listing_snapshot(upbit_mapping_ready, bithumb_mapping_ready)
                 for chain in self.chains:
-                    if exchange_scope_ready and not chain_has_current_exchange_listing(chain):
+                    if not chain_is_in_exchange_scope(chain, upbit_mapping_ready, bithumb_mapping_ready):
                         continue
                     if chain["chain_id"] == "canton" and now_mono < canton_retry_after.get("canton", 0):
                         continue
