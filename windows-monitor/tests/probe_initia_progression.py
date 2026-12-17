@@ -26,9 +26,11 @@ def main() -> int:
 
     targets = [configured] + initia_rpc_candidates()
     observations = {chain["chain_id"]: [] for chain in targets}
+    sample_count = 6
+    sample_interval_seconds = 60
     started = time.monotonic()
 
-    for sample_number in range(3):
+    for sample_number in range(sample_count):
         with concurrent.futures.ThreadPoolExecutor(max_workers=len(targets)) as pool:
             results = list(pool.map(probe, targets))
         for chain, endpoints in results:
@@ -45,14 +47,16 @@ def main() -> int:
                 "height_consensus": summarize_rpc_endpoint_heights(endpoints),
                 "endpoints": endpoints,
             })
-        if sample_number < 2:
-            time.sleep(30)
+        if sample_number < sample_count - 1:
+            time.sleep(sample_interval_seconds)
 
     report = {
         "checked_at_utc": datetime.now(timezone.utc).isoformat(),
         "observation_window_seconds": round(time.monotonic() - started, 1),
+        "sample_count": sample_count,
+        "sample_interval_seconds": sample_interval_seconds,
         "meaning": (
-            "Three read-only snapshots approximately 30 seconds apart. A responding RPC "
+            "Six read-only snapshots approximately 60 seconds apart. A responding RPC "
             "or a stable height is not proof of block production. Only an observed height "
             "increase proves progression during this window. Candidate endpoints are not "
             "enabled for production monitoring and are not counted as independent quorum."
