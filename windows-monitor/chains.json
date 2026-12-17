@@ -2002,7 +2002,8 @@
       "ticker": "QKC",
       "rpc_type": "evm",
       "rpc_endpoints": [
-        "https://mainnet-s0-ethapi.quarkchain.io"
+        "https://mainnet-s0-ethapi.quarkchain.io",
+        "http://eth-jrpc.mainnet.quarkchain.io:39000"
       ],
       "avg_block_time": 3,
       "tickers_affected": [],
@@ -2015,7 +2016,8 @@
       "ticker": "QKC",
       "rpc_type": "evm",
       "rpc_endpoints": [
-        "https://mainnet-s1-ethapi.quarkchain.io"
+        "https://mainnet-s1-ethapi.quarkchain.io",
+        "http://eth-jrpc.mainnet.quarkchain.io:39001"
       ],
       "avg_block_time": 3,
       "tickers_affected": [],
@@ -2028,7 +2030,8 @@
       "ticker": "QKC",
       "rpc_type": "evm",
       "rpc_endpoints": [
-        "https://mainnet-s2-ethapi.quarkchain.io"
+        "https://mainnet-s2-ethapi.quarkchain.io",
+        "http://eth-jrpc.mainnet.quarkchain.io:39002"
       ],
       "avg_block_time": 3,
       "tickers_affected": [],
@@ -2041,7 +2044,8 @@
       "ticker": "QKC",
       "rpc_type": "evm",
       "rpc_endpoints": [
-        "https://mainnet-s3-ethapi.quarkchain.io"
+        "https://mainnet-s3-ethapi.quarkchain.io",
+        "http://eth-jrpc.mainnet.quarkchain.io:39003"
       ],
       "avg_block_time": 3,
       "tickers_affected": [],
@@ -2054,7 +2058,8 @@
       "ticker": "QKC",
       "rpc_type": "evm",
       "rpc_endpoints": [
-        "https://mainnet-s4-ethapi.quarkchain.io"
+        "https://mainnet-s4-ethapi.quarkchain.io",
+        "http://eth-jrpc.mainnet.quarkchain.io:39004"
       ],
       "avg_block_time": 3,
       "tickers_affected": [],
@@ -2067,7 +2072,8 @@
       "ticker": "QKC",
       "rpc_type": "evm",
       "rpc_endpoints": [
-        "https://mainnet-s5-ethapi.quarkchain.io"
+        "https://mainnet-s5-ethapi.quarkchain.io",
+        "http://eth-jrpc.mainnet.quarkchain.io:39005"
       ],
       "avg_block_time": 3,
       "tickers_affected": [],
@@ -2080,7 +2086,8 @@
       "ticker": "QKC",
       "rpc_type": "evm",
       "rpc_endpoints": [
-        "https://mainnet-s6-ethapi.quarkchain.io"
+        "https://mainnet-s6-ethapi.quarkchain.io",
+        "http://eth-jrpc.mainnet.quarkchain.io:39006"
       ],
       "avg_block_time": 3,
       "tickers_affected": [],
@@ -2093,7 +2100,8 @@
       "ticker": "QKC",
       "rpc_type": "evm",
       "rpc_endpoints": [
-        "https://mainnet-s7-ethapi.quarkchain.io"
+        "https://mainnet-s7-ethapi.quarkchain.io",
+        "http://eth-jrpc.mainnet.quarkchain.io:39007"
       ],
       "avg_block_time": 3,
       "tickers_affected": [],
