@@ -89,7 +89,7 @@ jobs:
           if-no-files-found: warn
       - name: Probe Initia public RPC candidates and repeated progression
         continue-on-error: true
-        timeout-minutes: 4
+        timeout-minutes: 8
         run: |
           python windows-monitor/tests/probe_initia_progression.py
       - name: Upload Initia RPC progression diagnostics
