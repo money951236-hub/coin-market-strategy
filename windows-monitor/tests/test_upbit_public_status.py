@@ -92,6 +92,10 @@ class UpbitPublicStatusTests(unittest.TestCase):
             "tron",
         )
         self.assertIsNone(app.resolve_upbit_public_network_name("Quarkchain", chains))
+        self.assertEqual(
+            {chain["chain_id"] for chain in app.resolve_upbit_public_networks("Quarkchain", chains)},
+            {"qkc_root", "qkc_shard_0"},
+        )
         self.assertIsNone(app.resolve_upbit_public_network_name("DigiByte", chains))
 
     def test_attaches_multichain_asset_and_keeps_unknown_network_unmapped(self):
@@ -113,15 +117,13 @@ class UpbitPublicStatusTests(unittest.TestCase):
         )
         self.assertEqual(result["asset_count"], 3)
         self.assertEqual(result["pair_count"], 4)
-        self.assertEqual(result["mapped_pair_count"], 2)
-        self.assertEqual(result["unmapped_pair_count"], 2)
-        self.assertEqual(result["unmapped_pairs"], [
-            "DGB / DigiByte", "QKC / Quarkchain"
-        ])
+        self.assertEqual(result["mapped_pair_count"], 3)
+        self.assertEqual(result["unmapped_pair_count"], 1)
+        self.assertEqual(result["unmapped_pairs"], ["DGB / DigiByte"])
         self.assertEqual(chains[0]["upbit_assets"], {"USDT"})
         self.assertEqual(chains[1]["upbit_assets"], {"USDT"})
-        self.assertNotIn("upbit_assets", chains[2])
-        self.assertNotIn("upbit_assets", chains[3])
+        self.assertEqual(chains[2]["upbit_assets"], {"QKC"})
+        self.assertEqual(chains[3]["upbit_assets"], {"QKC"})
 
     def test_every_curated_upbit_label_targets_an_existing_chain(self):
         chains_path = Path(__file__).resolve().parents[1] / "chains.json"
@@ -130,6 +132,8 @@ class UpbitPublicStatusTests(unittest.TestCase):
         missing = sorted(set(app.UPBIT_PUBLIC_NETWORK_NAME_ALIASES.values()) - chain_ids)
         self.assertEqual(missing, [])
         self.assertNotIn("QUARKCHAIN", app.UPBIT_PUBLIC_NETWORK_NAME_ALIASES)
+        group_ids = set(app.UPBIT_PUBLIC_NETWORK_GROUP_ALIASES["QUARKCHAIN"])
+        self.assertEqual(group_ids, {chain_id for chain_id in chain_ids if chain_id.startswith("qkc_")})
 
     def test_maps_filecoin_and_firmachain_by_exact_public_network_names(self):
         chains = [
