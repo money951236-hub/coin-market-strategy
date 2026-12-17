@@ -158,7 +158,8 @@
         "POL"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 137
     },
     {
       "chain_id": "arbitrum",
@@ -174,7 +175,8 @@
         "ARB"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 42161
     },
     {
       "chain_id": "optimism",
@@ -190,7 +192,8 @@
         "OP"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 10
     },
     {
       "chain_id": "avalanche",
@@ -206,7 +209,8 @@
         "AVAX"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 43114
     },
     {
       "chain_id": "celo",
@@ -222,7 +226,8 @@
         "CELO"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 42220
     },
     {
       "chain_id": "solana",
@@ -369,7 +374,8 @@
         "ETH"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 1
     },
     {
       "chain_id": "tron",
@@ -471,7 +477,8 @@
         "BNB"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 56
     },
     {
       "chain_id": "base",
@@ -485,7 +492,8 @@
       "avg_block_time": 0.2,
       "tickers_affected": [],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 8453
     },
     {
       "chain_id": "polkadot_asset_hub",
@@ -517,7 +525,8 @@
         "KAIA"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 8217
     },
     {
       "chain_id": "ethereum_classic",
@@ -611,7 +620,8 @@
       "avg_block_time": 2,
       "tickers_affected": [],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 59144
     },
     {
       "chain_id": "scroll",
@@ -625,7 +635,8 @@
       "avg_block_time": 3,
       "tickers_affected": [],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 534352
     },
     {
       "chain_id": "zksync_era",
@@ -639,7 +650,8 @@
       "avg_block_time": 1,
       "tickers_affected": [],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 324
     },
     {
       "chain_id": "taiko",
