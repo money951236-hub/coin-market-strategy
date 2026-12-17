@@ -709,13 +709,15 @@ def rpc_latest_block_timestamp(client, chain, height):
     return max(timestamps) if timestamps else None
 
 
-def record_rpc_height_rollback(state, observed_height=None, agreeing=0, required_observations=3):
-    """Track a lower tip; accept a sustained multi-RPC rollback as a new baseline."""
+def record_rpc_height_rollback(state, observed_height=None, agreeing=0,
+                                independent_quorum=False, required_observations=3):
+    """Track a lower tip; only accept a reorg with explicitly verified independent RPC quorum."""
     state["rollback_observations"] = state.get("rollback_observations", 0) + 1
-    if observed_height is None or agreeing < 2:
+    if observed_height is None or agreeing < 2 or not independent_quorum:
         state.pop("rollback_candidate_height", None)
         state["rollback_candidate_observations"] = 0
-        return {"verified_height": state.get("height"), "accepted": False, "observations": 0}
+        return {"verified_height": state.get("height"), "accepted": False, "observations": 0,
+                "independent_quorum": bool(independent_quorum)}
     candidate = state.get("rollback_candidate_height")
     observations = state.get("rollback_candidate_observations", 0)
     if candidate is None or observed_height < candidate:
@@ -1232,7 +1234,10 @@ class Monitor(threading.Thread):
                         # by multiple RPC endpoints may represent a real chain reorg;
                         # after three consecutive agreeing samples, adopt it as a new
                         # baseline so the monitor can detect subsequent forward progress.
-                        rollback = record_rpc_height_rollback(s, height, agreeing)
+                        rollback = record_rpc_height_rollback(
+                            s, height, agreeing,
+                            independent_quorum=bool(c.get("reorg_quorum_enabled", False)),
+                        )
                         if rollback["accepted"]:
                             previous_height = rollback["verified_height"]
                             s.update(height=height, changed=now, stalls=0, halt=False,
@@ -1241,7 +1246,12 @@ class Monitor(threading.Thread):
                             self.events.put(("warn",c,f"{metric_label} 복수 RPC 하향 높이 {height:,} 3회 일치 · 기존 {previous_height:,}에서 재구성 기준점 갱신 · 새 블록 진행 확인 대기"))
                         else:
                             verified_height = rollback["verified_height"]
-                            self.events.put(("warn",c,f"{metric_label} 역행/지연 응답 감지 · 기존 확인 높이 {verified_height:,} 유지 · 새 응답 {height:,} · 복수 RPC 일치 {rollback['observations']}/3 · 재확인 필요"))
+                            quorum_note = (
+                                f"독립 RPC 합의 {rollback['observations']}/3"
+                                if rollback["independent_quorum"]
+                                else "독립 RPC 운영자 합의 미검증 · 재구성 자동수용 보류"
+                            )
+                            self.events.put(("warn",c,f"{metric_label} 역행/지연 응답 감지 · 기존 확인 높이 {verified_height:,} 유지 · 새 응답 {height:,} · {quorum_note} · 재확인 필요"))
                     else:
                         s.pop("rollback_candidate_height", None)
                         s["rollback_candidate_observations"] = 0
