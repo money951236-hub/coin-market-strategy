@@ -987,3 +987,44 @@ class WorldChainRpcCandidateTests(unittest.TestCase):
     def test_worldchain_candidate_is_in_repeated_progression_targets(self):
         from live_rpc_smoke import is_progression_target
         self.assertTrue(is_progression_target("worldchain_thirdweb_candidate"))
+
+ 
+class WorldChainRpcConfigTests(unittest.TestCase):
+    def test_worldchain_uses_two_progression_verified_rpc_providers(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        world = next(chain for chain in chains if chain["chain_id"] == "world_chain")
+        self.assertEqual(world["expected_chain_id"], 480)
+        self.assertEqual(world["rpc_endpoints"], [
+            "https://480.rpc.thirdweb.com",
+            "https://worldchain.drpc.org",
+        ])
+
+    def test_evm_expected_chain_id_is_checked_before_block_height(self):
+        class SequencedClient:
+            def __init__(self, responses):
+                self.responses = list(responses)
+                self.methods = []
+            def post(self, url, **kwargs):
+                self.methods.append(kwargs["json"]["method"])
+                return self.responses.pop(0)
+        client = SequencedClient([
+            FakeResponse({"result": "0x1e0"}),
+            FakeResponse({"result": "0x123"}),
+        ])
+        self.assertEqual(app.rpc_height(client, "evm", "https://worldchain.example",
+                                        expected_chain_id=480), 291)
+        self.assertEqual(client.methods, ["eth_chainId", "eth_blockNumber"])
+
+    def test_evm_rejects_wrong_expected_chain_id(self):
+        class SequencedClient:
+            def __init__(self):
+                self.calls = 0
+            def post(self, url, **kwargs):
+                self.calls += 1
+                return FakeResponse({"result": "0x1"})
+        client = SequencedClient()
+        with self.assertRaisesRegex(ValueError, "chain ID mismatch"):
+            app.rpc_height(client, "evm", "https://wrong-chain.example",
+                           expected_chain_id=480)
+        self.assertEqual(client.calls, 1)
