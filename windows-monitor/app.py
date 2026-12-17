@@ -710,7 +710,7 @@ def rpc_latest_block_timestamp(client, chain, height):
 
 
 def should_defer_stall_assessment(responding, agreeing):
-    """Do not infer a chain stall when multiple RPC providers disagree."""
+    """Defer stall assessment when responding RPC endpoints disagree."""
     return responding >= 2 and agreeing < 2
 
 
@@ -1209,7 +1209,7 @@ class Monitor(threading.Thread):
                         threshold = stall_threshold_seconds(c)
                         if elapsed>=threshold and s["stalls"]>=3 and not s["halt"]:
                             s["halt"]=True
-                            confidence=(f"복수 {provider_label} 높이 일치" if len(good)>=2 and agreeing>=2 else
+                            confidence=(f"복수 RPC 응답 높이 일치" if len(good)>=2 and agreeing>=2 else
                                         f"{provider_label} 높이 불일치 — 최신 응답 기준, 체인 중단 미확정" if len(good)>=2 else
                                         f"단일 {provider_label}만 응답 — 체인 중단 미확정, 공급자 장애 가능성 있음")
                             tip_age_detail = (
