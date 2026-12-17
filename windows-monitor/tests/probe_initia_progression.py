@@ -1,0 +1,85 @@
+from __future__ import annotations
+
+"""Repeated, read-only Initia RPC diagnostics; candidates are never auto-enabled."""
+
+import concurrent.futures
+import json
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from app import summarize_rpc_endpoint_heights
+from live_rpc_smoke import initia_rpc_candidates, probe
+
+
+def main() -> int:
+    config = json.loads((ROOT / "chains.json").read_text(encoding="utf-8"))
+    configured = next(
+        (chain for chain in config["chains"] if chain.get("chain_id") == "initia"),
+        None,
+    )
+    if configured is None:
+        raise RuntimeError("Initia mainnet is missing from chains.json")
+
+    targets = [configured] + initia_rpc_candidates()
+    observations = {chain["chain_id"]: [] for chain in targets}
+    started = time.monotonic()
+
+    for sample_number in range(3):
+        with concurrent.futures.ThreadPoolExecutor(max_workers=len(targets)) as pool:
+            results = list(pool.map(probe, targets))
+        for chain, endpoints in results:
+            sampled_at = max(
+                (item.get("sampled_at_utc") for item in endpoints if item.get("sampled_at_utc")),
+                default=datetime.now(timezone.utc).isoformat(),
+            )
+            observations[chain["chain_id"]].append({
+                "sample_number": sample_number,
+                "sampled_at_utc": sampled_at,
+                "provider": chain.get("provider", chain.get("provider_label", "Configured providers")),
+                "configured_for_monitoring": chain.get("configured_for_monitoring", True),
+                "production_quorum": chain.get("production_quorum", True),
+                "height_consensus": summarize_rpc_endpoint_heights(endpoints),
+                "endpoints": endpoints,
+            })
+        if sample_number < 2:
+            time.sleep(30)
+
+    report = {
+        "checked_at_utc": datetime.now(timezone.utc).isoformat(),
+        "observation_window_seconds": round(time.monotonic() - started, 1),
+        "meaning": (
+            "Three read-only snapshots approximately 30 seconds apart. A responding RPC "
+            "or a stable height is not proof of block production. Only an observed height "
+            "increase proves progression during this window. Candidate endpoints are not "
+            "enabled for production monitoring and are not counted as independent quorum."
+        ),
+        "chain_id": "initia",
+        "observations": observations,
+    }
+    output = ROOT / "initia_progression_probe.json"
+    output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(json.dumps({
+        "checked_at_utc": report["checked_at_utc"],
+        "observation_window_seconds": report["observation_window_seconds"],
+        "providers": {
+            chain_id: [
+                {
+                    "sample": item["sample_number"],
+                    "status": item["height_consensus"]["status"],
+                    "height": item["height_consensus"]["latest_height"],
+                }
+                for item in samples
+            ]
+            for chain_id, samples in observations.items()
+        },
+        "output": str(output),
+    }, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
