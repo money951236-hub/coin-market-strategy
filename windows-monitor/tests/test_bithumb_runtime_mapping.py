@@ -165,3 +165,12 @@ class ExchangeSnapshotReadinessTests(unittest.TestCase):
 
     def test_no_validated_exchange_snapshot_keeps_all_chains_out_of_scope(self):
         self.assertFalse(app.has_valid_exchange_listing_snapshot(False, False))
+        chain = {"chain_id": "ethereum", "upbit_assets": {"ETH"}}
+        self.assertFalse(app.chain_is_in_exchange_scope(chain, False, False))
+
+    def test_valid_snapshot_only_polls_chains_with_current_exchange_mapping(self):
+        listed = {"chain_id": "ethereum", "upbit_assets": {"ETH"}}
+        unlisted = {"chain_id": "legacy", "ticker": "OLD"}
+        self.assertTrue(app.chain_is_in_exchange_scope(listed, True, False))
+        self.assertTrue(app.chain_is_in_exchange_scope(listed, False, True))
+        self.assertFalse(app.chain_is_in_exchange_scope(unlisted, True, True))
