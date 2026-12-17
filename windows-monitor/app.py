@@ -702,6 +702,26 @@ def rpc_latest_block_timestamp(client, chain, height):
                     "jsonrpc":"2.0","method":"getblock","params":[block_hash],"id":2})
                 block_response.raise_for_status()
                 raw_time = block_response.json().get("result", {}).get("time")
+            elif kind == "explorer_getblockcount":
+                # Seed the startup stall timer from the actual tip block time.
+                # KissMyHash uses the compatibility API's a parameter;
+                # Chainz CryptoID uses height. This is only a timer seed.
+                if "api.kissmyhash.com" in endpoint:
+                    response = client.get(
+                        endpoint,
+                        params={"q": "getblocktime", "a": str(int(height))},
+                    )
+                elif "chainz.cryptoid.info" in endpoint:
+                    response = client.get(
+                        endpoint,
+                        params={"q": "getblocktime", "height": str(int(height))},
+                    )
+                else:
+                    continue
+                response.raise_for_status()
+                raw_time = response.text.strip()
+                if not raw_time.isdecimal():
+                    continue
             elif kind == "bch_blockchair":
                 response = client.get(endpoint)
                 response.raise_for_status()
