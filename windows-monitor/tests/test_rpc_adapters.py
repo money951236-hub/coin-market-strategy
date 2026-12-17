@@ -380,10 +380,10 @@ class RpcConsensusTests(unittest.TestCase):
         self.assertEqual(height, 105)
         self.assertEqual(agreeing, 1)
 
-    def test_monitor_does_not_suppress_stall_detection_on_rpc_disagreement(self):
+    def test_monitor_defers_stall_detection_on_multi_rpc_disagreement(self):
         source=(Path(__file__).resolve().parents[1] / "app.py").read_text(encoding="utf-8")
-        self.assertIn("기준으로 감시 계속", source)
-        self.assertNotIn("RPC {metric_label} 불일치 · 응답 {good} · 중단 판정 보류", source)
+        self.assertIn("should_defer_stall_assessment(len(good), agreeing)", source)
+        self.assertIn("RPC {metric_label} 불일치 · 중단 판정 보류", source)
 
 
 class ChainConfigTests(unittest.TestCase):
