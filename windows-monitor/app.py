@@ -810,7 +810,7 @@ def record_rpc_height_rollback(state, observed_height=None, agreeing=0,
 
 
 def should_defer_stall_assessment(responding, agreeing):
-    """Require a strict majority of responding RPC endpoints before assessing stalls."""
+    """Require a strict endpoint majority; endpoint count is not operator independence."""
     return responding >= 2 and agreeing * 2 <= responding
 
 
