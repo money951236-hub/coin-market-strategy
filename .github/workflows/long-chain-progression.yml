@@ -11,7 +11,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: chainpulse-long-progression-v8
+  group: chainpulse-long-progression-v9
   cancel-in-progress: false
 jobs:
   observe:
@@ -41,6 +41,7 @@ jobs:
           path: windows-monitor/public_explorer_api_probe.json
           if-no-files-found: warn
       - name: Observe eCash and Initia for approximately 30 minutes
+        timeout-minutes: 32
         run: |
           python windows-monitor/tests/long_chain_progression.py
       - name: Upload long-window RPC report
