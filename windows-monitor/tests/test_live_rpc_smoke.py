@@ -29,6 +29,13 @@ class ProgressionTargetTests(unittest.TestCase):
         qkc_ids = {c["chain_id"] for c in config["chains"] if c["chain_id"].startswith("qkc_")}
         self.assertEqual(qkc_ids, {"qkc_root", *(f"qkc_shard_{i}" for i in range(8))})
         self.assertTrue(all(live_rpc_smoke.is_progression_target(chain_id) for chain_id in qkc_ids))
+        for shard in range(8):
+            chain = next(c for c in config["chains"] if c["chain_id"] == f"qkc_shard_{shard}")
+            self.assertEqual(len(chain["rpc_endpoints"]), 2)
+            self.assertEqual(
+                chain["rpc_endpoints"][1],
+                f"http://eth-jrpc.mainnet.quarkchain.io:{39000 + shard}",
+            )
 
     def test_unrelated_chains_are_not_added_to_targeted_diagnostic(self):
         self.assertFalse(live_rpc_smoke.is_progression_target("ethereum"))
