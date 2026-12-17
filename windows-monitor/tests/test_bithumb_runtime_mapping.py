@@ -123,3 +123,19 @@ class BithumbRuntimeMappingTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CurrentExchangeListingScopeTests(unittest.TestCase):
+    def test_only_chains_with_exact_current_exchange_assets_are_in_scope(self):
+        self.assertTrue(app.chain_has_current_exchange_listing({
+            "chain_id": "ethereum", "upbit_assets": {"ETH"}
+        }))
+        self.assertTrue(app.chain_has_current_exchange_listing({
+            "chain_id": "tron", "bithumb_assets": {"USDT"}
+        }))
+        self.assertFalse(app.chain_has_current_exchange_listing({
+            "chain_id": "legacy-chain", "ticker": "OLD"
+        }))
+        self.assertFalse(app.chain_has_current_exchange_listing({
+            "chain_id": "unmapped", "upbit_assets": set(), "bithumb_assets": set()
+        }))
