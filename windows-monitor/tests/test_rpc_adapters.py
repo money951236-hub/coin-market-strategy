@@ -972,3 +972,18 @@ class RpcAgreementConfidenceTests(unittest.TestCase):
             "단일 RPC만 응답 · 체인 중단 미확정, 공급자 장애 가능성 있음",
         )
 
+
+
+class WorldChainRpcCandidateTests(unittest.TestCase):
+    def test_worldchain_candidates_are_diagnostic_only_and_require_chain_id_480(self):
+        from live_rpc_smoke import worldchain_rpc_candidates
+        candidates = worldchain_rpc_candidates()
+        self.assertEqual({c["provider"] for c in candidates}, {"thirdweb", "dRPC", "Tenderly"})
+        self.assertTrue(all(c["expected_chain_id"] == 480 for c in candidates))
+        self.assertTrue(all(c["configured_for_monitoring"] is False for c in candidates))
+        self.assertTrue(all(c["production_quorum"] is False for c in candidates))
+        self.assertTrue(all(c["rpc_type"] == "evm" for c in candidates))
+
+    def test_worldchain_candidate_is_in_repeated_progression_targets(self):
+        from live_rpc_smoke import is_progression_target
+        self.assertTrue(is_progression_target("worldchain_thirdweb_candidate"))
