@@ -185,7 +185,7 @@ def stall_threshold_seconds(chain):
     return int(max(STALL_THRESHOLD_SECONDS, average * multiplier, minimum) + 0.999999)
 
 
-def rpc_height(client, kind, url, headers=None):
+def rpc_height(client, kind, url, headers=None, expected_chain_id=None):
     url = url.rstrip("/")
     if kind == "quarkchain_root":
         r = client.post(url, json={"jsonrpc":"2.0","method":"getRootBlockByHeight","params":[],"id":1})
@@ -199,7 +199,14 @@ def rpc_height(client, kind, url, headers=None):
             raise ValueError(f"QuarkChain root response missing result.height: {str(payload)[:180]}")
         return int(height, 16) if isinstance(height, str) and height.startswith("0x") else int(height)
     if kind == "evm":
-        r = client.post(url, json={"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1})
+        if expected_chain_id is not None:
+            chain = client.post(url, json={"jsonrpc":"2.0","method":"eth_chainId","params":[],"id":1})
+            chain.raise_for_status()
+            payload = chain.json()
+            chain_id = payload.get("result") if isinstance(payload, dict) else None
+            if not isinstance(chain_id, str) or not chain_id.startswith("0x") or int(chain_id, 16) != int(expected_chain_id):
+                raise ValueError(f"EVM RPC chain ID mismatch: {chain_id!r}; expected {expected_chain_id}")
+        r = client.post(url, json={"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":2 if expected_chain_id is not None else 1})
         r.raise_for_status(); return int(r.json()["result"], 16)
     if kind == "tendermint":
         r = client.get(url + "/status"); r.raise_for_status()
@@ -819,7 +826,7 @@ def read_chain(client, chain):
                 continue
             resolved_endpoint = endpoint.replace("{api_key}", api_key)
         try:
-            values.append(rpc_height(client, endpoint_types.get(endpoint, chain["rpc_type"]), resolved_endpoint, headers=headers))
+            values.append(rpc_height(client, endpoint_types.get(endpoint, chain["rpc_type"]), resolved_endpoint, headers=headers, expected_chain_id=chain.get("expected_chain_id") if endpoint_types.get(endpoint, chain["rpc_type"]) == "evm" else None))
         except Exception as exc:
             error_text = str(exc)
             if isinstance(exc, httpx.HTTPStatusError) and exc.response is not None:
