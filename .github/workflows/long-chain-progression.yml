@@ -11,7 +11,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: chainpulse-long-progression-v9
+  group: chainpulse-long-progression-v10
   cancel-in-progress: false
 jobs:
   observe:
