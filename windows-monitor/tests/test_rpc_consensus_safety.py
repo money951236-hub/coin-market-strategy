@@ -8,6 +8,12 @@ import app
 
 
 class RpcConsensusSummaryTests(unittest.TestCase):
+    def test_multiple_disagreeing_endpoints_defer_stall_assessment(self):
+        self.assertTrue(app.should_defer_stall_assessment(2, 1))
+        self.assertTrue(app.should_defer_stall_assessment(3, 1))
+        self.assertFalse(app.should_defer_stall_assessment(3, 2))
+        self.assertFalse(app.should_defer_stall_assessment(1, 1))
+
     def test_no_endpoint_response_is_not_a_chain_halt(self):
         summary = app.summarize_rpc_endpoint_heights([
             {"ok": False, "error": "timeout"},
