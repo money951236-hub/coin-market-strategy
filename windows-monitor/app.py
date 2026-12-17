@@ -810,18 +810,18 @@ def record_rpc_height_rollback(state, observed_height=None, agreeing=0,
 
 
 def should_defer_stall_assessment(responding, agreeing):
-    """Defer stall assessment when responding RPC endpoints disagree."""
-    return responding >= 2 and agreeing < 2
+    """Require a strict majority of responding RPC endpoints before assessing stalls."""
+    return responding >= 2 and agreeing * 2 <= responding
 
 
 def rpc_agreement_confidence(responding, agreeing, provider_independence_verified=False):
     """Describe endpoint agreement without implying independent operators unless verified."""
-    if responding >= 2 and agreeing >= 2:
+    if responding >= 2 and agreeing * 2 > responding:
         if provider_independence_verified:
-            return "독립 운영자 RPC 높이 일치"
-        return "복수 RPC 응답 높이 일치 · 운영자 독립성 미검증"
+            return "독립 운영자 RPC 과반 높이 일치"
+        return "복수 RPC 응답 과반 높이 일치 · 운영자 독립성 미검증"
     if responding >= 2:
-        return "RPC 응답 높이 불일치 · 체인 중단 미확정"
+        return "RPC 응답 과반 합의 없음 · 체인 중단 미확정"
     return "단일 RPC만 응답 · 체인 중단 미확정, 공급자 장애 가능성 있음"
 
 
@@ -853,7 +853,7 @@ def summarize_rpc_endpoint_heights(endpoint_results):
                 "latest_height": None, "height_spread": None}
     latest_height = max(heights)
     _, agreeing = rpc_consensus(heights)
-    status = "quorum" if agreeing >= 2 else ("divergent" if len(heights) >= 2 else "single")
+    status = "quorum" if len(heights) >= 2 and agreeing * 2 > len(heights) else ("divergent" if len(heights) >= 2 else "single")
     return {"status": status, "responding": len(heights), "agreeing": agreeing,
             "latest_height": latest_height, "height_spread": latest_height - min(heights)}
 
