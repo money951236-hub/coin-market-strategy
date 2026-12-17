@@ -1347,7 +1347,7 @@ class Monitor(threading.Thread):
                             f"빗썸 공개 네트워크 연결 조회 실패 · 기존 감시는 계속됩니다 · {str(mapping_exc)[:100]}"))
                     last_mapping_refresh = now_mono
                 eligible_chains = []
-                exchange_scope_ready = upbit_mapping_ready and bithumb_mapping_ready
+                exchange_scope_ready = upbit_mapping_ready or bithumb_mapping_ready
                 for chain in self.chains:
                     if exchange_scope_ready and not chain_has_current_exchange_listing(chain):
                         continue
