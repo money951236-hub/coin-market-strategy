@@ -10,7 +10,7 @@ permissions:
   contents: read
 concurrency:
   group: chainpulse-windows-monitor-fast
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: windows-latest
