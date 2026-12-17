@@ -169,7 +169,9 @@ def main():
     # added to chains.json or counted as an independent production RPC unless
     # anonymous access and repeated block progression are actually verified.
     candidate_chains = initia_rpc_candidates() + qkc_rpc_candidates()
-    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+    # These are independent, read-only diagnostic probes. Run them concurrently
+    # so one slow public endpoint cannot delay the remaining candidates.
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, len(candidate_chains))) as pool:
         candidate_initial_results = list(pool.map(probe, candidate_chains))
 
     # A single RPC snapshot cannot establish whether blocks are progressing.
