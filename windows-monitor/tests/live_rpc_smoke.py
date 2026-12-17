@@ -110,12 +110,14 @@ def map_bithumb_network_catalog(catalog, configured_chains):
     rows = []
     for item in catalog:
         net_type = item.get("net_type")
-        resolved = app.resolve_exchange_network({"net_type": net_type}, configured_chains) if net_type else None
+        resolved = app.resolve_exchange_networks({"net_type": net_type}, configured_chains) if net_type else []
         rows.append({
             "net_type": net_type,
             "net_name": item.get("net_name"),
-            "chain_id": resolved["chain_id"] if resolved else None,
-            "chain_name": resolved["name"] if resolved else None,
+            "chain_id": resolved[0]["chain_id"] if len(resolved) == 1 else None,
+            "chain_name": resolved[0]["name"] if len(resolved) == 1 else None,
+            "chain_ids": [chain["chain_id"] for chain in resolved],
+            "chain_names": [chain["name"] for chain in resolved],
         })
     return rows
 
