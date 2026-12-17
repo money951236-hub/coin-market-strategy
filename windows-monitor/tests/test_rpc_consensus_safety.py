@@ -89,6 +89,17 @@ class RpcConsensusSummaryTests(unittest.TestCase):
         self.assertFalse(app.should_defer_stall_assessment(3, 2))
         self.assertFalse(app.should_defer_stall_assessment(1, 1))
 
+    def test_exactly_half_of_four_rpc_endpoints_is_not_a_majority(self):
+        self.assertTrue(app.should_defer_stall_assessment(4, 2))
+        self.assertEqual(
+            app.rpc_agreement_confidence(4, 2),
+            "RPC 응답 과반 합의 없음 · 체인 중단 미확정",
+        )
+
+    def test_three_of_five_rpc_endpoints_is_a_strict_majority(self):
+        self.assertFalse(app.should_defer_stall_assessment(5, 3))
+        self.assertIn("과반 높이 일치", app.rpc_agreement_confidence(5, 3))
+
     def test_no_endpoint_response_is_not_a_chain_halt(self):
         summary = app.summarize_rpc_endpoint_heights([
             {"ok": False, "error": "timeout"},
@@ -129,6 +140,17 @@ class RpcConsensusSummaryTests(unittest.TestCase):
         self.assertEqual(summary["status"], "divergent")
         self.assertEqual(summary["agreeing"], 1)
         self.assertEqual(summary["height_spread"], 5)
+
+    def test_tied_rpc_groups_are_divergent_not_quorum(self):
+        summary = app.summarize_rpc_endpoint_heights([
+            {"ok": True, "height": 1000},
+            {"ok": True, "height": 1001},
+            {"ok": True, "height": 2000},
+            {"ok": True, "height": 2001},
+        ])
+        self.assertEqual(summary["status"], "divergent")
+        self.assertEqual(summary["responding"], 4)
+        self.assertEqual(summary["agreeing"], 2)
 
     def test_invalid_height_does_not_count_as_response(self):
         summary = app.summarize_rpc_endpoint_heights([
