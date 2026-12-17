@@ -1215,6 +1215,11 @@ def apply_bithumb_asset_networks(payload, chains, market_tickers):
             "unmapped_pairs": [f"{currency} / {net_type}" for currency, net_type in unmapped_pairs]}
 
 
+def has_valid_exchange_listing_snapshot(upbit_ready, bithumb_ready):
+    """A single validated exchange snapshot is sufficient to establish safe scope."""
+    return bool(upbit_ready or bithumb_ready)
+
+
 def chain_has_current_exchange_listing(chain):
     """True only when an exact current Upbit/Bithumb mapping attached a live asset."""
     return bool(chain.get("upbit_assets") or chain.get("bithumb_assets"))
@@ -1347,7 +1352,7 @@ class Monitor(threading.Thread):
                             f"빗썸 공개 네트워크 연결 조회 실패 · 기존 감시는 계속됩니다 · {str(mapping_exc)[:100]}"))
                     last_mapping_refresh = now_mono
                 eligible_chains = []
-                exchange_scope_ready = upbit_mapping_ready or bithumb_mapping_ready
+                exchange_scope_ready = has_valid_exchange_listing_snapshot(upbit_mapping_ready, bithumb_mapping_ready)
                 for chain in self.chains:
                     if exchange_scope_ready and not chain_has_current_exchange_listing(chain):
                         continue
