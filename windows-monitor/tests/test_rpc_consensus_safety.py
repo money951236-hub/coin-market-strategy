@@ -32,9 +32,9 @@ class RpcConsensusSummaryTests(unittest.TestCase):
 
     def test_sustained_multi_rpc_lower_tip_is_accepted_as_reorg_baseline(self):
         state = {"height": 2000, "changed": 456.0, "stalls": 8, "halt": True}
-        first = app.record_rpc_height_rollback(state, 1990, agreeing=2)
-        second = app.record_rpc_height_rollback(state, 1991, agreeing=2)
-        third = app.record_rpc_height_rollback(state, 1992, agreeing=2)
+        first = app.record_rpc_height_rollback(state, 1990, agreeing=2, independent_quorum=True)
+        second = app.record_rpc_height_rollback(state, 1991, agreeing=2, independent_quorum=True)
+        third = app.record_rpc_height_rollback(state, 1992, agreeing=2, independent_quorum=True)
         self.assertFalse(first["accepted"])
         self.assertFalse(second["accepted"])
         self.assertTrue(third["accepted"])
@@ -52,6 +52,23 @@ class RpcConsensusSummaryTests(unittest.TestCase):
             self.assertFalse(result["accepted"])
         self.assertEqual(state["height"], 2000)
         self.assertEqual(state["changed"], 456.0)
+
+    def test_multiple_urls_without_verified_provider_independence_cannot_accept_reorg(self):
+        state = {"height": 2000, "changed": 456.0, "stalls": 3}
+        for height in (1990, 1991, 1992, 1993):
+            result = app.record_rpc_height_rollback(state, height, agreeing=2)
+            self.assertFalse(result["accepted"])
+            self.assertFalse(result["independent_quorum"])
+        self.assertEqual(state["height"], 2000)
+        self.assertEqual(state["changed"], 456.0)
+        self.assertEqual(state["rollback_candidate_observations"], 0)
+
+    def test_qkc_does_not_enable_reorg_quorum_without_independent_operator_evidence(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        qkc = [chain for chain in chains if chain.get("chain_id", "").startswith("qkc_")]
+        self.assertEqual(len(qkc), 9)
+        self.assertTrue(all(not chain.get("reorg_quorum_enabled", False) for chain in qkc))
 
     def test_multiple_disagreeing_endpoints_defer_stall_assessment(self):
         self.assertTrue(app.should_defer_stall_assessment(2, 1))
