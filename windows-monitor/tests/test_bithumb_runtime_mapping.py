@@ -78,7 +78,7 @@ class BithumbRuntimeMappingTests(unittest.TestCase):
         self.assertNotIn("ADA", chains[0].get("bithumb_assets", set()))
 
 
-    def test_quarkchain_identifier_is_not_guessed_to_root_chain(self):
+    def test_quarkchain_network_identifier_resolves_to_root_and_all_eight_shards(self):
         chains = [
             {"chain_id": "qkc_root", "ticker": "QKC"},
             *[
@@ -86,9 +86,15 @@ class BithumbRuntimeMappingTests(unittest.TestCase):
                 for i in range(8)
             ],
         ]
+        targets = app.resolve_exchange_networks({"net_type": "QKC"}, chains)
+        self.assertEqual(
+            {chain["chain_id"] for chain in targets},
+            {"qkc_root", *(f"qkc_shard_{i}" for i in range(8))},
+        )
+        # The legacy single-chain resolver must not arbitrarily choose one shard.
         self.assertIsNone(app.resolve_exchange_network({"net_type": "QKC"}, chains))
 
-    def test_quarkchain_exchange_pair_is_not_attached_to_root_by_unique_ticker_fallback(self):
+    def test_quarkchain_exchange_pair_attaches_to_entire_chain_family(self):
         chains = [
             {"chain_id": "qkc_root", "ticker": "QKC"},
             *[
@@ -100,10 +106,9 @@ class BithumbRuntimeMappingTests(unittest.TestCase):
             "status": "0000",
             "data": [{"currency": "QKC", "net_type": "QKC"}],
         }, chains)
-        self.assertEqual(result["mapped_pair_count"], 0)
-        self.assertEqual(result["unmapped_pair_count"], 1)
-        self.assertEqual(result["unmapped_pairs"], ["QKC / QKC"])
-        self.assertNotIn("bithumb_assets", chains[0])
+        self.assertEqual(result["mapped_pair_count"], 1)
+        self.assertEqual(result["unmapped_pair_count"], 0)
+        self.assertTrue(all(chain["bithumb_assets"] == {"QKC"} for chain in chains))
 
     def test_explicit_unambiguous_network_alias_still_resolves(self):
         chains = [
