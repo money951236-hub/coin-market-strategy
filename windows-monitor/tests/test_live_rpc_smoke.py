@@ -35,6 +35,19 @@ class ProgressionTargetTests(unittest.TestCase):
         self.assertTrue(live_rpc_smoke.is_progression_target("ecash"))
         self.assertTrue(live_rpc_smoke.is_progression_target("initia"))
 
+    def test_qkc_official_alternate_shard_endpoints_are_diagnostic_only(self):
+        candidates = live_rpc_smoke.qkc_rpc_candidates()
+        self.assertEqual(len(candidates), 8)
+        for shard, candidate in enumerate(candidates):
+            self.assertEqual(candidate["chain_id"], f"qkc_shard_{shard}_official_http_candidate")
+            self.assertEqual(
+                candidate["rpc_endpoints"],
+                [f"http://eth-jrpc.mainnet.quarkchain.io:{39000 + shard}"],
+            )
+            self.assertFalse(candidate["configured_for_monitoring"])
+            self.assertFalse(candidate["production_quorum"])
+            self.assertTrue(live_rpc_smoke.is_progression_target(candidate["chain_id"]))
+
 
 if __name__ == "__main__":
     unittest.main()
