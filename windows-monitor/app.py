@@ -858,7 +858,7 @@ UPBIT_PUBLIC_NETWORK_NAME_ALIASES = {
     "Cardano": "cardano", "Celestia": "celestia", "Celo": "celo",
     "Chiliz Chain": "chiliz", "Conflux eSpace": "conflux_espace",
     "Cosmos Hub": "cosmoshub", "Cronos POS": "cronos_pos", "Data Network": "data_network",
-    "Dogecoin": "dogecoin", "Enjin": "enjin_relaychain", "Ethereum": "ethereum",
+    "DigiByte": "digibyte", "Validity": "validity", "Dogecoin": "dogecoin", "Enjin": "enjin_relaychain", "Ethereum": "ethereum",
     "Ethereum Classic": "ethereum_classic", "Ethereum(PoW)": "ethereum_pow",
     "Flare": "flare", "Gensyn": "gensyn", "Hedera": "hedera",
     "Hippo Protocol": "hippo", "Hive": "hive", "HyperEVM": "hyperevm",
