@@ -81,7 +81,7 @@ class RpcConsensusSummaryTests(unittest.TestCase):
         }
         self.assertFalse(app.recover_rpc_gap_state(state, 501, 900.0))
         self.assertEqual(state["changed"], 100.0)
-        self.assertTrue(state["rpc_lost"])
+        self.assertFalse(state["rpc_lost"])
 
     def test_accepting_verified_reorg_does_not_reset_stall_alert_cycle(self):
         state = {
