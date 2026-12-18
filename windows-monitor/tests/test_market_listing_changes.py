@@ -3,7 +3,8 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from app import describe_market_listing_changes, describe_new_unmapped_networks, build_unmapped_network_rows
+from app import (describe_market_listing_changes, describe_new_unmapped_networks,
+                 build_unmapped_network_rows, prune_exchange_assets_to_current_markets)
 
 
 class MarketListingChangeTests(unittest.TestCase):
@@ -68,5 +69,32 @@ class MarketListingChangeTests(unittest.TestCase):
     def test_combined_list_deduplicates_within_each_exchange(self):
         rows = build_unmapped_network_rows(["ABC / Chain", "ABC / Chain"], ["ABC / Chain"])
         self.assertEqual(len(rows), 2)
+
+    def test_delisting_prunes_only_the_selected_exchange_assets(self):
+        chains = [{
+            "chain_id": "ethereum",
+            "upbit_assets": {"ETH", "OLD"},
+            "bithumb_assets": {"ETH", "OLD", "KEEP"},
+            "upbit_public_status": {"currencies": ["ETH", "OLD"], "status": "normal"},
+        }]
+        removed = prune_exchange_assets_to_current_markets(chains, "Upbit", {"ETH"})
+        self.assertEqual(removed, 1)
+        self.assertEqual(chains[0]["upbit_assets"], {"ETH"})
+        self.assertEqual(chains[0]["bithumb_assets"], {"ETH", "OLD", "KEEP"})
+        self.assertNotIn("upbit_public_status", chains[0])
+
+    def test_empty_listing_snapshot_cannot_prune_existing_assets(self):
+        chains = [{"chain_id": "ethereum", "upbit_assets": {"ETH"}, "bithumb_assets": {"ETH"}}]
+        with self.assertRaises(ValueError):
+            prune_exchange_assets_to_current_markets(chains, "Upbit", set())
+        self.assertEqual(chains[0]["upbit_assets"], {"ETH"})
+        self.assertEqual(chains[0]["bithumb_assets"], {"ETH"})
+
+    def test_delisting_prunes_only_bithumb_membership(self):
+        chains = [{"chain_id": "ethereum", "upbit_assets": {"ETH", "OLD"}, "bithumb_assets": {"ETH", "OLD"}}]
+        removed = prune_exchange_assets_to_current_markets(chains, "Bithumb", {"ETH"})
+        self.assertEqual(removed, 1)
+        self.assertEqual(chains[0]["bithumb_assets"], {"ETH"})
+        self.assertEqual(chains[0]["upbit_assets"], {"ETH", "OLD"})
 if __name__ == "__main__":
     unittest.main()
