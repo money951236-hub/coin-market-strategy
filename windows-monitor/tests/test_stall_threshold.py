@@ -53,6 +53,24 @@ class StallThresholdTests(unittest.TestCase):
             "기준시간 이상 블록 없음",
         )
 
+    def test_stage_one_alert_is_labeled_as_suspicion(self):
+        self.assertEqual(
+            app.halt_status_label("STAGE1|블록 생성 중단 의심 · 10분 이상 블록 없음"),
+            "블록 생성 중단 의심",
+        )
+
+    def test_stage_two_confirmed_alert_has_distinct_status(self):
+        self.assertEqual(
+            app.halt_status_label("STAGE2|블록 생성 중단 확정 · 20분 이상 블록 없음"),
+            "블록 생성 중단 확정",
+        )
+
+    def test_stage_two_unconfirmed_alert_is_not_labeled_as_confirmed(self):
+        self.assertEqual(
+            app.halt_status_label("STAGE2|블록 생성 20분 지연 · 중단 미확정 · RPC 근거 부족"),
+            "블록 지연 · 중단 미확정",
+        )
+
     def test_expected_terminal_height_is_detected(self):
         chain = {"terminal_height": 12345}
         self.assertTrue(app.is_expected_terminal_state(chain, 12345))
