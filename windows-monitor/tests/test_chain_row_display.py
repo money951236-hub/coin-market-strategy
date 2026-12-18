@@ -28,8 +28,19 @@ class ChainRowDisplayTests(unittest.TestCase):
     def test_halt_colors_only_apply_to_suspicion_and_confirmation(self):
         self.assertEqual(app.halt_row_tag("블록 생성 중단 의심"), "halt_suspected")
         self.assertEqual(app.halt_row_tag("블록 생성 중단 확정"), "halt_confirmed")
-        self.assertEqual(app.halt_row_tag("블록 지연 · 중단 미확정"), "")
+        self.assertEqual(app.halt_row_tag("블록 지연 · 중단 미확정"), "halt_suspected")
         self.assertEqual(app.halt_row_tag("블록 진행 확인"), "")
+
+    def test_stage_two_unconfirmed_stall_stays_above_normal_rows(self):
+        rows = [
+            ("Alpha", "블록 진행 확인"),
+            ("Initia", "블록 지연 · 중단 미확정"),
+            ("Beta", "블록 생성 중단 의심"),
+        ]
+        self.assertEqual(
+            [name for name, _ in sorted(rows, key=lambda row: app.chain_row_sort_key(*row))],
+            ["Beta", "Initia", "Alpha"],
+        )
 
 
 if __name__ == "__main__":
