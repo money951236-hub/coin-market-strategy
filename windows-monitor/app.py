@@ -19,6 +19,7 @@ APP_DIR.mkdir(parents=True, exist_ok=True)
 BASE = Path(getattr(__import__("sys"), "_MEIPASS", Path(__file__).parent))
 CONFIG = BASE / "chains.json"
 LOGFILE = APP_DIR / "events.csv"
+MARKET_SNAPSHOT_FILE = APP_DIR / "market_snapshots.json"
 POLL_SECONDS = 10
 UPBIT_PUBLIC_REFRESH_SECONDS = 300
 STALL_THRESHOLD_SECONDS = 600
@@ -1542,6 +1543,64 @@ def build_unmapped_network_rows(upbit_items, bithumb_items):
     return rows
 
 
+def load_market_ticker_snapshots(path=MARKET_SNAPSHOT_FILE, minimum_tickers=100):
+    """Load last-known-good exchange listings so restarts cannot erase the comparison baseline."""
+    try:
+        with Path(path).open("r", encoding="utf-8") as handle:
+            payload = json.load(handle)
+        if not isinstance(payload, dict) or payload.get("version") != 1:
+            return {}
+        restored = {}
+        for exchange in ("Upbit", "Bithumb"):
+            raw = payload.get(exchange)
+            if not isinstance(raw, list):
+                continue
+            tickers = {
+                str(value).strip().upper()
+                for value in raw
+                if isinstance(value, str) and value.strip()
+            }
+            if len(tickers) >= int(minimum_tickers):
+                restored[exchange] = tickers
+        return restored
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        logging.exception("saved exchange market snapshot could not be loaded")
+        return {}
+
+
+def save_market_ticker_snapshots(snapshots, path=MARKET_SNAPSHOT_FILE, minimum_tickers=100):
+    """Atomically save only sufficiently complete last-known-good exchange snapshots."""
+    payload = {"version": 1}
+    for exchange in ("Upbit", "Bithumb"):
+        tickers = {
+            str(value).strip().upper()
+            for value in (snapshots or {}).get(exchange, set())
+            if str(value).strip()
+        }
+        if len(tickers) >= int(minimum_tickers):
+            payload[exchange] = sorted(tickers)
+    if len(payload) == 1:
+        return False
+    destination = Path(path)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    temporary = destination.with_name(destination.name + ".tmp")
+    try:
+        with temporary.open("w", encoding="utf-8") as handle:
+            json.dump(payload, handle, ensure_ascii=False, separators=(",", ":"))
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, destination)
+        return True
+    finally:
+        try:
+            if temporary.exists():
+                temporary.unlink()
+        except OSError:
+            logging.exception("temporary market snapshot cleanup failed")
+
+
 class Monitor(threading.Thread):
     def __init__(self, events, stop):
         super().__init__(daemon=True); self.events=events; self.stop=stop
@@ -1562,16 +1621,17 @@ class Monitor(threading.Thread):
         last_mapping_refresh = 0.0
         last_upbit_page_refresh = -UPBIT_PUBLIC_REFRESH_SECONDS
         upbit_status_future = None
-        previous_upbit_market_tickers = None
-        previous_bithumb_market_tickers = None
+        saved_market_snapshots = load_market_ticker_snapshots()
+        previous_upbit_market_tickers = saved_market_snapshots.get("Upbit")
+        previous_bithumb_market_tickers = saved_market_snapshots.get("Bithumb")
         pending_upbit_market_tickers = None
         pending_upbit_market_confirmations = 0
         pending_bithumb_market_tickers = None
         pending_bithumb_market_confirmations = 0
         previous_upbit_unmapped_pairs = None
         previous_bithumb_unmapped_pairs = None
-        upbit_market_tickers = set()
-        upbit_market_ready = False
+        upbit_market_tickers = set(previous_upbit_market_tickers or set())
+        upbit_market_ready = bool(previous_upbit_market_tickers)
         upbit_mapping_ready = False
         bithumb_mapping_ready = False
         upbit_coverage_text = "업비트 공개 네트워크 정보 확인 대기"
@@ -1655,6 +1715,11 @@ class Monitor(threading.Thread):
                         if listing_change:
                             self.events.put(("listing_change", None, listing_change))
                         previous_upbit_market_tickers = set(fresh_upbit_tickers)
+                        saved_market_snapshots["Upbit"] = set(fresh_upbit_tickers)
+                        try:
+                            save_market_ticker_snapshots(saved_market_snapshots)
+                        except OSError:
+                            logging.exception("Upbit market snapshot persistence failed")
                         upbit_market_tickers = fresh_upbit_tickers
                         upbit_market_ready = True
                         upbit_mapping_ready = False
@@ -1701,6 +1766,11 @@ class Monitor(threading.Thread):
                         if listing_change:
                             self.events.put(("listing_change", None, listing_change))
                         previous_bithumb_market_tickers = set(bithumb_market_tickers)
+                        saved_market_snapshots["Bithumb"] = set(bithumb_market_tickers)
+                        try:
+                            save_market_ticker_snapshots(saved_market_snapshots)
+                        except OSError:
+                            logging.exception("Bithumb market snapshot persistence failed")
                         prune_exchange_assets_to_current_markets(
                             self.chains, "Bithumb", bithumb_market_tickers
                         )
