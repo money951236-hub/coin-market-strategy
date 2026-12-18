@@ -84,6 +84,42 @@ class StallThresholdTests(unittest.TestCase):
 
 
 class RpcAdapterTests(unittest.TestCase):
+    def test_tendermint_validates_configured_network_identity(self):
+        payload = {
+            "result": {
+                "node_info": {"network": "initia-1"},
+                "sync_info": {"latest_block_height": "12345"},
+            }
+        }
+        client = FakeClient(get_response=FakeResponse(payload))
+        self.assertEqual(
+            app.rpc_height(
+                client, "tendermint", "https://rpc.initia.xyz",
+                expected_network_id="initia-1",
+            ),
+            12345,
+        )
+
+    def test_tendermint_rejects_wrong_network_identity(self):
+        payload = {
+            "result": {
+                "node_info": {"network": "initia-testnet"},
+                "sync_info": {"latest_block_height": "12345"},
+            }
+        }
+        client = FakeClient(get_response=FakeResponse(payload))
+        with self.assertRaisesRegex(ValueError, "network ID mismatch"):
+            app.rpc_height(
+                client, "tendermint", "https://rpc.initia.xyz",
+                expected_network_id="initia-1",
+            )
+
+    def test_tendermint_rejects_missing_height(self):
+        client = FakeClient(get_response=FakeResponse({"result": {"sync_info": {}}}))
+        with self.assertRaisesRegex(ValueError, "missing sync_info"):
+            app.rpc_height(client, "tendermint", "https://rpc.example")
+
+
     def test_vechain_rest_reads_best_block_height(self):
         client = FakeClient(get_response=FakeResponse({"number": "0x1234"}))
         self.assertEqual(app.rpc_height(client, "vechain_rest", "https://mainnet.vechain.org"), 4660)
