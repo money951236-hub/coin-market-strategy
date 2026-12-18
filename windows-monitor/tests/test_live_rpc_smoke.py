@@ -91,6 +91,22 @@ class EvmChainIdentityProbeTests(unittest.TestCase):
         self.assertFalse(endpoints[0]["ok"])
         self.assertIn("Wrong chain ID", endpoints[0]["error"])
 
+class CuratedEvmChainIdConfigTests(unittest.TestCase):
+    def test_officially_documented_mainnet_chain_ids_are_pinned(self):
+        config = json.loads((ROOT / "chains.json").read_text(encoding="utf-8"))
+        chains = {chain["chain_id"]: chain for chain in config["chains"]}
+        expected = {
+            "songbird": 19,
+            "core_dao": 1116,
+            "ethereum_pow": 10001,
+            "mantra": 5888,
+            "zilliqa": 32769,
+        }
+        for chain_id, expected_chain_id in expected.items():
+            with self.subTest(chain_id=chain_id):
+                self.assertEqual(chains[chain_id].get("expected_chain_id"), expected_chain_id)
+
+
 class InitiaRpcCandidateTests(unittest.TestCase):
     def test_initia_candidates_are_diagnostic_only_and_not_configured(self):
         candidates = live_rpc_smoke.initia_rpc_candidates()
