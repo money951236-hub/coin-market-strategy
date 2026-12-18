@@ -1193,7 +1193,7 @@ def resolve_exchange_network(item, chains):
 
 def apply_bithumb_asset_networks(payload, chains, market_tickers):
     """Attach only currently listed Bithumb assets to chains using exact net_type values."""
-    market = {str(ticker).strip().upper() for ticker in (market_tickers or set()) if str(ticker).strip()}
+    market = {str(ticker).strip().upper() for ticker in (market_tickers or set()) if str(ticker).strip()} - EXPLICITLY_EXCLUDED_ASSETS
     if not market:
         raise ValueError("빗썸 현재 거래지원 종목 목록을 확인하지 못했습니다.")
     if not isinstance(payload, dict) or str(payload.get("status", "")) != "0000":
