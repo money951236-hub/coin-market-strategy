@@ -1544,7 +1544,7 @@ def build_unmapped_network_rows(upbit_items, bithumb_items):
 
 
 def load_market_ticker_snapshots(path=MARKET_SNAPSHOT_FILE, minimum_tickers=100):
-    """Load last-known-good exchange listings so restarts cannot erase the comparison baseline."""
+    """Load validated exchange baselines before the first refresh after an application restart."""
     try:
         with Path(path).open("r", encoding="utf-8") as handle:
             payload = json.load(handle)
