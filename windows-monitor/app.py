@@ -1610,7 +1610,7 @@ class Monitor(threading.Thread):
                         )
                         confidence = s.get("halt_confidence")
                         next_alert_stage = next_stall_alert_stage(elapsed, s["stalls"], s.get("alert_stage", 0))
-                        if next_alert_stage == 1
+                        if next_alert_stage == 1:
                             independence_verified = bool(
                                 rpc_provider_audit(c, responding=len(good))["independence_verified"]
                             )
@@ -1626,7 +1626,7 @@ class Monitor(threading.Thread):
                             s["alert_stage"] = 1
                             self.emit("중단 의심",c,f"{metric_label} {height:,} 변화 없음 {elapsed:.0f}초{tip_age_detail} · {confidence}")
                             self.events.put(("halt",c,f"STAGE1|블록 생성 중단 의심 · 10분 이상 블록 없음 · {metric_label} {height:,}{tip_age_detail} · {confidence}"))
-                        elif next_alert_stage == 2
+                        elif next_alert_stage == 2:
                             s["alert_stage"] = 2
                             current_independence = bool(
                                 rpc_provider_audit(c, responding=len(good))["independence_verified"]
