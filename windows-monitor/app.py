@@ -195,6 +195,15 @@ def stall_second_threshold_minutes(chain):
 
 # Legacy threshold invariant: elapsed >= 600 and s["stalls"] >= 3 and not s.get("alert_stage", 0) is now enforced by next_stall_alert_stage().
 
+def claim_halt_alert_stage(displayed_stages, chain_id, stage):
+    """Allow each halt-alert stage to reach the UI only once per chain recovery cycle."""
+    previous = displayed_stages.get(chain_id, 0)
+    if stage <= previous:
+        return False
+    displayed_stages[chain_id] = stage
+    return True
+
+
 def next_stall_alert_stage(elapsed_seconds, consecutive_stalls, current_stage, threshold_seconds=STALL_THRESHOLD_SECONDS):
     """Return one-time alert stages using the chain-specific stall threshold."""
     if consecutive_stalls < 3:
@@ -1728,7 +1737,7 @@ class App:
     def __init__(self, root):
         self.root=root; root.title("ChainPulse · 블록 생성 감시"); root.geometry("1080x660")
         self.events=queue.Queue(); self.stop=threading.Event(); self.monitor=None
-        self.rows={}; self.last_alert={}; self.alert_windows={}; self.unmapped_bithumb=[]; self.unmapped_upbit=[]; self.coverage_base_text=""; self.upbit_coverage_text=""
+        self.rows={}; self.last_alert={}; self.displayed_halt_stages={}; self.alert_windows={}; self.unmapped_bithumb=[]; self.unmapped_upbit=[]; self.coverage_base_text=""; self.upbit_coverage_text=""
         top=ttk.Frame(root,padding=10); top.pack(fill="x")
         ttk.Label(top,text="ChainPulse · 업비트·빗썸 관련 네트워크 감시",font=("맑은 고딕",14,"bold")).pack(side="left")
         ttk.Button(top,text="Hedera API 설정",command=self.hedera_settings).pack(side="right",padx=4)
@@ -2014,20 +2023,24 @@ class App:
                     stage1=detail.startswith("STAGE1|")
                     stage2=detail.startswith("STAGE2|")
                     if stage1 or stage2:
-                        detail=detail.split("|",1)[1]
-                        title=detail.split(" · ",1)[0]
-                        self.last_alert[c["chain_id"]]=now
-                        try:
-                            import winsound
-                            winsound.MessageBeep(winsound.MB_ICONHAND)
-                        except Exception:
-                            self.root.bell()
-                        self.show_halt_window(c,detail,title=title,footer="새 블록이 확인되면 경보 단계가 초기화됩니다. 같은 정체 구간에서는 각 단계별 알림을 한 번만 표시합니다.")
+                        alert_stage = 1 if stage1 else 2
+                        chain_key = c["chain_id"]
+                        if claim_halt_alert_stage(self.displayed_halt_stages, chain_key, alert_stage):
+                            detail=detail.split("|",1)[1]
+                            title=detail.split(" · ",1)[0]
+                            self.last_alert[chain_key]=now
+                            try:
+                                import winsound
+                                winsound.MessageBeep(winsound.MB_ICONHAND)
+                            except Exception:
+                                self.root.bell()
+                            self.show_halt_window(c,detail,title=title,footer="새 블록이 확인되면 경보 단계가 초기화됩니다. 같은 정체 구간에서는 각 단계별 알림을 한 번만 표시합니다.")
                     else:
                         exchange_alert=key.startswith(("Upbit:","Bithumb:"))
                         if exchange_alert:
                             self.show_halt_window(c,detail,title="거래소 보고 네트워크 지연/비활성",footer="거래소의 지갑/인덱서 관측치이며 체인 전체 장애 확정은 아닙니다.")
                 elif kind=="복구" and c:
+                    self.displayed_halt_stages.pop(c["chain_id"], None)
                     had_alert=self.close_halt_window(c["chain_id"])
                     if had_alert:
                         try:
