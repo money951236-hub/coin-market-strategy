@@ -32,6 +32,23 @@ class UpbitPublicStatusTests(unittest.TestCase):
         self.assertIsNone(rows[1]["block_elapsed_minutes"])
         self.assertEqual(rows[1]["wallet_state"], "withdraw_only")
 
+    def test_mixed_asset_status_does_not_mark_entire_network_inactive(self):
+        chains = [{"chain_id": "ethereum", "ticker": "ETH"}]
+        rows = [
+            {"currency": "AAA", "network_name": "Ethereum", "block_state": "normal",
+             "block_height": 123, "block_elapsed_minutes": 1},
+            {"currency": "BBB", "network_name": "Ethereum", "block_state": "inactive",
+             "block_height": 123, "block_elapsed_minutes": 881},
+            {"currency": "CCC", "network_name": "Ethereum", "block_state": "delayed",
+             "block_height": 123, "block_elapsed_minutes": 15},
+        ]
+        result = app.apply_upbit_public_wallet_status(rows, {"AAA", "BBB", "CCC"}, chains)
+        status = chains[0]["upbit_public_status"]
+        self.assertEqual(status["status"], "mixed")
+        self.assertEqual(status["inactive_currencies"], ["BBB"])
+        self.assertEqual(status["delayed_currencies"], ["CCC"])
+        self.assertEqual(result["status_non_normal_count"], 1)
+
     def test_attaches_upbit_page_block_state_as_separate_advisory(self):
         chains = [{"chain_id": "ethereum", "ticker": "ETH"}]
         rows = [
