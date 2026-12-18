@@ -2504,6 +2504,7 @@ class App:
         try:
             while True:
                 kind,c,detail=self.events.get_nowait()
+                incident = None
                 if kind=="listing_change":
                     messagebox.showinfo("ChainPulse · 상장 목록 변경", detail, parent=self.root)
                     continue
