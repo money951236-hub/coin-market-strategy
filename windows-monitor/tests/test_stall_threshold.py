@@ -155,3 +155,52 @@ class StallAlertCycleRegressionTests(unittest.TestCase):
         self.assertEqual(app.next_stall_alert_stage(1200, 3, 0), 1)
         self.assertEqual(app.next_stall_alert_stage(1210, 4, 1), 2)
         self.assertIsNone(app.next_stall_alert_stage(1220, 5, 2))
+
+
+class RpcGapAlertSequenceRegressionTests(unittest.TestCase):
+    def test_stage_two_fires_once_after_stage_one_and_same_height_rpc_recovery(self):
+        # Stage one has already been shown. Closing its popup is UI-only:
+        # it must not mutate alert_stage or the stall clock.
+        state = {
+            "height": 500,
+            "changed": 100,
+            "stalls": 3,
+            "alert_stage": 1,
+            "rpc_lost": True,
+        }
+
+        # Same-height reconnect after an RPC gap must preserve the existing
+        # stage-one clock, so the second threshold remains reachable.
+        recovered = app.recover_rpc_gap_state(state, 500, now=950)
+        self.assertFalse(recovered)
+        self.assertFalse(state["rpc_lost"])
+        self.assertEqual(state["changed"], 100)
+        self.assertEqual(state["alert_stage"], 1)
+
+        elapsed = 1200
+        self.assertEqual(
+            app.next_stall_alert_stage(elapsed, 3, state["alert_stage"]),
+            2,
+        )
+        state["alert_stage"] = 2
+        self.assertIsNone(
+            app.next_stall_alert_stage(1300, 4, state["alert_stage"])
+        )
+
+    def test_rpc_gap_before_first_alert_restarts_clock_on_same_height_reconnect(self):
+        state = {
+            "height": 500,
+            "changed": 100,
+            "stalls": 12,
+            "alert_stage": 0,
+            "rpc_lost": True,
+        }
+
+        recovered = app.recover_rpc_gap_state(state, 500, now=950)
+        self.assertTrue(recovered)
+        self.assertEqual(state["changed"], 950)
+        self.assertEqual(state["stalls"], 0)
+        self.assertEqual(state["alert_stage"], 0)
+        self.assertFalse(state["rpc_lost"])
+        self.assertIsNone(app.next_stall_alert_stage(599, 3, 0))
+        self.assertEqual(app.next_stall_alert_stage(600, 3, 0), 1)
