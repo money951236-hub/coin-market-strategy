@@ -20,6 +20,7 @@ BASE = Path(getattr(__import__("sys"), "_MEIPASS", Path(__file__).parent))
 CONFIG = BASE / "chains.json"
 LOGFILE = APP_DIR / "events.csv"
 MARKET_SNAPSHOT_FILE = APP_DIR / "market_snapshots.json"
+CHAIN_HEIGHTS_FILE = APP_DIR / "last_chain_heights.json"
 POLL_SECONDS = 10
 UPBIT_PUBLIC_REFRESH_SECONDS = 300
 STALL_THRESHOLD_SECONDS = 600
@@ -1601,6 +1602,66 @@ def save_market_ticker_snapshots(snapshots, path=MARKET_SNAPSHOT_FILE, minimum_t
             logging.exception("temporary market snapshot cleanup failed")
 
 
+def load_chain_height_baselines(path=CHAIN_HEIGHTS_FILE):
+    """Load last observed heights; their age is intentionally not restored across app downtime."""
+    try:
+        with Path(path).open("r", encoding="utf-8") as handle:
+            payload = json.load(handle)
+        if not isinstance(payload, dict) or payload.get("version") != 1:
+            return {}
+        heights = payload.get("heights")
+        if not isinstance(heights, dict):
+            return {}
+        restored = {}
+        for chain_id, value in heights.items():
+            if not isinstance(chain_id, str) or not chain_id.strip() or isinstance(value, bool):
+                continue
+            try:
+                height = int(value)
+            except (TypeError, ValueError, OverflowError):
+                continue
+            if height >= 0:
+                restored[chain_id.strip()] = height
+        return restored
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        logging.exception("saved chain height baselines could not be loaded")
+        return {}
+
+
+def save_chain_height_baselines(heights, path=CHAIN_HEIGHTS_FILE):
+    """Atomically save known heights without persisting elapsed stall timers."""
+    normalized = {}
+    for chain_id, value in (heights or {}).items():
+        if not isinstance(chain_id, str) or not chain_id.strip() or isinstance(value, bool):
+            continue
+        try:
+            height = int(value)
+        except (TypeError, ValueError, OverflowError):
+            continue
+        if height >= 0:
+            normalized[chain_id.strip()] = height
+    if not normalized:
+        return False
+    destination = Path(path)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    temporary = destination.with_name(destination.name + ".tmp")
+    try:
+        with temporary.open("w", encoding="utf-8") as handle:
+            json.dump({"version": 1, "heights": normalized}, handle, ensure_ascii=False, separators=(",", ":"))
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, destination)
+        return True
+    finally:
+        try:
+            if temporary.exists():
+                temporary.unlink()
+        except OSError:
+            logging.exception("temporary chain-height cleanup failed")
+
+
 class Monitor(threading.Thread):
     def __init__(self, events, stop):
         super().__init__(daemon=True); self.events=events; self.stop=stop
@@ -1635,6 +1696,7 @@ class Monitor(threading.Thread):
         upbit_mapping_ready = False
         bithumb_mapping_ready = False
         upbit_coverage_text = "업비트 공개 네트워크 정보 확인 대기"
+        saved_chain_heights = load_chain_height_baselines()
         # Back off public Canton Scan requests after HTTP 429 instead of
         # polling every 10 seconds and extending the provider rate limit.
         canton_retry_after = {}
@@ -1890,19 +1952,27 @@ class Monitor(threading.Thread):
                         self.events.put(("expected_frozen",c,f"예정된 네트워크 동결 확인 · 최종 높이 {height:,} · 중단 경보 제외"))
                         continue
                     if key not in self.state:
-                        # Seed the stall clock from the actual latest block timestamp
-                        # when the RPC exposes it. This catches chains that stopped
-                        # before ChainPulse was launched.
-                        tip_timestamp = rpc_latest_block_timestamp(self.client, c, height)
+                        # After a restart, retain only the previous height as a reference.
+                        # Time while ChainPulse was closed must never count toward a stall.
+                        had_saved_height = key in saved_chain_heights
+                        tip_timestamp = None if had_saved_height else rpc_latest_block_timestamp(self.client, c, height)
                         initial_age = 0.0
                         if tip_timestamp is not None:
                             initial_age = max(0.0, datetime.now(timezone.utc).timestamp() - tip_timestamp)
+                        prior_saved_height = saved_chain_heights.get(key)
                         self.state[key] = {
                             "height": height, "changed": now - initial_age, "stalls": 0,
                             "halt": False, "confirmed": False, "rpc_lost": False,
                             "initial_tip_timestamp": tip_timestamp,
                             "initial_tip_age_seconds": initial_age if tip_timestamp is not None else None,
                         }
+                        saved_chain_heights[key] = height
+                        try:
+                            save_chain_height_baselines(saved_chain_heights)
+                        except OSError:
+                            logging.exception("initial chain height baseline persistence failed")
+                        if prior_saved_height is not None and height < prior_saved_height:
+                            self.events.put(("warn", c, f"프로그램 재시작 전 저장 높이 {prior_saved_height:,}보다 현재 RPC 높이 {height:,}가 낮습니다 · 재구성/노드 불일치 여부 확인 필요 · 새 기준점으로 감시 시작"))
                     s=self.state[key]
                     # A chain does not need to produce a block every 10-second poll.
                     # Once forward progress has been observed, keep its healthy state
@@ -1918,6 +1988,11 @@ class Monitor(threading.Thread):
                         s["rpc_lost"]=False
                     if height>s["height"]:
                         was=s["halt"]
+                        saved_chain_heights[key] = height
+                        try:
+                            save_chain_height_baselines(saved_chain_heights)
+                        except OSError:
+                            logging.exception("chain height baseline persistence failed")
                         downtime=now-s["changed"]
                         s.update(height=height,changed=now,stalls=0,halt=False,confirmed=True,rpc_lost=False,alert_stage=0, halt_independence_verified=False,
                                  initial_tip_timestamp=None,initial_tip_age_seconds=None)
