@@ -204,19 +204,19 @@ def claim_halt_alert_stage(displayed_stages, chain_id, stage):
     return True
 
 def halt_row_tag(status):
-    """Return a visual tag only for actual suspicion or confirmed-halt states."""
+    """Keep an active stall episode highlighted through stage-2 unconfirmed status."""
     label = str(status or "")
     if "중단 확정" in label:
         return "halt_confirmed"
-    if "중단 의심" in label:
+    if "중단 의심" in label or "중단 미확정" in label:
         return "halt_suspected"
     return ""
 
 
 def chain_row_sort_key(name, status):
-    """Prioritize confirmed halts, then suspected halts, then sort alphabetically."""
+    """Prioritize confirmed halts, then any active suspected/unconfirmed stall."""
     label = str(status or "")
-    priority = 0 if "중단 확정" in label else 1 if "중단 의심" in label else 2
+    priority = 0 if "중단 확정" in label else 1 if ("중단 의심" in label or "중단 미확정" in label) else 2
     return (priority, str(name or "").casefold())
 
 
@@ -697,8 +697,7 @@ def parse_block_timestamp(value):
         return float(value)
     if not isinstance(value, str) or not value.strip():
         return None
-    raw = value.strip()
-    try:
+    raw = value.strip()    try:
         parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
         if parsed.tzinfo is None:
             parsed = parsed.replace(tzinfo=timezone.utc)
@@ -1397,8 +1396,7 @@ def has_valid_exchange_listing_snapshot(upbit_ready, bithumb_ready):
     return bool(upbit_ready or bithumb_ready)
 
 
-def chain_is_in_exchange_scope(chain, upbit_ready, bithumb_ready):
-    """Poll a mapped chain only while that specific exchange snapshot is validated."""
+def chain_is_in_exchange_scope(chain, upbit_ready, bithumb_ready):    """Poll a mapped chain only while that specific exchange snapshot is validated."""
     return (
         (bool(upbit_ready) and bool(chain.get("upbit_assets")))
         or (bool(bithumb_ready) and bool(chain.get("bithumb_assets")))
