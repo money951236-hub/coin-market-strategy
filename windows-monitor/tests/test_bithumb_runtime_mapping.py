@@ -187,7 +187,17 @@ class ExchangeSnapshotReadinessTests(unittest.TestCase):
         listed = {"chain_id": "ethereum", "upbit_assets": {"ETH"}}
         unlisted = {"chain_id": "legacy", "ticker": "OLD"}
         self.assertTrue(app.chain_is_in_exchange_scope(listed, True, False))
-        self.assertTrue(app.chain_is_in_exchange_scope(listed, False, True))
+        self.assertFalse(app.chain_is_in_exchange_scope(listed, False, True))
+        bithumb_listed = {"chain_id": "tron", "bithumb_assets": {"USDT"}}
+        self.assertTrue(app.chain_is_in_exchange_scope(bithumb_listed, False, True))
+        self.assertFalse(app.chain_is_in_exchange_scope(bithumb_listed, True, False))
+        both_listed = {
+            "chain_id": "ethereum",
+            "upbit_assets": {"ETH"},
+            "bithumb_assets": {"USDT"},
+        }
+        self.assertTrue(app.chain_is_in_exchange_scope(both_listed, True, False))
+        self.assertTrue(app.chain_is_in_exchange_scope(both_listed, False, True))
         self.assertFalse(app.chain_is_in_exchange_scope(unlisted, True, True))
 
 
