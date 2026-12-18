@@ -1264,7 +1264,7 @@ def has_valid_exchange_listing_snapshot(upbit_ready, bithumb_ready):
 
 
 def chain_is_in_exchange_scope(chain, upbit_ready, bithumb_ready):
-    """Poll only through an exchange whose current listing/network snapshot is validated."""
+    """Poll a mapped chain only while that specific exchange snapshot is validated."""
     return (
         (bool(upbit_ready) and bool(chain.get("upbit_assets")))
         or (bool(bithumb_ready) and bool(chain.get("bithumb_assets")))
