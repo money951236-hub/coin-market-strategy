@@ -1052,11 +1052,16 @@ def resolve_exchange_networks(item, chains):
     return [chain] if chain is not None else []
 
 
+# Explicit user exclusion: Evrmore must never enter the monitor scope, even if a stale
+# exchange listing response or legacy public-status row still contains its ticker.
+EXPLICITLY_EXCLUDED_ASSETS = {"EVR"}
+
+
 def apply_upbit_public_wallet_status(rows, market_tickers, chains):
     """Attach Upbit assets and per-asset advisory block states to mapped chains."""
     if not isinstance(rows, list):
         raise ValueError("업비트 공개 입출금 현황 데이터 형식이 올바르지 않습니다.")
-    market = {str(ticker).strip().upper() for ticker in (market_tickers or set()) if str(ticker).strip()}
+    market = {str(ticker).strip().upper() for ticker in (market_tickers or set()) if str(ticker).strip()} - EXPLICITLY_EXCLUDED_ASSETS
     if not market:
         raise ValueError("업비트 공개 상장 종목 목록을 확인하지 못했습니다.")
     by_currency = set()
@@ -1265,7 +1270,7 @@ def prune_exchange_assets_to_current_markets(chains, exchange, market_tickers):
         str(ticker).strip().upper()
         for ticker in (market_tickers or set())
         if str(ticker).strip()
-    }
+    } - EXPLICITLY_EXCLUDED_ASSETS
     if not market:
         raise ValueError(f"{exchange} current market snapshot is empty")
     asset_field, status_field = fields[exchange]
