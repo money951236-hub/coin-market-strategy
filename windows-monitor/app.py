@@ -824,6 +824,30 @@ def rpc_agreement_confidence(responding, agreeing, provider_independence_verifie
         return "RPC 응답 과반 합의 없음 · 체인 중단 미확정"
     return "단일 RPC만 응답 · 체인 중단 미확정, 공급자 장애 가능성 있음"
 
+def rpc_provider_audit(chain, responding=None):
+    """Only verify operator diversity when every configured endpoint is mapped to a distinct known provider."""
+    endpoints = list(chain.get("rpc_endpoints", []))
+    providers = chain.get("rpc_endpoint_providers", {})
+    known = [providers.get(endpoint) for endpoint in endpoints]
+    known_count = sum(1 for provider in known if provider)
+    unique_count = len(set(provider for provider in known if provider))
+    unknown_count = len(endpoints) - known_count
+    all_responding = responding is not None and responding == len(endpoints)
+    verified = (
+        len(endpoints) >= 2
+        and all_responding
+        and unknown_count == 0
+        and unique_count == len(endpoints)
+    )
+    return {
+        "endpoint_count": len(endpoints),
+        "known_provider_count": known_count,
+        "unique_provider_count": unique_count,
+        "unknown_endpoint_count": unknown_count,
+        "independence_verified": verified,
+    }
+
+
 
 def rpc_consensus(values, max_skew=1):
     """Find the largest group of RPC tips within a one-block provider lag."""
@@ -1500,7 +1524,7 @@ class Monitor(threading.Thread):
                             s["halt"]=True
                             confidence=rpc_agreement_confidence(
                                 len(good), agreeing,
-                                provider_independence_verified=bool(c.get("rpc_provider_independence_verified", False)),
+                                provider_independence_verified=rpc_provider_audit(c, responding=len(good))["independence_verified"],
                             )
                             tip_age_detail = (
                                 f" · 최신 블록 시각 기준 경과 {int(elapsed // 60)}분"
