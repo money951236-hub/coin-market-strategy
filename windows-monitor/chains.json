@@ -2155,7 +2155,8 @@
       "minimum_stall_seconds": 60,
       "rpc_endpoint_providers": {
         "https://verona-rpc.polkachu.com": "polkachu"
-      }
+      },
+      "explorer_url": "https://explorer.xion.burnt.com/verona/block"
     },
     {
       "chain_id": "enjin_relaychain",
@@ -2297,7 +2298,8 @@
       "expected_chain_id": 988,
       "rpc_endpoint_providers": {
         "https://stable.drpc.org": "drpc_gateway"
-      }
+      },
+      "explorer_url": "https://stablescan.xyz"
     },
     {
       "chain_id": "ritual",
@@ -2535,7 +2537,8 @@
         "https://rpc.hippo.nodestake.org": "nodestake",
         "https://hippo-mainnet-rpc.shazoes.xyz": "shazoes",
         "https://hippo.rpc.nodeshub.online": "nodeshub"
-      }
+      },
+      "explorer_url": "https://river.hippoprotocol.ai/"
     },
     {
       "chain_id": "gensyn",
@@ -2663,7 +2666,8 @@
       "stall_multiplier": 60,
       "minimum_stall_seconds": 60,
       "progress_metric": "block_height",
-      "confidence_note": "Public explorer endpoint candidate; only trust if live response returns numeric height. Explorer source is single provider."
+      "confidence_note": "Public explorer endpoint candidate; only trust if live response returns numeric height. Explorer source is single provider.",
+      "explorer_url": "https://scan.payprotocol.io"
     },
     {
       "chain_id": "luniverse",
@@ -2683,7 +2687,8 @@
       "stall_multiplier": 20,
       "minimum_stall_seconds": 120,
       "progress_metric": "block_height",
-      "confidence_note": "Environment-specific RPC. Chain ID 256 is verified before reading height; endpoint is skipped in CI without user credentials."
+      "confidence_note": "Environment-specific RPC. Chain ID 256 is verified before reading height; endpoint is skipped in CI without user credentials.",
+      "explorer_url": "https://scan.luniverse.io"
     }
   ]
 }
