@@ -87,7 +87,7 @@ class RpcAdapterTests(unittest.TestCase):
     def test_tendermint_validates_configured_network_identity(self):
         payload = {
             "result": {
-                "node_info": {"network": "initia-1"},
+                "node_info": {"network": "interwoven-1"},
                 "sync_info": {"latest_block_height": "12345"},
             }
         }
@@ -95,7 +95,7 @@ class RpcAdapterTests(unittest.TestCase):
         self.assertEqual(
             app.rpc_height(
                 client, "tendermint", "https://rpc.initia.xyz",
-                expected_network_id="initia-1",
+                expected_network_id="interwoven-1",
             ),
             12345,
         )
@@ -111,7 +111,7 @@ class RpcAdapterTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "network ID mismatch"):
             app.rpc_height(
                 client, "tendermint", "https://rpc.initia.xyz",
-                expected_network_id="initia-1",
+                expected_network_id="interwoven-1",
             )
 
     def test_tendermint_rejects_missing_height(self):
