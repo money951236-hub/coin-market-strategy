@@ -2541,27 +2541,6 @@
       "minimum_stall_seconds": 120,
       "progress_metric": "block_height",
       "confidence_note": "Environment-specific RPC. Chain ID 256 is verified before reading height; endpoint is skipped in CI without user credentials."
-    },
-    {
-      "chain_id": "evrmore",
-      "name": "Evrmore Mainnet",
-      "ticker": "EVR",
-      "rpc_type": "evrmore_rpc",
-      "rpc_endpoints": [
-        "https://evr-rpc-mainnet.evrmorecoin.org/rpc",
-        "https://api.kissmyhash.com/api/v1/explorer/compat/evr-evrmore"
-      ],
-      "rpc_type_by_endpoint": {
-        "https://api.kissmyhash.com/api/v1/explorer/compat/evr-evrmore": "kissmyhash_compat"
-      },
-      "avg_block_time": 60,
-      "tickers_affected": [
-        "EVR"
-      ],
-      "stall_multiplier": 5,
-      "minimum_stall_seconds": 600,
-      "progress_metric": "block_height",
-      "confidence_note": "Official Evrmore public RPC plus separate KissMyHash chain explorer compatibility API. Provider independence is not fully verified; disagreement or single-source response must not be called a confirmed chain-wide halt."
     }
   ]
 }
