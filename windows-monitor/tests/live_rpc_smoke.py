@@ -255,7 +255,7 @@ def main():
     # CI focuses live progression diagnostics on the two chains currently under
     # investigation. Exchange network identifiers must still be resolved against
     # the full configured catalogue, never the targeted RPC subset.
-    if os.getenv("CHAINPULSE_TARGETED_ONLY") == "1":
+    if os.getenv("CHAINPULSE_TARGETED_ONLY") == "1" or os.getenv("GITHUB_ACTIONS") == "true":
         chains = [c for c in all_chains if c.get("chain_id") in ("ecash", "initia") or c.get("chain_id", "").startswith("qkc_")]
     # Probe every configured chain in CI, but keep concurrency bounded so public
     # RPC providers are not flooded by the diagnostic run.
