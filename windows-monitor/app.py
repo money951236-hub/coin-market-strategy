@@ -873,6 +873,15 @@ def halt_status_label(detail):
     return "기준시간 이상 블록 없음"
 
 
+def update_active_halt_status(active_status, chain_id, kind, detail):
+    """Keep a triggered halt status visible until a real recovery event arrives."""
+    if kind in ("복구", "ok"):
+        active_status.pop(chain_id, None)
+    elif kind == "halt" and str(detail or "").startswith(("STAGE1|", "STAGE2|")):
+        active_status[chain_id] = halt_status_label(detail)
+    return active_status.get(chain_id)
+
+
 def rpc_provider_audit(chain, responding=None):
     """Verify operator diversity only for direct, identified operators; gateways are not operator identities."""
     endpoints = list(chain.get("rpc_endpoints", []))
@@ -1737,7 +1746,7 @@ class App:
     def __init__(self, root):
         self.root=root; root.title("ChainPulse · 블록 생성 감시"); root.geometry("1080x660")
         self.events=queue.Queue(); self.stop=threading.Event(); self.monitor=None
-        self.rows={}; self.last_alert={}; self.displayed_halt_stages={}; self.alert_windows={}; self.unmapped_bithumb=[]; self.unmapped_upbit=[]; self.coverage_base_text=""; self.upbit_coverage_text=""
+        self.rows={}; self.last_alert={}; self.displayed_halt_stages={}; self.active_halt_status={}; self.alert_windows={}; self.unmapped_bithumb=[]; self.unmapped_upbit=[]; self.coverage_base_text=""; self.upbit_coverage_text=""
         top=ttk.Frame(root,padding=10); top.pack(fill="x")
         ttk.Label(top,text="ChainPulse · 업비트·빗썸 관련 네트워크 감시",font=("맑은 고딕",14,"bold")).pack(side="left")
         ttk.Button(top,text="Hedera API 설정",command=self.hedera_settings).pack(side="right",padx=4)
@@ -1985,7 +1994,9 @@ class App:
                     continue
                 if c:
                     key=c["chain_id"]
-                    status=("거래소 지연/비활성" if kind=="halt" and key.startswith(("Upbit:","Bithumb:")) else {"ok":"블록 진행 확인","pending":"진행 확인 대기","halt":halt_status_label(detail),"error":"RPC 연결 확인 필요","warn":"재확인 필요","expected_frozen":"예정된 종료"}.get(kind,kind))
+                    active_status = update_active_halt_status(self.active_halt_status, key, kind, detail)
+                    default_status=("거래소 지연/비활성" if kind=="halt" and key.startswith(("Upbit:","Bithumb:")) else {"ok":"블록 진행 확인","pending":"진행 확인 대기","halt":halt_status_label(detail),"error":"RPC 연결 확인 필요","warn":"재확인 필요","expected_frozen":"예정된 종료"}.get(kind,kind))
+                    status = active_status or default_status
                     ticker_display = c["ticker"]
                     bithumb_assets = sorted(c.get("bithumb_assets", set()))
                     upbit_assets = sorted(c.get("upbit_assets", set()))
