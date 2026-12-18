@@ -509,15 +509,41 @@ def map_bithumb_asset_networks(asset_network_rows, chains):
     return mapped
 
 
-def build_bithumb_asset_network_report(asset_network_rows, chains):
-    mapped = map_bithumb_asset_networks(asset_network_rows, chains)
+def build_bithumb_asset_network_report(asset_network_rows, chains, current_market_tickers=None):
+    """Report only Bithumb asset/network pairs that intersect the current trading list."""
+    source_rows = list(asset_network_rows or [])
+    source_assets = {row["currency"] for row in source_rows}
+    source_pairs = {(row["currency"], row["net_type"]) for row in source_rows}
+    current_market = None
+    if current_market_tickers is not None:
+        current_market = {
+            str(ticker).strip().upper()
+            for ticker in current_market_tickers
+            if str(ticker).strip()
+        }
+        active_rows = [
+            row for row in source_rows
+            if str(row.get("currency") or "").strip().upper() in current_market
+        ]
+    else:
+        # Backward-compatible helper mode for isolated mapping tests only.
+        active_rows = source_rows
+    mapped = map_bithumb_asset_networks(active_rows, chains)
     by_currency = defaultdict(list)
     for row in mapped:
         by_currency[row["currency"]].append(row)
+    active_pairs = {(row["currency"], row["net_type"]) for row in active_rows}
+    active_assets = {row["currency"] for row in active_rows}
     return {
         "source": "Bithumb public GET /public/assetsstatus/multichain/ALL",
         "source_type": "official_public_exchange_asset_network_mapping",
         "api_key_required": False,
+        "current_market_intersection_applied": current_market is not None,
+        "current_market_asset_count": len(current_market) if current_market is not None else None,
+        "source_asset_count_before_market_filter": len(source_assets),
+        "source_asset_network_pair_count_before_market_filter": len(source_pairs),
+        "excluded_non_market_asset_count": len(source_assets - active_assets),
+        "excluded_non_market_pair_count": len(source_pairs - active_pairs),
         "asset_network_pair_count": len(mapped),
         "asset_count": len(by_currency),
         "matched_pair_count": sum(bool(row.get("chain_ids") or row["chain_id"]) for row in mapped),
@@ -526,8 +552,9 @@ def build_bithumb_asset_network_report(asset_network_rows, chains):
                    for currency, rows in sorted(by_currency.items())},
         "mappings": mapped,
         "important_limitation": (
-            "The exchange response confirms the asset/network pair and deposit/withdrawal availability. "
-            "It does not prove that blocks are currently being produced; ChainPulse checks the mapped "
+            "Only asset/network pairs intersecting the current Bithumb trading-pair list are included. "
+            "The exchange response confirms the asset/network pair and deposit/withdrawal availability; "
+            "it does not prove that blocks are currently being produced. ChainPulse checks the mapped "
             "network's public RPC separately. Unrecognized network identifiers remain unresolved."
         ),
     }
@@ -584,9 +611,13 @@ def main():
         fetched, coingecko_coins, {c["chain_id"] for c in chains}
     )
     report = build_coverage_report(fetched, chains, metadata_candidates)
+    bithumb_current_tickers = (
+        set(extract_asset_tickers(fetched.get("Bithumb", [])))
+        if "Bithumb" in fetched else None
+    )
     report["bithumb_asset_networks"] = build_bithumb_asset_network_report(
-        bithumb_asset_network_rows, chains
-    ) if bithumb_asset_network_rows else {
+        bithumb_asset_network_rows, chains, bithumb_current_tickers
+    ) if bithumb_asset_network_rows and bithumb_current_tickers is not None else {
         "source": "Bithumb public GET /public/assetsstatus/multichain/ALL",
         "source_type": "official_public_exchange_asset_network_mapping",
         "api_key_required": False,
@@ -661,6 +692,8 @@ def main():
         "bithumb_public_asset_networks": {
             "assets": report["bithumb_asset_networks"].get("asset_count", 0),
             "network_pairs": report["bithumb_asset_networks"].get("asset_network_pair_count", 0),
+            "excluded_non_market_assets": report["bithumb_asset_networks"].get("excluded_non_market_asset_count", 0),
+            "excluded_non_market_pairs": report["bithumb_asset_networks"].get("excluded_non_market_pair_count", 0),
             "mapped_pairs": report["bithumb_asset_networks"].get("matched_pair_count", 0),
             "unresolved_pairs": report["bithumb_asset_networks"].get("unresolved_pair_count", 0),
             "fetch_error": report["bithumb_asset_networks"].get("fetch_error"),
