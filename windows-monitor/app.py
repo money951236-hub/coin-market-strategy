@@ -1544,35 +1544,100 @@ def build_unmapped_network_rows(upbit_items, bithumb_items):
     return rows
 
 
-def load_market_ticker_snapshots(path=MARKET_SNAPSHOT_FILE, minimum_tickers=100):
-    """Load validated exchange baselines before the first refresh after an application restart."""
+def _load_json_with_backup(path):
+    """Try the primary persistence file, then its last-known-good backup."""
+    primary = Path(path)
+    errors = []
+    for candidate in (primary, primary.with_name(primary.name + ".bak")):
+        try:
+            with candidate.open("r", encoding="utf-8") as handle:
+                payload = json.load(handle)
+            if isinstance(payload, dict) and payload.get("version") == 1:
+                return payload
+            errors.append(f"{candidate.name}: unsupported or invalid document")
+        except FileNotFoundError:
+            continue
+        except (OSError, ValueError, TypeError, json.JSONDecodeError) as exc:
+            errors.append(f"{candidate.name}: {exc}")
+    if errors:
+        logging.error("no valid persistence snapshot found: %s", "; ".join(errors))
+    return None
+
+
+def _atomic_save_json_with_backup(payload, path):
+    """Write a new JSON file atomically while retaining the previous valid file."""
+    destination = Path(path)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    temporary = destination.with_name(destination.name + ".tmp")
+    backup = destination.with_name(destination.name + ".bak")
+    backup_temporary = backup.with_name(backup.name + ".tmp")
+    moved_previous = False
     try:
-        with Path(path).open("r", encoding="utf-8") as handle:
-            payload = json.load(handle)
-        if not isinstance(payload, dict) or payload.get("version") != 1:
-            return {}
-        restored = {}
-        for exchange in ("Upbit", "Bithumb"):
-            raw = payload.get(exchange)
-            if not isinstance(raw, list):
-                continue
-            tickers = {
-                str(value).strip().upper()
-                for value in raw
-                if isinstance(value, str) and value.strip()
-            }
-            if len(tickers) >= int(minimum_tickers):
-                restored[exchange] = tickers
-        return restored
-    except FileNotFoundError:
+        with temporary.open("w", encoding="utf-8") as handle:
+            json.dump(payload, handle, ensure_ascii=False, separators=(",", ":"))
+            handle.flush()
+            os.fsync(handle.fileno())
+
+        # Only rotate a parseable version-1 document. Never promote a corrupt
+        # primary file over a potentially useful backup.
+        if destination.exists():
+            try:
+                with destination.open("r", encoding="utf-8") as handle:
+                    previous = json.load(handle)
+                if isinstance(previous, dict) and previous.get("version") == 1:
+                    with destination.open("rb") as source, backup_temporary.open("wb") as target:
+                        while True:
+                            chunk = source.read(1024 * 1024)
+                            if not chunk:
+                                break
+                            target.write(chunk)
+                        target.flush()
+                        os.fsync(target.fileno())
+                    os.replace(backup_temporary, backup)
+            except (OSError, ValueError, TypeError, json.JSONDecodeError):
+                logging.warning("existing persistence file was invalid; preserving any prior backup")
+        os.replace(temporary, destination)
+        return True
+    finally:
+        for leftover in (temporary, backup_temporary):
+            try:
+                if leftover.exists():
+                    leftover.unlink()
+            except OSError:
+                logging.exception("persistence temporary-file cleanup failed")
+
+
+def load_market_ticker_snapshots(path=MARKET_SNAPSHOT_FILE, minimum_tickers=100):
+    """Load validated exchange baselines, recovering from the backup if needed."""
+    payload = _load_json_with_backup(path)
+    if payload is None:
         return {}
-    except (OSError, ValueError, TypeError, json.JSONDecodeError):
-        logging.exception("saved exchange market snapshot could not be loaded")
-        return {}
+    restored = {}
+    for exchange in ("Upbit", "Bithumb"):
+        raw = payload.get(exchange)
+        if not isinstance(raw, list):
+            continue
+        tickers = {
+            str(value).strip().upper()
+            for value in raw
+            if isinstance(value, str) and value.strip()
+        }
+        if len(tickers) >= int(minimum_tickers):
+            restored[exchange] = tickers
+    if not restored:
+        backup_payload = _load_json_with_backup(Path(path).with_name(Path(path).name + ".bak"))
+        if backup_payload and backup_payload is not payload:
+            for exchange in ("Upbit", "Bithumb"):
+                raw = backup_payload.get(exchange)
+                if isinstance(raw, list):
+                    tickers = {str(value).strip().upper() for value in raw if isinstance(value, str) and value.strip()}
+                    if len(tickers) >= int(minimum_tickers):
+                        restored[exchange] = tickers
+    return restored
 
 
 def save_market_ticker_snapshots(snapshots, path=MARKET_SNAPSHOT_FILE, minimum_tickers=100):
-    """Atomically save only sufficiently complete last-known-good exchange snapshots."""
+    """Save sufficiently complete snapshots and retain the previous valid version."""
     payload = {"version": 1}
     for exchange in ("Upbit", "Bithumb"):
         tickers = {
@@ -1584,54 +1649,32 @@ def save_market_ticker_snapshots(snapshots, path=MARKET_SNAPSHOT_FILE, minimum_t
             payload[exchange] = sorted(tickers)
     if len(payload) == 1:
         return False
-    destination = Path(path)
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    temporary = destination.with_name(destination.name + ".tmp")
-    try:
-        with temporary.open("w", encoding="utf-8") as handle:
-            json.dump(payload, handle, ensure_ascii=False, separators=(",", ":"))
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temporary, destination)
-        return True
-    finally:
-        try:
-            if temporary.exists():
-                temporary.unlink()
-        except OSError:
-            logging.exception("temporary market snapshot cleanup failed")
+    return _atomic_save_json_with_backup(payload, path)
 
 
 def load_chain_height_baselines(path=CHAIN_HEIGHTS_FILE):
-    """Load last observed heights; their age is intentionally not restored across app downtime."""
-    try:
-        with Path(path).open("r", encoding="utf-8") as handle:
-            payload = json.load(handle)
-        if not isinstance(payload, dict) or payload.get("version") != 1:
-            return {}
-        heights = payload.get("heights")
-        if not isinstance(heights, dict):
-            return {}
-        restored = {}
-        for chain_id, value in heights.items():
-            if not isinstance(chain_id, str) or not chain_id.strip() or isinstance(value, bool):
-                continue
-            try:
-                height = int(value)
-            except (TypeError, ValueError, OverflowError):
-                continue
-            if height >= 0:
-                restored[chain_id.strip()] = height
-        return restored
-    except FileNotFoundError:
+    """Load last observed heights; elapsed offline time is never restored."""
+    payload = _load_json_with_backup(path)
+    if payload is None:
         return {}
-    except (OSError, ValueError, TypeError, json.JSONDecodeError):
-        logging.exception("saved chain height baselines could not be loaded")
+    heights = payload.get("heights")
+    if not isinstance(heights, dict):
         return {}
+    restored = {}
+    for chain_id, value in heights.items():
+        if not isinstance(chain_id, str) or not chain_id.strip() or isinstance(value, bool):
+            continue
+        try:
+            height = int(value)
+        except (TypeError, ValueError, OverflowError):
+            continue
+        if height >= 0:
+            restored[chain_id.strip()] = height
+    return restored
 
 
 def save_chain_height_baselines(heights, path=CHAIN_HEIGHTS_FILE):
-    """Atomically save current height references, never the elapsed offline duration."""
+    """Save current height references with a last-known-good backup."""
     normalized = {}
     for chain_id, value in (heights or {}).items():
         if not isinstance(chain_id, str) or not chain_id.strip() or isinstance(value, bool):
@@ -1644,22 +1687,7 @@ def save_chain_height_baselines(heights, path=CHAIN_HEIGHTS_FILE):
             normalized[chain_id.strip()] = height
     if not normalized:
         return False
-    destination = Path(path)
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    temporary = destination.with_name(destination.name + ".tmp")
-    try:
-        with temporary.open("w", encoding="utf-8") as handle:
-            json.dump({"version": 1, "heights": normalized}, handle, ensure_ascii=False, separators=(",", ":"))
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temporary, destination)
-        return True
-    finally:
-        try:
-            if temporary.exists():
-                temporary.unlink()
-        except OSError:
-            logging.exception("temporary chain-height cleanup failed")
+    return _atomic_save_json_with_backup({"version": 1, "heights": normalized}, path)
 
 
 class Monitor(threading.Thread):
