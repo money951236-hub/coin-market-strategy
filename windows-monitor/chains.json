@@ -1184,7 +1184,8 @@
         "ALLO"
       ],
       "stall_multiplier": 4,
-      "minimum_stall_seconds": 90
+      "minimum_stall_seconds": 90,
+      "explorer_url": "https://explorer.allora.network"
     },
     {
       "chain_id": "babylon",
@@ -1281,7 +1282,8 @@
         "POLYX"
       ],
       "stall_multiplier": 4,
-      "minimum_stall_seconds": 90
+      "minimum_stall_seconds": 90,
+      "explorer_url": "https://polymesh.subscan.io"
     },
     {
       "chain_id": "meverse",
@@ -1374,7 +1376,8 @@
       "rpc_endpoint_providers": {
         "https://dydx-rpc.publicnode.com": "publicnode_allnodes",
         "https://dydx-rpc.polkachu.com": "polkachu"
-      }
+      },
+      "explorer_url": "https://www.mintscan.io/dydx"
     },
     {
       "chain_id": "pocket",
@@ -1898,7 +1901,8 @@
         "XPR"
       ],
       "stall_multiplier": 5,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "explorer_url": "https://explorer.xprnetwork.org"
     },
     {
       "chain_id": "vaulta",
@@ -1945,7 +1949,8 @@
         "MINA"
       ],
       "stall_multiplier": 5,
-      "minimum_stall_seconds": 900
+      "minimum_stall_seconds": 900,
+      "explorer_url": "https://minascan.io/mainnet"
     },
     {
       "chain_id": "bifrost_network",
@@ -2166,7 +2171,8 @@
         "SC"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 1800
+      "minimum_stall_seconds": 1800,
+      "explorer_url": "https://siascan.com"
     },
     {
       "chain_id": "robinhood",
