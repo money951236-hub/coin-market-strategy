@@ -1073,11 +1073,15 @@ def apply_upbit_public_wallet_status(rows, market_tickers, chains):
                 pending_assets.setdefault(chain["chain_id"], set()).add(currency)
                 group = status_groups.setdefault(chain["chain_id"], {
                     "network_names": set(), "currencies": set(), "block_states": set(),
+                    "inactive_currencies": set(), "delayed_currencies": set(),
                     "heights": set(), "elapsed_minutes": [], "wallet_states": set(),
                 })
                 group["network_names"].add(network_name)
                 group["currencies"].add(currency)
-                group["block_states"].add(str(item.get("block_state") or "unknown").lower())
+                block_state = str(item.get("block_state") or "unknown").lower()
+                group["block_states"].add(block_state)
+                if block_state in ("inactive", "delayed"):
+                    group.setdefault(f"{block_state}_currencies", set()).add(currency)
                 height = item.get("block_height")
                 try:
                     if height is not None and int(height) >= 0:
@@ -1107,15 +1111,25 @@ def apply_upbit_public_wallet_status(rows, market_tickers, chains):
     unmapped_pairs = sorted(observed_pairs - mapped_pairs)
     for chain_id, group in status_groups.items():
         states = group["block_states"]
-        status = ("inactive" if "inactive" in states else
-                  "delayed" if "delayed" in states else
-                  "normal" if "normal" in states else "unknown")
+        recognized_states = states.intersection({"normal", "inactive", "delayed"})
+        if "inactive" in recognized_states and len(recognized_states) == 1:
+            status = "inactive"
+        elif "delayed" in recognized_states and len(recognized_states) == 1:
+            status = "delayed"
+        elif len(recognized_states) > 1:
+            status = "mixed"
+        elif "normal" in recognized_states:
+            status = "normal"
+        else:
+            status = "unknown"
         chain = next((c for c in chains if c.get("chain_id") == chain_id), None)
         if chain is not None:
             chain["upbit_public_status"] = {
                 "status": status,
                 "network_names": sorted(group["network_names"]),
                 "currencies": sorted(group["currencies"]),
+                "inactive_currencies": sorted(group["inactive_currencies"]),
+                "delayed_currencies": sorted(group["delayed_currencies"]),
                 "heights": sorted(group["heights"]),
                 "elapsed_minutes_max": max(group["elapsed_minutes"], default=None),
                 "wallet_states": sorted(group["wallet_states"]),
@@ -1832,11 +1846,20 @@ class App:
                     upbit_page_status = c.get("upbit_public_status")
                     if upbit_page_status:
                         page_state = upbit_page_status.get("status")
-                        if page_state in ("inactive", "delayed"):
-                            state_label = "비활성" if page_state == "inactive" else "지연"
+                        if page_state in ("inactive", "delayed", "mixed"):
+                            if page_state == "mixed":
+                                affected = sorted(set(
+                                    upbit_page_status.get("inactive_currencies", [])
+                                    + upbit_page_status.get("delayed_currencies", [])
+                                ))
+                                state_label = "코인별 상태 혼합"
+                                affected_text = f" ({', '.join(affected)})" if affected else ""
+                            else:
+                                state_label = "비활성" if page_state == "inactive" else "지연"
+                                affected_text = ""
                             age = upbit_page_status.get("elapsed_minutes_max")
-                            age_text = f" · {age}분 경과" if age is not None else ""
-                            ticker_display += f" · 업비트 공식페이지: {state_label}{age_text}"
+                            age_text = f" · 최대 {age}분 경과" if age is not None else ""
+                            ticker_display += f" · 업비트 공식페이지: {state_label}{affected_text}{age_text}"
                     values=(c["name"],ticker_display,status,detail)
                     tag=kind if kind in ("ok","halt","expected_frozen") else ""
                     if key in self.rows: self.tree.item(self.rows[key],values=values,tags=(tag,))
