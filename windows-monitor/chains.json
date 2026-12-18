@@ -955,7 +955,7 @@
       ],
       "stall_multiplier": 4,
       "minimum_stall_seconds": 120,
-      "explorer_url": "https://mainnet.ethereumpow.org"
+      "explorer_url": "https://mainnet.ethwscan.com"
     },
     {
       "chain_id": "metadium",
@@ -1334,7 +1334,8 @@
       "minimum_stall_seconds": 600,
       "poll_interval_seconds": 60,
       "poll_offset_seconds": 0,
-      "provider_label": "공개 블록 탐색기"
+      "provider_label": "공개 블록 탐색기",
+      "explorer_url": "https://seed.digibyte.io"
     },
     {
       "chain_id": "validity",
@@ -1496,7 +1497,8 @@
         "QTUM"
       ],
       "stall_multiplier": 4,
-      "minimum_stall_seconds": 180
+      "minimum_stall_seconds": 180,
+      "explorer_url": "https://qtum.info"
     },
     {
       "chain_id": "wax",
@@ -1732,7 +1734,8 @@
         "FIL"
       ],
       "stall_multiplier": 5,
-      "minimum_stall_seconds": 180
+      "minimum_stall_seconds": 180,
+      "explorer_url": "https://filfox.info/en"
     },
     {
       "chain_id": "stacks",
@@ -1747,7 +1750,8 @@
         "STX"
       ],
       "stall_multiplier": 6,
-      "minimum_stall_seconds": 180
+      "minimum_stall_seconds": 180,
+      "explorer_url": "https://explorer.hiro.so"
     },
     {
       "chain_id": "bittensor",
@@ -1820,7 +1824,8 @@
       "minimum_stall_seconds": 90,
       "rpc_endpoint_providers": {
         "https://starknet-rpc.publicnode.com": "publicnode_allnodes"
-      }
+      },
+      "explorer_url": "https://voyager.online"
     },
     {
       "chain_id": "ton_mainnet",
@@ -1840,7 +1845,8 @@
       "minimum_stall_seconds": 180,
       "rpc_endpoint_providers": {
         "https://ton.api.onfinality.io/public/jsonRPC": "onfinality"
-      }
+      },
+      "explorer_url": "https://actonscan.com"
     },
     {
       "chain_id": "firmachain",
