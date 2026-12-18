@@ -47,6 +47,16 @@ class BithumbRuntimeMappingTests(unittest.TestCase):
             "USDT / UNKNOWN_A", "USDT / UNKNOWN_B"
         ])
 
+    def test_explicitly_excludes_evr_even_if_stale_market_and_network_api_include_it(self):
+        chains = [{"chain_id": "evrmore", "ticker": "EVR"}]
+        result = app.apply_bithumb_asset_networks({
+            "status": "0000",
+            "data": [{"currency": "EVR", "net_type": "EVR"}],
+        }, chains, {"EVR"})
+        self.assertEqual(result["asset_count"], 0)
+        self.assertEqual(result["mapped_pair_count"], 0)
+        self.assertNotIn("bithumb_assets", chains[0])
+
     def test_rejects_non_success_response(self):
         with self.assertRaises(ValueError):
             app.apply_bithumb_asset_networks({"status": "5600", "data": []}, [], {"ANY"})
