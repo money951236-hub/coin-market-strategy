@@ -1254,16 +1254,9 @@ def apply_bithumb_asset_networks(payload, chains, market_tickers):
         by_currency.add(currency)
         observed_pairs.add((currency, net_type))
         chain_targets = resolve_exchange_networks({"net_type": net_type}, chains)
-        if not chain_targets and normalize_network_label(net_type) not in NETWORK_TYPES_REQUIRING_REVIEW:
-            # Bithumb occasionally uses its native network ticker as net_type.
-            # Accept only a unique exact ticker match; never use the asset currency.
-            normalized_net = normalize_network_label(net_type)
-            ticker_matches = [
-                candidate for candidate in chains
-                if normalize_network_label(candidate.get("ticker", "")) == normalized_net
-            ]
-            if len(ticker_matches) == 1:
-                chain_targets = ticker_matches
+        # Do not infer a chain from a catalog ticker or asset symbol.
+        # Only curated, explicit exchange net_type aliases (or explicit
+        # multi-chain families) are eligible for monitoring.
         if chain_targets:
             for chain in chain_targets:
                 pending_assets.setdefault(chain["chain_id"], set()).add(currency)
