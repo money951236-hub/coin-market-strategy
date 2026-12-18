@@ -693,7 +693,8 @@
       "rpc_endpoint_providers": {
         "https://rpc.ankr.com/flare_songbird": "ankr"
       },
-      "explorer_url": "https://songbird-explorer.flare.network"
+      "explorer_url": "https://songbird-explorer.flare.network",
+      "expected_chain_id": 19
     },
     {
       "chain_id": "conflux_espace",
@@ -731,7 +732,8 @@
       "rpc_endpoint_providers": {
         "https://core.drpc.org": "drpc_gateway"
       },
-      "explorer_url": "https://scan.coredao.org"
+      "explorer_url": "https://scan.coredao.org",
+      "expected_chain_id": 1116
     },
     {
       "chain_id": "linea",
@@ -958,7 +960,8 @@
       ],
       "stall_multiplier": 4,
       "minimum_stall_seconds": 120,
-      "explorer_url": "https://mainnet.ethwscan.com"
+      "explorer_url": "https://mainnet.ethwscan.com",
+      "expected_chain_id": 10001
     },
     {
       "chain_id": "metadium",
@@ -1174,7 +1177,8 @@
       ],
       "stall_multiplier": 5,
       "minimum_stall_seconds": 60,
-      "explorer_url": "https://mantrascan.io"
+      "explorer_url": "https://mantrascan.io",
+      "expected_chain_id": 5888
     },
     {
       "chain_id": "allora",
@@ -1689,7 +1693,8 @@
       "minimum_stall_seconds": 60,
       "terminal_height": 42940800,
       "terminal_note": "Official Zilliqa migration plan: Zilliqa 2 freezes at block 42,940,800, expected 2026-12-18 UTC. Treat this as planned terminal state, not a halt.",
-      "explorer_url": "https://otterscan.zilliqa.com"
+      "explorer_url": "https://otterscan.zilliqa.com",
+      "expected_chain_id": 32769
     },
     {
       "chain_id": "neo",
