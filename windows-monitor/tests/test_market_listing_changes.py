@@ -120,8 +120,8 @@ class MarketListingChangeTests(unittest.TestCase):
 
 class MarketSnapshotConfirmationTests(unittest.TestCase):
     def test_first_snapshot_becomes_baseline_immediately(self):
-        accepted, pending, count, notice = confirm_market_ticker_snapshot("업비트", None, {"BTC", "ETH"})
-        self.assertEqual(accepted, {"BTC", "ETH"})
+        accepted, pending, count, notice = confirm_market_ticker_snapshot("업비트", None, {f"C{i}" for i in range(120)})
+        self.assertEqual(accepted, {f"C{i}" for i in range(120)})
         self.assertIsNone(pending)
         self.assertEqual(count, 0)
         self.assertIsNone(notice)
