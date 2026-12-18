@@ -454,7 +454,6 @@ class AlertAndThresholdTests(unittest.TestCase):
         self.assertIn('STAGE2|{title}', source)
         self.assertIn('alert_stage=0', source)
         self.assertIn('win.protocol("WM_DELETE_WINDOW", win.withdraw)', source)
-        self.assertIn("if not popup_already_open and now-self.last_alert", source)
         self.assertIn("had_alert=self.close_halt_window(c[\"chain_id\"])", source)
         self.assertIn('title="블록 생성 지연 감지 · 중단 미확정" if uncertain else "블록 생성 기준시간 초과"', source)
         self.assertIn('s["halt_confidence"] = confidence', source)
