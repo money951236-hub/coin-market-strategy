@@ -1225,7 +1225,8 @@ def confirm_market_ticker_snapshot(exchange, previous_tickers, current_tickers,
             f"{exchange} 상장 목록 급감이 {required}회 연속 동일하게 확인되어 반영합니다. "
             f"기존 종목 유지율 {retention:.1%}"
         )
-    return None, current, count, warning
+    # Keep the last-known-good set active while the candidate is being confirmed.
+    return previous, current, count, warning
 
 
 def describe_market_listing_changes(exchange, previous_tickers, current_tickers):
@@ -1625,6 +1626,7 @@ class Monitor(threading.Thread):
                     # Refresh Upbit markets independently; a Bithumb API outage
                     # must not block the Upbit listing snapshot.
                     upbit_assets = None
+                    upbit_snapshot_processed = False
                     try:
                         upbit_response = self.client.get(
                             "https://api.upbit.com/v1/market/all",
@@ -1643,8 +1645,7 @@ class Monitor(threading.Thread):
                             "업비트", previous_upbit_market_tickers, fresh_upbit_tickers,
                             pending_upbit_market_tickers, pending_upbit_market_confirmations,
                         )
-                        if accepted_upbit_tickers is None:
-                            raise ValueError(snapshot_notice)
+                        upbit_snapshot_processed = True
                         if snapshot_notice:
                             self.events.put(("info", None, snapshot_notice))
                         fresh_upbit_tickers = accepted_upbit_tickers
@@ -1663,10 +1664,14 @@ class Monitor(threading.Thread):
                         )
                         upbit_assets = len(upbit_market_tickers)
                     except Exception as upbit_market_exc:
-                        upbit_market_ready = False
+                        if not upbit_snapshot_processed:
+                            pending_upbit_market_tickers = None
+                            pending_upbit_market_confirmations = 0
+                        upbit_market_ready = bool(previous_upbit_market_tickers)
                         upbit_mapping_ready = False
                         self.events.put(("info", None,
                             f"업비트 현재 상장 목록 조회 실패 · 업비트 단독 감시 보류 · {str(upbit_market_exc)[:80]}"))
+                    bithumb_snapshot_processed = False
                     try:
                         bithumb_market_response = self.client.get(
                             "https://api.bithumb.com/v1/market/all",
@@ -1686,8 +1691,7 @@ class Monitor(threading.Thread):
                             "빗썸", previous_bithumb_market_tickers, bithumb_market_tickers,
                             pending_bithumb_market_tickers, pending_bithumb_market_confirmations,
                         )
-                        if accepted_bithumb_tickers is None:
-                            raise ValueError(snapshot_notice)
+                        bithumb_snapshot_processed = True
                         if snapshot_notice:
                             self.events.put(("info", None, snapshot_notice))
                         bithumb_market_tickers = accepted_bithumb_tickers
@@ -1728,6 +1732,9 @@ class Monitor(threading.Thread):
                         self.events.put(("info", None,
                             "거래소 매핑 현황 갱신 완료 · 미확인 자산은 자동으로 감시 완료 처리하지 않습니다."))
                     except Exception as mapping_exc:
+                        if not bithumb_snapshot_processed:
+                            pending_bithumb_market_tickers = None
+                            pending_bithumb_market_confirmations = 0
                         # Fail closed for Bithumb-only chains when the latest
                         # network mapping could not be validated. Upbit remains
                         # independently eligible only with a fresh market + page snapshot.
