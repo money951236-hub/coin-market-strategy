@@ -177,9 +177,16 @@ class RpcGapAlertSequenceRegressionTests(unittest.TestCase):
         self.assertEqual(state["changed"], 100)
         self.assertEqual(state["alert_stage"], 1)
 
-        elapsed = 1200
+        # Measure elapsed time from the preserved block-change timestamp.
+        # At recovery (t=950), only 850 seconds have elapsed: stage two must
+        # not fire yet. It fires at 1200 seconds, then never repeats.
+        elapsed_at_recovery = 950 - state["changed"]
+        self.assertEqual(elapsed_at_recovery, 850)
+        self.assertIsNone(
+            app.next_stall_alert_stage(1199, 3, state["alert_stage"])
+        )
         self.assertEqual(
-            app.next_stall_alert_stage(elapsed, 3, state["alert_stage"]),
+            app.next_stall_alert_stage(1200, 3, state["alert_stage"]),
             2,
         )
         state["alert_stage"] = 2
