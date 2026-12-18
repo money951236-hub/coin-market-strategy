@@ -180,7 +180,8 @@
       "minimum_stall_seconds": 60,
       "rpc_endpoint_providers": {
         "https://medibloc-rpc.publicnode.com": "publicnode_allnodes"
-      }
+      },
+      "explorer_url": "https://www.mintscan.io/medibloc"
     },
     {
       "chain_id": "polygon",
@@ -1429,7 +1430,8 @@
         "CTK"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "explorer_url": "https://explorer.shentu.org/?chain=shentu-2.2"
     },
     {
       "chain_id": "dogecoin",
@@ -1525,7 +1527,8 @@
         "WAXP"
       ],
       "stall_multiplier": 8,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "explorer_url": "https://waxblock.io"
     },
     {
       "chain_id": "steem",
@@ -1802,7 +1805,8 @@
         "https://terra-rpc.publicnode.com": "publicnode_allnodes",
         "https://terra-rpc.polkachu.com": "polkachu",
         "https://rpc.lavenderfive.com/terra2": "lavenderfive"
-      }
+      },
+      "explorer_url": "https://celat.one/chains/phoenix-1"
     },
     {
       "chain_id": "iota_mainnet",
