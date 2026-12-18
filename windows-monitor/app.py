@@ -247,7 +247,7 @@ def next_stall_alert_stage(elapsed_seconds, consecutive_stalls, current_stage, t
     return None
 
 
-def rpc_height(client, kind, url, headers=None, expected_chain_id=None):
+def rpc_height(client, kind, url, headers=None, expected_chain_id=None, expected_network_id=None):
     url = url.rstrip("/")
     if kind == "kissmyhash_compat":
         response = client.get(url, params={"q": "getblockcount"})
@@ -279,8 +279,27 @@ def rpc_height(client, kind, url, headers=None, expected_chain_id=None):
         r.raise_for_status(); return int(r.json()["result"], 16)
     if kind == "tendermint":
         r = client.get(url + "/status"); r.raise_for_status()
-        d = r.json(); d = d.get("result", d)
-        return int(d["sync_info"]["latest_block_height"])
+        payload = r.json()
+        if not isinstance(payload, dict) or payload.get("error"):
+            raise ValueError(f"Tendermint status response invalid: {str(payload)[:180]}")
+        d = payload.get("result", payload)
+        if not isinstance(d, dict):
+            raise ValueError("Tendermint status result is not an object")
+        node_info = d.get("node_info")
+        if expected_network_id is not None:
+            actual_network_id = node_info.get("network") if isinstance(node_info, dict) else None
+            if str(actual_network_id or "").strip() != str(expected_network_id).strip():
+                raise ValueError(
+                    f"Tendermint network ID mismatch: {actual_network_id!r}; expected {expected_network_id!r}"
+                )
+        sync_info = d.get("sync_info")
+        height = sync_info.get("latest_block_height") if isinstance(sync_info, dict) else None
+        if height is None:
+            raise ValueError("Tendermint status response missing sync_info.latest_block_height")
+        parsed_height = int(height)
+        if parsed_height < 0:
+            raise ValueError("Tendermint block height must be non-negative")
+        return parsed_height
     if kind == "solana":
         # getBlockHeight reports finalized block height; getSlot can advance
         # through skipped slots and is not itself a produced-block count.
@@ -1012,7 +1031,14 @@ def read_chain(client, chain):
                 continue
             resolved_endpoint = endpoint.replace("{api_key}", api_key)
         try:
-            values.append(rpc_height(client, endpoint_types.get(endpoint, chain["rpc_type"]), resolved_endpoint, headers=headers, expected_chain_id=chain.get("expected_chain_id") if endpoint_types.get(endpoint, chain["rpc_type"]) == "evm" else None))
+            values.append(rpc_height(
+                client,
+                endpoint_types.get(endpoint, chain["rpc_type"]),
+                resolved_endpoint,
+                headers=headers,
+                expected_chain_id=chain.get("expected_chain_id") if endpoint_types.get(endpoint, chain["rpc_type"]) == "evm" else None,
+                expected_network_id=chain.get("expected_network_id") if endpoint_types.get(endpoint, chain["rpc_type"]) == "tendermint" else None,
+            ))
         except Exception as exc:
             error_text = str(exc)
             if isinstance(exc, httpx.HTTPStatusError) and exc.response is not None:
