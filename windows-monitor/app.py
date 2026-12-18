@@ -1537,7 +1537,7 @@ class Monitor(threading.Thread):
                     if height>s["height"]:
                         was=s["halt"]
                         downtime=now-s["changed"]
-                        s.update(height=height,changed=now,stalls=0,halt=False,confirmed=True,rpc_lost=False,
+                        s.update(height=height,changed=now,stalls=0,halt=False,confirmed=True,rpc_lost=False,alert_stage=0,
                                  initial_tip_timestamp=None,initial_tip_age_seconds=None)
                         s.pop("rollback_candidate_height", None)
                         s["rollback_candidate_observations"] = 0
@@ -1557,7 +1557,7 @@ class Monitor(threading.Thread):
                         )
                         if rollback["accepted"]:
                             previous_height = rollback["verified_height"]
-                            s.update(height=height, changed=now, stalls=0, halt=False,
+                            s.update(height=height, changed=now, stalls=0, halt=False, alert_stage=0,
                                      confirmed=False, initial_tip_timestamp=None,
                                      initial_tip_age_seconds=None, rpc_lost=False)
                             self.events.put(("warn",c,f"{metric_label} 복수 RPC 하향 높이 {height:,} 3회 일치 · 기존 {previous_height:,}에서 재구성 기준점 갱신 · 새 블록 진행 확인 대기"))
@@ -1574,26 +1574,27 @@ class Monitor(threading.Thread):
                         s["rollback_candidate_observations"] = 0
                         s["stalls"]+=1; elapsed=now-s["changed"]
                         threshold = stall_threshold_seconds(c)
-                        if elapsed>=threshold and s["stalls"]>=3 and not s["halt"]:
-                            s["halt"]=True
-                            confidence=rpc_agreement_confidence(
+                        tip_age_detail = (
+                            f" · 최신 블록 시각 기준 경과 {int(elapsed // 60)}분"
+                            if s.get("initial_tip_timestamp") is not None else ""
+                        )
+                        confidence = s.get("halt_confidence")
+                        if elapsed >= 600 and s["stalls"] >= 3 and not s.get("alert_stage", 0):
+                            confidence = rpc_agreement_confidence(
                                 len(good), agreeing,
                                 provider_independence_verified=rpc_provider_audit(c, responding=len(good))["independence_verified"],
                             )
                             s["halt_confidence"] = confidence
-                            tip_age_detail = (
-                                f" · 최신 블록 시각 기준 경과 {int(elapsed // 60)}분"
-                                if s.get("initial_tip_timestamp") is not None else ""
-                            )
+                            s["halt"] = True
+                            s["alert_stage"] = 1
                             self.emit("중단 의심",c,f"{metric_label} {height:,} 변화 없음 {elapsed:.0f}초{tip_age_detail} · {confidence}")
-                            self.events.put(("halt",c,f"중단 의심 · {elapsed:.0f}초 / 기준 {threshold}초{tip_age_detail} · {confidence}"))
-                        elif s["halt"]:
-                            tip_age_detail = (
-                                f" · 최신 블록 시각 기준 경과 {int(elapsed // 60)}분"
-                                if s.get("initial_tip_timestamp") is not None else ""
-                            )
-                            confidence = s.get("halt_confidence", "RPC 근거 재확인 필요 · 체인 중단 미확정")
-                            self.events.put(("halt",c,f"중단 의심 지속 · {elapsed:.0f}초{tip_age_detail} · {metric_label} {height:,} · {confidence}"))
+                            self.events.put(("halt",c,f"STAGE1|블록 생성 중단 의심 · 10분 이상 블록 없음 · {metric_label} {height:,}{tip_age_detail} · {confidence}"))
+                        elif elapsed >= 1200 and s["stalls"] >= 3 and s.get("alert_stage", 0) < 2:
+                            s["alert_stage"] = 2
+                            confirmed = "independent" in str(confidence or "").lower() or "독립" in str(confidence or "")
+                            title = "블록 생성 중단 확정" if confirmed else "블록 생성 20분 지연 · 중단 미확정"
+                            self.emit("중단 확정" if confirmed else "장기 지연",c,f"{metric_label} {height:,} 변화 없음 {elapsed:.0f}초{tip_age_detail} · {confidence or 'RPC 근거 부족'}")
+                            self.events.put(("halt",c,f"STAGE2|{title} · 20분 이상 블록 없음 · {metric_label} {height:,}{tip_age_detail} · {confidence or 'RPC 근거 부족'}"))
                         elif s.get("confirmed"):
                             # Retain verified progress status between legitimate block intervals.
                             self.events.put(("ok",c,f"블록 진행 확인 · {metric_label} {height:,} · 다음 블록 대기 중 · {provider_label} {len(good)}/{len(c.get('rpc_endpoints',[]))}"))
@@ -1814,6 +1815,7 @@ class App:
         ttk.Label(win,text=f"{c['name']} ({c['ticker']})",font=("맑은 고딕",12,"bold")).pack(padx=16,pady=(16,6))
         ttk.Label(win,text=f"{detail}\n\n{footer}",wraplength=420).pack(padx=16,pady=6)
         ttk.Button(win,text="확인 (감시는 계속)",command=win.withdraw).pack(pady=10)
+        win.protocol("WM_DELETE_WINDOW", win.withdraw)
         self.alert_windows[key]=win
 
     def close_halt_window(self,key):
@@ -1884,25 +1886,22 @@ class App:
                     pass
                 elif kind=="halt" and c:
                     now=time.time()
-                    existing_window=self.alert_windows.get(c["chain_id"])
-                    popup_already_open=bool(existing_window is not None and existing_window.winfo_exists())
-                    if not popup_already_open and now-self.last_alert.get(c["chain_id"],0)>=30:
+                    stage1=detail.startswith("STAGE1|")
+                    stage2=detail.startswith("STAGE2|")
+                    if stage1 or stage2:
+                        detail=detail.split("|",1)[1]
+                        title=detail.split(" · ",1)[0]
                         self.last_alert[c["chain_id"]]=now
                         try:
                             import winsound
                             winsound.MessageBeep(winsound.MB_ICONHAND)
                         except Exception:
                             self.root.bell()
-                    exchange_alert=key.startswith(("Upbit:","Bithumb:"))
-                    if exchange_alert:
-                        self.show_halt_window(c,detail,title="거래소 보고 네트워크 지연/비활성",footer="거래소의 지갑/인덱서 관측치이며 체인 전체 장애 확정은 아닙니다.")
+                        self.show_halt_window(c,detail,title=title,footer="새 블록이 확인되면 경보 단계가 초기화됩니다. 같은 정체 구간에서는 각 단계별 알림을 한 번만 표시합니다.")
                     else:
-                        uncertain = halt_status_label(detail) == "블록 지연 의심 · 중단 미확정"
-                        self.show_halt_window(
-                            c, detail,
-                            title="블록 생성 지연 감지 · 중단 미확정" if uncertain else "블록 생성 기준시간 초과",
-                            footer="RPC 응답 지연 또는 제공자 장애 가능성이 있습니다. 복수의 독립된 출처로 확인되기 전에는 실제 체인 중단으로 확정하지 않습니다." if uncertain else "RPC 제공자 장애 가능성도 있습니다.",
-                        )
+                        exchange_alert=key.startswith(("Upbit:","Bithumb:"))
+                        if exchange_alert:
+                            self.show_halt_window(c,detail,title="거래소 보고 네트워크 지연/비활성",footer="거래소의 지갑/인덱서 관측치이며 체인 전체 장애 확정은 아닙니다.")
                 elif kind=="복구" and c:
                     had_alert=self.close_halt_window(c["chain_id"])
                     if had_alert:
