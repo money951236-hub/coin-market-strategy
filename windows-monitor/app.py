@@ -1859,9 +1859,14 @@ class App:
         win=self.alert_windows.get(key)
         if win is not None and win.winfo_exists():
             win.title(title)
-            for child in win.winfo_children():
-                if isinstance(child,ttk.Label):
-                    child.configure(text=f"{c['name']} ({c['ticker']})\n{detail}\n\n{footer}")
+            labels = [
+                child for child in win.winfo_children()
+                if isinstance(child, ttk.Label)
+            ]
+            if labels:
+                labels[0].configure(text=f"{c['name']} ({c['ticker']})")
+            if len(labels) > 1:
+                labels[1].configure(text=f"{detail}\n\n{footer}")
             win.deiconify()
             win.lift()
             win.attributes("-topmost",True)
