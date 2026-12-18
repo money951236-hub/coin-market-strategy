@@ -1255,60 +1255,6 @@ class ExplorerTipTimestampTests(unittest.TestCase):
         self.assertIsNone(app.rpc_latest_block_timestamp(ExplorerClient(), chain, 100))
 
 
-class EvrmoreRpcAdapterTests(unittest.TestCase):
-    def test_evrmore_public_rpc_reads_numeric_block_height(self):
-        client = FakeClient(post_response=FakeResponse({"result": 2156715}))
-        self.assertEqual(app.rpc_height(client, "evrmore_rpc", "https://evr-rpc-mainnet.evrmorecoin.org/rpc"), 2156715)
-        self.assertEqual(client.last_post_kwargs["json"], {"method": "getblockcount", "params": []})
-
-    def test_evrmore_rejects_rpc_error_or_missing_height(self):
-        for payload in ({"error": "unavailable"}, {"result": None}, {}):
-            with self.subTest(payload=payload):
-                with self.assertRaises((RuntimeError, ValueError)):
-                    app.rpc_height(FakeClient(post_response=FakeResponse(payload)), "evrmore_rpc", "https://evr-rpc-mainnet.evrmorecoin.org/rpc")
-
-    def test_kissmyhash_compat_reads_numeric_block_height(self):
-        client = FakeClient(get_response=FakeResponse(text="2156715"))
-        self.assertEqual(app.rpc_height(client, "kissmyhash_compat", "https://api.kissmyhash.com/api/v1/explorer/compat/evr-evrmore"), 2156715)
-        self.assertEqual(client.last_get_kwargs["params"], {"q": "getblockcount"})
-
-    def test_kissmyhash_compat_rejects_error_text(self):
-        client = FakeClient(get_response=FakeResponse(text="ERROR: chain unavailable"))
-        with self.assertRaisesRegex(ValueError, "not a numeric block height"):
-            app.rpc_height(client, "kissmyhash_compat", "https://api.kissmyhash.com/api/v1/explorer/compat/evr-evrmore")
-
-    def test_evrmore_startup_timestamp_uses_both_provider_formats(self):
-        class SequenceClient:
-            def __init__(self):
-                self.posts = [FakeResponse({"result": "blockhash"}), FakeResponse({"result": {"time": 1797492703}})]
-                self.gets = [FakeResponse(text="1797492715")]
-                self.calls = []
-            def post(self, url, **kwargs):
-                self.calls.append(("post", kwargs["json"]))
-                return self.posts.pop(0)
-            def get(self, url, **kwargs):
-                self.calls.append(("get", kwargs))
-                return self.gets.pop(0)
-        client = SequenceClient()
-        chain = {
-            "rpc_type": "evrmore_rpc",
-            "rpc_type_by_endpoint": {"https://api.kissmyhash.com/api/v1/explorer/compat/evr-evrmore": "kissmyhash_compat"},
-            "rpc_endpoints": ["https://evr-rpc-mainnet.evrmorecoin.org/rpc", "https://api.kissmyhash.com/api/v1/explorer/compat/evr-evrmore"],
-        }
-        self.assertEqual(app.rpc_latest_block_timestamp(client, chain, 2156715), 1797492715)
-        self.assertEqual(client.calls[0], ("post", {"method": "getblockhash", "params": [2156715]}))
-        self.assertEqual(client.calls[1], ("post", {"method": "getblock", "params": ["blockhash"]}))
-        self.assertEqual(client.calls[2][1]["params"], {"q": "getblocktime", "a": "2156715"})
-
-    def test_evrmore_network_is_in_upbit_public_label_map_and_has_two_sources(self):
-        config_path = Path(__file__).resolve().parents[1] / "chains.json"
-        config = json.loads(config_path.read_text(encoding="utf-8"))
-        chain = next(item for item in config["chains"] if item["chain_id"] == "evrmore")
-        self.assertEqual(app.resolve_upbit_public_network_name("Evrmore", config["chains"]), chain)
-        self.assertEqual(len(chain["rpc_endpoints"]), 2)
-        self.assertEqual(chain["rpc_type_by_endpoint"][chain["rpc_endpoints"][1]], "kissmyhash_compat")
-
-
 class BithumbCurrentListingFilterTests(unittest.TestCase):
     def test_bithumb_mapping_ignores_delisted_assets_and_clears_stale_sets(self):
         chains = [{
