@@ -127,3 +127,26 @@ class StallThresholdTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StallAlertCycleRegressionTests(unittest.TestCase):
+    def test_each_stage_fires_once_until_a_new_block_resets_the_cycle(self):
+        # Dismissing the GUI window does not change current_stage; only a new
+        # block resets it to zero in Monitor.run().
+        stage = 0
+        self.assertEqual(app.next_stall_alert_stage(600, 3, stage), 1)
+        stage = 1
+        self.assertIsNone(app.next_stall_alert_stage(610, 4, stage))
+        self.assertEqual(app.next_stall_alert_stage(1200, 4, stage), 2)
+        stage = 2
+        self.assertIsNone(app.next_stall_alert_stage(1210, 5, stage))
+
+        # A newly observed block resets elapsed time and alert_stage.
+        stage = 0
+        self.assertIsNone(app.next_stall_alert_stage(0, 0, stage))
+        self.assertEqual(app.next_stall_alert_stage(600, 3, stage), 1)
+
+    def test_second_stage_is_not_skipped_when_first_observation_is_after_twenty_minutes(self):
+        self.assertEqual(app.next_stall_alert_stage(1200, 3, 0), 1)
+        self.assertEqual(app.next_stall_alert_stage(1210, 4, 1), 2)
+        self.assertIsNone(app.next_stall_alert_stage(1220, 5, 2))
