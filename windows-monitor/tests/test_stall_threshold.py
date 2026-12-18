@@ -262,5 +262,44 @@ class RpcGapAlertSequenceRegressionTests(unittest.TestCase):
         self.assertEqual(app.next_stall_alert_stage(600, 3, 0), 1)
 
 
+class ChainHeightPersistenceTests(unittest.TestCase):
+    def test_restores_chain_heights_without_stall_timestamps(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "heights.json"
+            original = {"ethereum": 123456, "bitcoin": 900000}
+            self.assertTrue(app.save_chain_height_baselines(original, path=path))
+            self.assertEqual(app.load_chain_height_baselines(path=path), original)
+
+    def test_invalid_height_entries_are_ignored(self):
+        import tempfile
+        import json
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "heights.json"
+            path.write_text(json.dumps({
+                "version": 1,
+                "heights": {"good": 123, "negative": -1, "bool": True, "bad": "not-a-height", "": 55}
+            }), encoding="utf-8")
+            self.assertEqual(app.load_chain_height_baselines(path=path), {"good": 123})
+
+    def test_corrupt_height_file_fails_closed(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "heights.json"
+            path.write_text("{broken", encoding="utf-8")
+            self.assertEqual(app.load_chain_height_baselines(path=path), {})
+
+    def test_empty_height_map_does_not_create_file(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "heights.json"
+            self.assertFalse(app.save_chain_height_baselines({}, path=path))
+            self.assertFalse(path.exists())
+
+
 if __name__ == "__main__":
     unittest.main()
