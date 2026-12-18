@@ -1645,6 +1645,13 @@ class Monitor(threading.Thread):
                             current_independence = bool(
                                 rpc_provider_audit(c, responding=len(good))["independence_verified"]
                             )
+                            # Refresh the displayed evidence at stage two; do not carry
+                            # the stage-one confidence text into a later decision.
+                            confidence = rpc_agreement_confidence(
+                                len(good), agreeing,
+                                provider_independence_verified=current_independence,
+                            )
+                            s["halt_confidence"] = confidence
                             confirmed = bool(
                                 current_independence and len(good) >= 2 and agreeing * 2 > len(good)
                             )
