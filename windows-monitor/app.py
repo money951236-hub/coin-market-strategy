@@ -188,6 +188,10 @@ def stall_threshold_minutes(chain):
     """Return the chain-specific first-alert threshold rounded up to whole minutes."""
     return int(ceil(stall_threshold_seconds(chain) / 60))
 
+def stall_second_threshold_minutes(chain):
+    """Return the second alert threshold from twice the exact seconds, rounded up once."""
+    return int(ceil((stall_threshold_seconds(chain) * 2) / 60))
+
 
 # Legacy threshold invariant: elapsed >= 600 and s["stalls"] >= 3 and not s.get("alert_stage", 0) is now enforced by next_stall_alert_stage().
 
@@ -1670,7 +1674,7 @@ class Monitor(threading.Thread):
                                 c, responding=len(good), agreeing=agreeing
                             )
                             s["halt_independence_verified"] = confirmed
-                            second_threshold_minutes = stall_threshold_minutes(c) * 2
+                            second_threshold_minutes = stall_second_threshold_minutes(c)
                             title = "블록 생성 중단 확정" if confirmed else f"블록 생성 {second_threshold_minutes}분 지연 · 중단 미확정"
                             self.emit("중단 확정" if confirmed else "장기 지연",c,f"{metric_label} {height:,} 변화 없음 {elapsed:.0f}초{tip_age_detail} · {confidence or 'RPC 근거 부족'}")
                             self.events.put(("halt",c,f"STAGE2|{title} · {second_threshold_minutes}분 이상 블록 없음 · {metric_label} {height:,}{tip_age_detail} · {confidence or 'RPC 근거 부족'}"))
