@@ -1170,7 +1170,23 @@ def resolve_exchange_networks(item, chains):
 EXPLICITLY_EXCLUDED_ASSETS = {"EVR"}
 
 
-def apply_upbit_public_wallet_status(rows, market_tickers, chains):
+
+
+def describe_market_listing_changes(exchange, previous_tickers, current_tickers):
+    """Describe real listing additions/removals between two valid market snapshots."""
+    if previous_tickers is None:
+        return None
+    added = sorted(set(current_tickers) - set(previous_tickers))
+    removed = sorted(set(previous_tickers) - set(current_tickers))
+    if not added and not removed:
+        return None
+    parts = [f"{exchange} 거래지원 목록 변경"]
+    if added:
+        parts.append("신규 상장: " + ", ".join(added))
+    if removed:
+        parts.append("거래지원 종료: " + ", ".join(removed))
+    return "\\n".join(parts)
+\ndef apply_upbit_public_wallet_status(rows, market_tickers, chains):
     """Attach Upbit assets and per-asset advisory block states to mapped chains."""
     if not isinstance(rows, list):
         raise ValueError("업비트 공개 입출금 현황 데이터 형식이 올바르지 않습니다.")
@@ -1509,6 +1525,12 @@ class Monitor(threading.Thread):
                         }
                         if not fresh_upbit_tickers:
                             raise ValueError("업비트 현재 거래지원 종목이 비어 있습니다.")
+                        listing_change = describe_market_listing_changes(
+                            "업비트", previous_upbit_market_tickers, fresh_upbit_tickers
+                        )
+                        if listing_change:
+                            self.events.put(("listing_change", None, listing_change))
+                        previous_upbit_market_tickers = set(fresh_upbit_tickers)
                         upbit_market_tickers = fresh_upbit_tickers
                         upbit_market_ready = True
                         upbit_mapping_ready = False
@@ -1539,6 +1561,12 @@ class Monitor(threading.Thread):
                         }
                         if not bithumb_market_tickers:
                             raise ValueError("빗썸 현재 거래지원 종목이 비어 있습니다.")
+                        listing_change = describe_market_listing_changes(
+                            "빗썸", previous_bithumb_market_tickers, bithumb_market_tickers
+                        )
+                        if listing_change:
+                            self.events.put(("listing_change", None, listing_change))
+                        previous_bithumb_market_tickers = set(bithumb_market_tickers)
                         prune_exchange_assets_to_current_markets(
                             self.chains, "Bithumb", bithumb_market_tickers
                         )
@@ -2034,6 +2062,9 @@ class App:
         try:
             while True:
                 kind,c,detail=self.events.get_nowait()
+                if kind=="listing_change":
+                    messagebox.showinfo("ChainPulse · 상장 목록 변경", detail, parent=self.root)
+                    continue
                 if kind=="coverage":
                     coverage_text, unmapped_pairs = detail
                     self.coverage_base_text = coverage_text
