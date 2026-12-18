@@ -149,6 +149,7 @@ class InitiaRpcCandidateTests(unittest.TestCase):
         )
         for candidate in candidates:
             self.assertEqual(candidate["rpc_type"], "tendermint")
+            self.assertEqual(candidate["expected_network_id"], "interwoven-1")
             self.assertFalse(candidate["configured_for_monitoring"])
             self.assertFalse(candidate["production_quorum"])
             self.assertIn("https://", candidate["rpc_endpoints"][0])
