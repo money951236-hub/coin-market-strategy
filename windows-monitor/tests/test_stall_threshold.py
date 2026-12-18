@@ -293,6 +293,31 @@ class ChainHeightPersistenceTests(unittest.TestCase):
             path.write_text("{broken", encoding="utf-8")
             self.assertEqual(app.load_chain_height_baselines(path=path), {})
 
+    def test_corrupt_primary_height_file_recovers_backup(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "heights.json"
+            first = {"ethereum": 100, "bitcoin": 200}
+            second = {"ethereum": 110, "bitcoin": 210}
+            self.assertTrue(app.save_chain_height_baselines(first, path=path))
+            self.assertTrue(app.save_chain_height_baselines(second, path=path))
+            path.write_text("{truncated", encoding="utf-8")
+            self.assertEqual(app.load_chain_height_baselines(path=path), first)
+
+    def test_height_backup_is_not_replaced_by_corrupt_primary(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "heights.json"
+            app.save_chain_height_baselines({"ethereum": 100}, path=path)
+            app.save_chain_height_baselines({"ethereum": 110}, path=path)
+            backup = path.with_name(path.name + ".bak")
+            previous_backup = backup.read_bytes()
+            path.write_text("{broken", encoding="utf-8")
+            app.save_chain_height_baselines({"ethereum": 120}, path=path)
+            self.assertEqual(backup.read_bytes(), previous_backup)
+
     def test_empty_height_map_does_not_create_file(self):
         import tempfile
         from pathlib import Path
