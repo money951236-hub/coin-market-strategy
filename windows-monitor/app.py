@@ -2103,3 +2103,5 @@ if __name__=="__main__":
     root=tk.Tk(); App(root); root.mainloop()
 
 # CI trigger: validate the Bittensor 92-network adapter and live RPC.
+
+# CI trigger: rebuild ChainPulse with orange suspected-halt highlight.
