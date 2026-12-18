@@ -1,11 +1,14 @@
 import sys
 import unittest
+import tempfile
+from pathlib import Path
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app import (describe_market_listing_changes, describe_new_unmapped_networks,
                  build_unmapped_network_rows, prune_exchange_assets_to_current_markets,
-                 validate_market_ticker_snapshot, confirm_market_ticker_snapshot)
+                 validate_market_ticker_snapshot, confirm_market_ticker_snapshot,
+                 load_market_ticker_snapshots, save_market_ticker_snapshots)
 
 
 class MarketListingChangeTests(unittest.TestCase):
@@ -184,6 +187,40 @@ class MarketSnapshotConfirmationTests(unittest.TestCase):
         self.assertEqual(accepted, previous)
         self.assertEqual(pending, alternate)
         self.assertEqual(count, 1)
+
+
+class MarketSnapshotPersistenceTests(unittest.TestCase):
+    def test_saved_snapshots_restore_as_last_known_good_baselines(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "market_snapshots.json"
+            upbit = {f"U{i}" for i in range(120)}
+            bithumb = {f"B{i}" for i in range(130)}
+            self.assertTrue(save_market_ticker_snapshots(
+                {"Upbit": upbit, "Bithumb": bithumb}, path=path
+            ))
+            restored = load_market_ticker_snapshots(path=path)
+            self.assertEqual(restored, {"Upbit": upbit, "Bithumb": bithumb})
+
+    def test_tiny_or_missing_exchange_snapshot_is_not_persisted(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "market_snapshots.json"
+            self.assertTrue(save_market_ticker_snapshots(
+                {"Upbit": {f"U{i}" for i in range(120)}, "Bithumb": {"BTC"}}, path=path
+            ))
+            restored = load_market_ticker_snapshots(path=path)
+            self.assertEqual(len(restored["Upbit"]), 120)
+            self.assertNotIn("Bithumb", restored)
+
+    def test_corrupt_snapshot_file_fails_closed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "market_snapshots.json"
+            path.write_text("{not-json", encoding="utf-8")
+            self.assertEqual(load_market_ticker_snapshots(path=path), {})
+
+    def test_missing_snapshot_file_is_a_clean_first_run(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "missing.json"
+            self.assertEqual(load_market_ticker_snapshots(path=path), {})
 
 
 if __name__ == "__main__":
