@@ -217,6 +217,29 @@ class MarketSnapshotPersistenceTests(unittest.TestCase):
             path.write_text("{not-json", encoding="utf-8")
             self.assertEqual(load_market_ticker_snapshots(path=path), {})
 
+    def test_corrupt_primary_recovers_last_known_good_backup(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "market_snapshots.json"
+            original = {"Upbit": {f"U{i}" for i in range(120)}}
+            self.assertTrue(save_market_ticker_snapshots(original, path=path))
+            # A second successful save rotates the first good file to .bak.
+            newer = {"Upbit": {f"N{i}" for i in range(125)}}
+            self.assertTrue(save_market_ticker_snapshots(newer, path=path))
+            path.write_text("{truncated", encoding="utf-8")
+            self.assertEqual(load_market_ticker_snapshots(path=path), original["Upbit"] and {"Upbit": original["Upbit"]})
+
+    def test_corrupt_primary_does_not_overwrite_valid_backup(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "market_snapshots.json"
+            original = {"Upbit": {f"U{i}" for i in range(120)}}
+            save_market_ticker_snapshots(original, path=path)
+            save_market_ticker_snapshots({"Upbit": {f"N{i}" for i in range(125)}}, path=path)
+            backup = path.with_name(path.name + ".bak")
+            backup_before = backup.read_bytes()
+            path.write_text("{broken", encoding="utf-8")
+            save_market_ticker_snapshots({"Upbit": {f"R{i}" for i in range(130)}}, path=path)
+            self.assertEqual(backup.read_bytes(), backup_before)
+
     def test_missing_snapshot_file_is_a_clean_first_run(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "missing.json"
