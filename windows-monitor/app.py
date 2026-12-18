@@ -800,6 +800,14 @@ def rpc_agreement_confidence(responding, agreeing, provider_independence_verifie
         return "RPC 응답 과반 합의 없음 · 체인 중단 미확정"
     return "단일 RPC만 응답 · 체인 중단 미확정, 공급자 장애 가능성 있음"
 
+def halt_status_label(detail):
+    """Avoid presenting an RPC delay as a confirmed chain halt without sufficient evidence."""
+    text = str(detail or "")
+    if any(marker in text for marker in ("체인 중단 미확정", "운영자 독립성 미검증", "독립 RPC 운영자 합의 미검증")):
+        return "블록 지연 의심 · 중단 미확정"
+    return "기준시간 이상 블록 없음"
+
+
 def rpc_provider_audit(chain, responding=None):
     """Verify operator diversity only for direct, identified operators; gateways are not operator identities."""
     endpoints = list(chain.get("rpc_endpoints", []))
@@ -1835,7 +1843,7 @@ class App:
                     continue
                 if c:
                     key=c["chain_id"]
-                    status=("거래소 지연/비활성" if kind=="halt" and key.startswith(("Upbit:","Bithumb:")) else {"ok":"블록 진행 확인","pending":"진행 확인 대기","halt":"기준시간 이상 블록 없음","error":"RPC 연결 확인 필요","warn":"재확인 필요","expected_frozen":"예정된 종료"}.get(kind,kind))
+                    status=("거래소 지연/비활성" if kind=="halt" and key.startswith(("Upbit:","Bithumb:")) else {"ok":"블록 진행 확인","pending":"진행 확인 대기","halt":halt_status_label(detail),"error":"RPC 연결 확인 필요","warn":"재확인 필요","expected_frozen":"예정된 종료"}.get(kind,kind))
                     ticker_display = c["ticker"]
                     bithumb_assets = sorted(c.get("bithumb_assets", set()))
                     upbit_assets = sorted(c.get("upbit_assets", set()))
@@ -1881,7 +1889,12 @@ class App:
                         if exchange_alert:
                             self.show_halt_window(c,detail,title="거래소 보고 네트워크 지연/비활성",footer="거래소의 지갑/인덱서 관측치이며 체인 전체 장애 확정은 아닙니다.")
                         else:
-                            self.show_halt_window(c,detail,title="블록 생성 기준시간 초과")
+                            uncertain = halt_status_label(detail) == "블록 지연 의심 · 중단 미확정"
+                            self.show_halt_window(
+                                c, detail,
+                                title="블록 생성 지연 감지 · 중단 미확정" if uncertain else "블록 생성 기준시간 초과",
+                                footer="RPC 응답 지연 또는 제공자 장애 가능성이 있습니다. 복수의 독립된 출처로 확인되기 전에는 실제 체인 중단으로 확정하지 않습니다." if uncertain else "RPC 제공자 장애 가능성도 있습니다.",
+                            )
                 elif kind=="복구" and c:
                     self.close_halt_window(c["chain_id"])
                     try:
