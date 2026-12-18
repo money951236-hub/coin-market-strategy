@@ -340,3 +340,35 @@ class UserReportedNetworkMappingRegressionTests(unittest.TestCase):
         self.assertEqual(chains[3]["bithumb_assets"], {"DOT"})
         self.assertEqual(chains[4]["bithumb_assets"], {"CRO"})
         self.assertEqual(chains[5]["bithumb_assets"], {"IOTX"})
+
+class BithumbCoverageValidationTests(unittest.TestCase):
+    def test_incomplete_success_response_preserves_last_known_good_mapping(self):
+        chains = [
+            {"chain_id": "ethereum", "ticker": "ETH", "bithumb_assets": {"LIVE"}},
+            {"chain_id": "tron", "ticker": "TRX", "bithumb_assets": {"LIVE_TRX"}},
+        ]
+        payload = {
+            "status": "0000",
+            "data": [{"currency": "NEW", "net_type": "ETH"}],
+        }
+        market = {"NEW", "ASSET_2", "ASSET_3", "ASSET_4", "ASSET_5",
+                  "ASSET_6", "ASSET_7", "ASSET_8", "ASSET_9", "ASSET_10",
+                  "ASSET_11", "ASSET_12", "ASSET_13", "ASSET_14", "ASSET_15",
+                  "ASSET_16", "ASSET_17", "ASSET_18", "ASSET_19", "ASSET_20"}
+        with self.assertRaisesRegex(ValueError, "기존 감시 연결을 보존합니다"):
+            app.apply_bithumb_asset_networks(payload, chains, market)
+        self.assertEqual(chains[0]["bithumb_assets"], {"LIVE"})
+        self.assertEqual(chains[1]["bithumb_assets"], {"LIVE_TRX"})
+
+    def test_complete_snapshot_reports_market_coverage(self):
+        chains = [{"chain_id": "ethereum", "ticker": "ETH"}]
+        result = app.apply_bithumb_asset_networks({
+            "status": "0000",
+            "data": [
+                {"currency": "AAA", "net_type": "ETH"},
+                {"currency": "BBB", "net_type": "ETH"},
+            ],
+        }, chains, {"AAA", "BBB"})
+        self.assertEqual(result["market_asset_count"], 2)
+        self.assertEqual(result["market_coverage_ratio"], 1.0)
+
