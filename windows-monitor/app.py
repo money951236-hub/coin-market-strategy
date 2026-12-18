@@ -203,6 +203,22 @@ def claim_halt_alert_stage(displayed_stages, chain_id, stage):
     displayed_stages[chain_id] = stage
     return True
 
+def halt_row_tag(status):
+    """Return a visual tag only for actual suspicion or confirmed-halt states."""
+    label = str(status or "")
+    if "중단 확정" in label:
+        return "halt_confirmed"
+    if "중단 의심" in label:
+        return "halt_suspected"
+    return ""
+
+
+def chain_row_sort_key(name, status):
+    """Prioritize confirmed halts, then suspected halts, then sort alphabetically."""
+    label = str(status or "")
+    priority = 0 if "중단 확정" in label else 1 if "중단 의심" in label else 2
+    return (priority, str(name or "").casefold())
+
 
 def next_stall_alert_stage(elapsed_seconds, consecutive_stalls, current_stage, threshold_seconds=STALL_THRESHOLD_SECONDS):
     """Return one-time alert stages using the chain-specific stall threshold."""
@@ -1766,7 +1782,10 @@ class App:
         for col,title,width in [("chain","네트워크 / 자산",230),("ticker","티커",100),("status","상태",130),("detail","상세 정보",590)]:
             self.tree.heading(col,text=title); self.tree.column(col,width=width,anchor="w")
         self.tree.pack(fill="both",expand=True,padx=10,pady=10)
-        self.tree.tag_configure("halt",foreground="#b00020"); self.tree.tag_configure("ok",foreground="#167c3a")
+        self.tree.tag_configure("halt",foreground="#b00020")
+        self.tree.tag_configure("halt_suspected",foreground="#8b0000",background="#ffe0e0")
+        self.tree.tag_configure("halt_confirmed",foreground="#ffffff",background="#b00020")
+        self.tree.tag_configure("ok",foreground="#167c3a")
         self.tree.tag_configure("unmapped",foreground="#9a5b00")
         self.tree.tag_configure("candidate",foreground="#8a6d00")
         ttk.Label(root,text=f"10초마다 블록 높이 확인 · 체인별 기준시간 동안 변화가 없으면 경고 (최소 10분) · 기록: {LOGFILE}",padding=8).pack(anchor="w")
@@ -2022,9 +2041,19 @@ class App:
                             age_text = f" · 최대 {age}분 경과" if age is not None else ""
                             ticker_display += f" · 업비트 공식페이지: {state_label}{affected_text}{age_text}"
                     values=(c["name"],ticker_display,status,detail)
-                    tag=kind if kind in ("ok","halt","expected_frozen") else ""
-                    if key in self.rows: self.tree.item(self.rows[key],values=values,tags=(tag,))
-                    else: self.rows[key]=self.tree.insert("","end",values=values,tags=(tag,))
+                    tag = halt_row_tag(status) or (kind if kind in ("ok","expected_frozen") else "")
+                    if key in self.rows:
+                        self.tree.item(self.rows[key],values=values,tags=(tag,))
+                    else:
+                        self.rows[key]=self.tree.insert("","end",values=values,tags=(tag,))
+                    ordered_rows = []
+                    for row_key, row_id in self.rows.items():
+                        row_values = self.tree.item(row_id, "values")
+                        row_status = self.active_halt_status.get(row_key, row_values[2] if len(row_values) > 2 else "")
+                        row_name = row_values[0] if row_values else ""
+                        ordered_rows.append((chain_row_sort_key(row_name, row_status), row_id))
+                    for position, (_, row_id) in enumerate(sorted(ordered_rows, key=lambda item: item[0])):
+                        self.tree.move(row_id, "", position)
                 else: self.summary.configure(text=detail)
                 if kind=="error" and c:
                     # Keep an existing halt popup visible while RPC evidence is unavailable.
