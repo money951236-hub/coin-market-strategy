@@ -1071,7 +1071,8 @@
       "expected_chain_id": 4326,
       "rpc_endpoint_providers": {
         "https://megaeth.drpc.org": "drpc_gateway"
-      }
+      },
+      "explorer_url": "https://megaeth.blockscout.com"
     },
     {
       "chain_id": "sei_evm",
@@ -1984,7 +1985,8 @@
       ],
       "stall_multiplier": 5,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 3068
+      "expected_chain_id": 3068,
+      "explorer_url": "https://explorer.mainnet.bifrostnetwork.com"
     },
     {
       "chain_id": "monad",
@@ -2216,7 +2218,8 @@
       "expected_chain_id": 4663,
       "rpc_endpoint_providers": {
         "https://robinhood.api.onfinality.io/public": "onfinality"
-      }
+      },
+      "explorer_url": "https://robinhoodchain.blockscout.com"
     },
     {
       "chain_id": "hpp",
@@ -2247,7 +2250,8 @@
         "LWP"
       ],
       "stall_multiplier": 5,
-      "minimum_stall_seconds": 180
+      "minimum_stall_seconds": 180,
+      "explorer_url": "https://scan.lumiwavelab.com"
     },
     {
       "chain_id": "katana",
@@ -2303,7 +2307,8 @@
       ],
       "stall_multiplier": 20,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 784
+      "expected_chain_id": 784,
+      "explorer_url": "https://explorer.ritualfoundation.org"
     },
     {
       "chain_id": "pharos",
@@ -2323,7 +2328,8 @@
       "expected_chain_id": 1672,
       "rpc_endpoint_providers": {
         "https://pharos.drpc.org": "drpc_gateway"
-      }
+      },
+      "explorer_url": "https://pharosscan.xyz"
     },
     {
       "chain_id": "qkc_root",
@@ -2541,7 +2547,8 @@
       "expected_chain_id": 685689,
       "rpc_endpoint_providers": {
         "https://gensyn-mainnet.g.alchemy.com/public": "alchemy"
-      }
+      },
+      "explorer_url": "https://explorer-gensyn-mainnet.t.conduit.xyz"
     },
     {
       "chain_id": "stratis_evm",
@@ -2579,7 +2586,8 @@
       "expected_chain_id": 5042,
       "rpc_endpoint_providers": {
         "https://arc.drpc.org": "drpc_gateway"
-      }
+      },
+      "explorer_url": "https://explorer.arc.io"
     },
     {
       "chain_id": "icp_nns_subnet",
@@ -2610,7 +2618,8 @@
         "ARDR"
       ],
       "stall_multiplier": 5,
-      "minimum_stall_seconds": 300
+      "minimum_stall_seconds": 300,
+      "explorer_url": "https://blocks.jelurida.com"
     },
     {
       "chain_id": "canton",
