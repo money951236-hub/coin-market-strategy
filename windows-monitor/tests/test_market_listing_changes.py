@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from app import describe_market_listing_changes, describe_new_unmapped_networks
+from app import describe_market_listing_changes, describe_new_unmapped_networks, build_unmapped_network_rows
 
 
 class MarketListingChangeTests(unittest.TestCase):
@@ -56,5 +56,17 @@ class MarketListingChangeTests(unittest.TestCase):
         self.assertIn("외 5개", message)
 
 
+    def test_combines_both_exchanges_and_marks_every_pair_unmonitored(self):
+        rows = build_unmapped_network_rows(
+            ["ETH / Unknown L2", "BTC / Unknown Chain"],
+            ["ETH / Unknown L2", "NEW / Unlisted Chain"],
+        )
+        self.assertEqual(len(rows), 4)
+        self.assertEqual(rows[0], ("업비트", "BTC / Unknown Chain", "미연결 · 감시 제외"))
+        self.assertEqual(rows[-1], ("빗썸", "NEW / Unlisted Chain", "미연결 · 감시 제외"))
+
+    def test_combined_list_deduplicates_within_each_exchange(self):
+        rows = build_unmapped_network_rows(["ABC / Chain", "ABC / Chain"], ["ABC / Chain"])
+        self.assertEqual(len(rows), 2)
 if __name__ == "__main__":
     unittest.main()
