@@ -448,11 +448,17 @@ class AlertAndThresholdTests(unittest.TestCase):
         self.assertIn("def close_halt_window", source)
         self.assertIn("return True", source[source.index("def close_halt_window"):source.index("def drain")])
         self.assertIn("popup_already_open", source)
+        self.assertIn('elapsed >= 600 and s["stalls"] >= 3 and not s.get("alert_stage", 0)', source)
+        self.assertIn('elapsed >= 1200 and s["stalls"] >= 3 and s.get("alert_stage", 0) < 2', source)
+        self.assertIn('STAGE1|블록 생성 중단 의심', source)
+        self.assertIn('STAGE2|{title}', source)
+        self.assertIn('alert_stage=0', source)
+        self.assertIn('win.protocol("WM_DELETE_WINDOW", win.withdraw)', source)
         self.assertIn("if not popup_already_open and now-self.last_alert", source)
         self.assertIn("had_alert=self.close_halt_window(c[\"chain_id\"])", source)
         self.assertIn('title="블록 생성 지연 감지 · 중단 미확정" if uncertain else "블록 생성 기준시간 초과"', source)
         self.assertIn('s["halt_confidence"] = confidence', source)
-        self.assertIn('중단 의심 지속 · {elapsed:.0f}초{tip_age_detail} · {metric_label} {height:,} · {confidence}', source)
+        self.assertNotIn("중단 의심 지속", source)
         self.assertIn("self.close_halt_window(c[\"chain_id\"])", source)
 
 
