@@ -2101,7 +2101,8 @@
       "rpc_endpoint_providers": {
         "https://initia-rpc.polkachu.com": "polkachu"
       },
-      "explorer_url": "https://scan.initia.xyz/interwoven-1"
+      "explorer_url": "https://scan.initia.xyz/interwoven-1",
+      "expected_network_id": "initia-1"
     },
     {
       "chain_id": "vana",
