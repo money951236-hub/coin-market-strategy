@@ -1462,6 +1462,15 @@ def chain_has_current_exchange_listing(chain):
     return bool(chain.get("upbit_assets") or chain.get("bithumb_assets"))
 
 
+def build_unmapped_network_rows(upbit_items, bithumb_items):
+    """Combine unresolved pairs without implying chain verification."""
+    rows = []
+    for exchange, items in (("업비트", upbit_items), ("빗썸", bithumb_items)):
+        for item in sorted({str(value).strip() for value in (items or []) if str(value).strip()}):
+            rows.append((exchange, item, "미연결 · 감시 제외"))
+    return rows
+
+
 class Monitor(threading.Thread):
     def __init__(self, events, stop):
         super().__init__(daemon=True); self.events=events; self.stop=stop
@@ -1854,8 +1863,7 @@ class App:
         self.stop_btn=ttk.Button(top,text="감시 중지",command=self.pause,state="disabled"); self.stop_btn.pack(side="right",padx=4)
         self.summary=ttk.Label(root,text="시작을 누르면 감시를 시작합니다.",padding=(10,0)); self.summary.pack(anchor="w")
         self.coverage_label=ttk.Label(root,text="거래소 연결 범위: 감시 시작 후 공개 상장 목록과 확인된 네트워크 연결 수를 표시합니다.",wraplength=1040,foreground="#555",padding=(10,2)); self.coverage_label.pack(anchor="w")
-        ttk.Button(root,text="빗썸 미연결 네트워크 목록",command=self.show_unmapped_bithumb).pack(anchor="e",padx=10)
-        ttk.Button(root,text="업비트 미연결 네트워크 목록",command=self.show_unmapped_upbit).pack(anchor="e",padx=10)
+        ttk.Button(root,text="미연결 네트워크 전체 목록",command=self.show_unmapped_all).pack(anchor="e",padx=10)
         ttk.Label(root,text="중요: 아래 목록은 프로그램에 등록된 네트워크만 감시합니다. 거래소 상장 코인 전체의 입출금 네트워크가 확인된 것은 아니며, 매핑이 확인되지 않은 코인은 감시 대상에 포함되지 않을 수 있습니다.",wraplength=1040,foreground="#9a5b00",padding=(10,4)).pack(anchor="w")
         cols=("chain","ticker","status","detail")
         self.tree=ttk.Treeview(root,columns=cols,show="headings",height=24)
@@ -1895,6 +1903,45 @@ class App:
                 raise RuntimeError("기본 브라우저를 열지 못했습니다.")
         except Exception as exc:
             messagebox.showerror("브라우저 열기 실패", f"블록 탐색기 주소를 열지 못했습니다.\n{exc}")
+
+    def show_unmapped_all(self):
+        """Show both exchanges unresolved pairs in one searchable list."""
+        rows = build_unmapped_network_rows(self.unmapped_upbit, self.unmapped_bithumb)
+        win = tk.Toplevel(self.root)
+        win.title("업비트·빗썸 미연결 네트워크 전체 목록")
+        win.geometry("760x540")
+        win.transient(self.root)
+        ttk.Label(win, text="거래소에서 확인됐지만 프로그램의 네트워크 설정과 연결되지 않은 조합입니다. 모두 미연결·감시 제외 상태이며, 블록 중단을 뜻하지 않습니다. 네트워크를 추측해 자동 추가하지 않습니다.", wraplength=720, padding=12).pack(anchor="w")
+        search_var = tk.StringVar()
+        search_frame = ttk.Frame(win, padding=(12, 0, 12, 8))
+        search_frame.pack(fill="x")
+        ttk.Label(search_frame, text="검색").pack(side="left", padx=(0, 8))
+        search_entry = ttk.Entry(search_frame, textvariable=search_var)
+        search_entry.pack(side="left", fill="x", expand=True)
+        columns = ("exchange", "pair", "state")
+        listing = ttk.Treeview(win, columns=columns, show="headings", height=18)
+        listing.heading("exchange", text="거래소")
+        listing.heading("pair", text="자산 / 네트워크")
+        listing.heading("state", text="확인 상태")
+        listing.column("exchange", width=90, anchor="w")
+        listing.column("pair", width=430, anchor="w")
+        listing.column("state", width=180, anchor="w")
+        listing.pack(fill="both", expand=True, padx=12, pady=(0, 8))
+        count_label = ttk.Label(win, padding=(12, 0, 12, 8))
+        count_label.pack(anchor="w")
+
+        def refresh_rows(*_):
+            query = search_var.get().strip().casefold()
+            listing.delete(*listing.get_children())
+            visible = [row for row in rows if not query or query in " ".join(row).casefold()]
+            for row in visible:
+                listing.insert("", "end", values=row)
+            count_label.configure(text=f"전체 {len(rows)}개 · 검색 결과 {len(visible)}개" if rows else "미연결 항목이 없거나 아직 거래소 조회가 완료되지 않았습니다.")
+
+        search_var.trace_add("write", refresh_rows)
+        refresh_rows()
+        ttk.Button(win, text="닫기", command=win.destroy).pack(pady=(0, 12))
+        search_entry.focus_set()
 
     def show_unmapped_bithumb(self):
         win=tk.Toplevel(self.root)
