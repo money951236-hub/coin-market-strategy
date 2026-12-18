@@ -78,7 +78,8 @@
       "minimum_stall_seconds": 60,
       "rpc_endpoint_providers": {
         "https://kava-rpc.publicnode.com": "publicnode_allnodes"
-      }
+      },
+      "explorer_url": "https://mintscan.io/kava"
     },
     {
       "chain_id": "akash",
@@ -646,7 +647,8 @@
       ],
       "stall_multiplier": 3,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 61
+      "expected_chain_id": 61,
+      "explorer_url": "https://etc.blockscout.com"
     },
     {
       "chain_id": "flare",
@@ -666,7 +668,8 @@
       "expected_chain_id": 14,
       "rpc_endpoint_providers": {
         "https://rpc.ankr.com/flare": "ankr"
-      }
+      },
+      "explorer_url": "https://flare-explorer.flare.network"
     },
     {
       "chain_id": "songbird",
@@ -685,7 +688,8 @@
       "minimum_stall_seconds": 60,
       "rpc_endpoint_providers": {
         "https://rpc.ankr.com/flare_songbird": "ankr"
-      }
+      },
+      "explorer_url": "https://songbird-explorer.flare.network"
     },
     {
       "chain_id": "conflux_espace",
@@ -702,7 +706,8 @@
       ],
       "stall_multiplier": 3,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 1030
+      "expected_chain_id": 1030,
+      "explorer_url": "https://evm.confluxscan.org"
     },
     {
       "chain_id": "core_dao",
@@ -1016,7 +1021,8 @@
       ],
       "stall_multiplier": 4,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 4689
+      "expected_chain_id": 4689,
+      "explorer_url": "https://iotexscan.io"
     },
     {
       "chain_id": "zircuit",
@@ -1559,7 +1565,8 @@
         "IOST"
       ],
       "stall_multiplier": 8,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "explorer_url": "https://explorer.iost.io"
     },
     {
       "chain_id": "aelf",
@@ -1574,7 +1581,8 @@
         "ELF"
       ],
       "stall_multiplier": 8,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "explorer_url": "https://explorer.aelf.io"
     },
     {
       "chain_id": "ckb",
@@ -1625,7 +1633,8 @@
         "ONT"
       ],
       "stall_multiplier": 8,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "explorer_url": "https://explorer.ont.io"
     },
     {
       "chain_id": "zilliqa",
