@@ -860,6 +860,16 @@ def rpc_provider_audit(chain, responding=None):
     }
 
 
+def halt_confirmation_verified(chain, responding, agreeing):
+    """Require independent named operators and a strict live-height majority."""
+    audit = rpc_provider_audit(chain, responding=responding)
+    return bool(
+        audit["independence_verified"]
+        and responding >= 2
+        and agreeing * 2 > responding
+    )
+
+
 
 def rpc_consensus(values, max_skew=1):
     """Find the largest group of RPC tips within a one-block provider lag."""
@@ -1637,8 +1647,8 @@ class Monitor(threading.Thread):
                                 provider_independence_verified=independence_verified,
                             )
                             s["halt_confidence"] = confidence
-                            s["halt_independence_verified"] = bool(
-                                independence_verified and len(good) >= 2 and agreeing * 2 > len(good)
+                            s["halt_independence_verified"] = halt_confirmation_verified(
+                                c, responding=len(good), agreeing=agreeing
                             )
                             s["halt"] = True
                             s["alert_stage"] = 1
@@ -1656,8 +1666,8 @@ class Monitor(threading.Thread):
                                 provider_independence_verified=current_independence,
                             )
                             s["halt_confidence"] = confidence
-                            confirmed = bool(
-                                current_independence and len(good) >= 2 and agreeing * 2 > len(good)
+                            confirmed = halt_confirmation_verified(
+                                c, responding=len(good), agreeing=agreeing
                             )
                             s["halt_independence_verified"] = confirmed
                             second_threshold_minutes = stall_threshold_minutes(c) * 2
