@@ -78,21 +78,18 @@ class BithumbRuntimeMappingTests(unittest.TestCase):
         self.assertNotIn("bithumb_assets", chains[0])
 
 
-    def test_unique_exact_network_ticker_fallback_matches_catalog_network_not_asset_ticker(self):
+    def test_unlisted_net_type_is_not_guessed_from_unique_catalog_ticker(self):
         chains = [
             {"chain_id": "cardano", "ticker": "ADA"},
             {"chain_id": "ethereum", "ticker": "ETH"},
         ]
         result = app.apply_bithumb_asset_networks({
             "status": "0000",
-            "data": [
-                {"currency": "USDT", "net_type": "ADA"},
-                {"currency": "ADA", "net_type": "UNRECOGNIZED"},
-            ],
-        }, chains, {"USDT", "ADA"})
-        self.assertEqual(result["mapped_pair_count"], 1)
-        self.assertEqual(chains[0]["bithumb_assets"], {"USDT"})
-        self.assertNotIn("ADA", chains[0].get("bithumb_assets", set()))
+            "data": [{"currency": "USDT", "net_type": "ADA"}],
+        }, chains, {"USDT"})
+        self.assertEqual(result["mapped_pair_count"], 0)
+        self.assertEqual(result["unmapped_pair_count"], 1)
+        self.assertNotIn("bithumb_assets", chains[0])
 
 
     def test_quarkchain_network_identifier_resolves_to_root_and_all_eight_shards(self):
