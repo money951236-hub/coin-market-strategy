@@ -189,3 +189,57 @@ class ExchangeSnapshotReadinessTests(unittest.TestCase):
         self.assertTrue(app.chain_is_in_exchange_scope(listed, True, False))
         self.assertTrue(app.chain_is_in_exchange_scope(listed, False, True))
         self.assertFalse(app.chain_is_in_exchange_scope(unlisted, True, True))
+
+
+class CurrentMarketPruningTests(unittest.TestCase):
+    def test_upbit_prunes_delisted_assets_and_invalidates_mixed_status_summary(self):
+        chains = [
+            {
+                "chain_id": "ethereum",
+                "upbit_assets": {"LIVE", "DELISTED"},
+                "upbit_public_status": {
+                    "currencies": ["LIVE", "DELISTED"], "status": "inactive"
+                },
+            },
+            {
+                "chain_id": "bitcoin",
+                "upbit_assets": {"DELISTED_ONLY"},
+                "upbit_public_status": {
+                    "currencies": ["DELISTED_ONLY"], "status": "inactive"
+                },
+            },
+            {
+                "chain_id": "solana",
+                "upbit_assets": {"LIVE_2"},
+                "upbit_public_status": {
+                    "currencies": ["LIVE_2"], "status": "normal"
+                },
+            },
+        ]
+        removed = app.prune_exchange_assets_to_current_markets(
+            chains, "Upbit", {"LIVE", "LIVE_2"}
+        )
+        self.assertEqual(removed, 2)
+        self.assertEqual(chains[0]["upbit_assets"], {"LIVE"})
+        self.assertNotIn("upbit_public_status", chains[0])
+        self.assertNotIn("upbit_assets", chains[1])
+        self.assertNotIn("upbit_public_status", chains[1])
+        self.assertEqual(chains[2]["upbit_public_status"]["currencies"], ["LIVE_2"])
+
+    def test_bithumb_prunes_delisted_assets_even_if_network_refresh_fails(self):
+        chains = [
+            {"chain_id": "ethereum", "bithumb_assets": {"LIVE", "DELISTED"}},
+            {"chain_id": "bitcoin", "bithumb_assets": {"DELISTED_ONLY"}},
+        ]
+        removed = app.prune_exchange_assets_to_current_markets(
+            chains, "Bithumb", {"LIVE"}
+        )
+        self.assertEqual(removed, 2)
+        self.assertEqual(chains[0]["bithumb_assets"], {"LIVE"})
+        self.assertNotIn("bithumb_assets", chains[1])
+
+    def test_empty_market_snapshot_does_not_prune_last_known_assets(self):
+        chains = [{"chain_id": "ethereum", "upbit_assets": {"LIVE"}}]
+        with self.assertRaises(ValueError):
+            app.prune_exchange_assets_to_current_markets(chains, "Upbit", set())
+        self.assertEqual(chains[0]["upbit_assets"], {"LIVE"})
