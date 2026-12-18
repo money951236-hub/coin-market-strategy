@@ -2107,7 +2107,7 @@
         "https://initia-rpc.polkachu.com": "polkachu"
       },
       "explorer_url": "https://scan.initia.xyz/interwoven-1",
-      "expected_network_id": "initia-1"
+      "expected_network_id": "interwoven-1"
     },
     {
       "chain_id": "vana",
@@ -2375,7 +2375,8 @@
       "tickers_affected": [],
       "stall_multiplier": 10,
       "minimum_stall_seconds": 90,
-      "explorer_url": "https://mainnet.quarkchain.io/0"
+      "explorer_url": "https://mainnet.quarkchain.io/0",
+      "expected_chain_id": 100001
     },
     {
       "chain_id": "qkc_shard_1",
@@ -2390,7 +2391,8 @@
       "tickers_affected": [],
       "stall_multiplier": 10,
       "minimum_stall_seconds": 90,
-      "explorer_url": "https://mainnet.quarkchain.io/1"
+      "explorer_url": "https://mainnet.quarkchain.io/1",
+      "expected_chain_id": 100002
     },
     {
       "chain_id": "qkc_shard_2",
@@ -2405,7 +2407,8 @@
       "tickers_affected": [],
       "stall_multiplier": 10,
       "minimum_stall_seconds": 90,
-      "explorer_url": "https://mainnet.quarkchain.io/2"
+      "explorer_url": "https://mainnet.quarkchain.io/2",
+      "expected_chain_id": 100003
     },
     {
       "chain_id": "qkc_shard_3",
@@ -2420,7 +2423,8 @@
       "tickers_affected": [],
       "stall_multiplier": 10,
       "minimum_stall_seconds": 90,
-      "explorer_url": "https://mainnet.quarkchain.io/3"
+      "explorer_url": "https://mainnet.quarkchain.io/3",
+      "expected_chain_id": 100004
     },
     {
       "chain_id": "qkc_shard_4",
@@ -2435,7 +2439,8 @@
       "tickers_affected": [],
       "stall_multiplier": 10,
       "minimum_stall_seconds": 90,
-      "explorer_url": "https://mainnet.quarkchain.io/4"
+      "explorer_url": "https://mainnet.quarkchain.io/4",
+      "expected_chain_id": 100005
     },
     {
       "chain_id": "qkc_shard_5",
@@ -2450,7 +2455,8 @@
       "tickers_affected": [],
       "stall_multiplier": 10,
       "minimum_stall_seconds": 90,
-      "explorer_url": "https://mainnet.quarkchain.io/5"
+      "explorer_url": "https://mainnet.quarkchain.io/5",
+      "expected_chain_id": 100006
     },
     {
       "chain_id": "qkc_shard_6",
@@ -2465,7 +2471,8 @@
       "tickers_affected": [],
       "stall_multiplier": 10,
       "minimum_stall_seconds": 90,
-      "explorer_url": "https://mainnet.quarkchain.io/6"
+      "explorer_url": "https://mainnet.quarkchain.io/6",
+      "expected_chain_id": 100007
     },
     {
       "chain_id": "qkc_shard_7",
@@ -2480,7 +2487,8 @@
       "tickers_affected": [],
       "stall_multiplier": 10,
       "minimum_stall_seconds": 90,
-      "explorer_url": "https://mainnet.quarkchain.io/7"
+      "explorer_url": "https://mainnet.quarkchain.io/7",
+      "expected_chain_id": 100008
     },
     {
       "chain_id": "peaq",
