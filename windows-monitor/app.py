@@ -1894,15 +1894,15 @@ class App:
                         except Exception:
                             self.root.bell()
                     exchange_alert=key.startswith(("Upbit:","Bithumb:"))
-                        if exchange_alert:
-                            self.show_halt_window(c,detail,title="거래소 보고 네트워크 지연/비활성",footer="거래소의 지갑/인덱서 관측치이며 체인 전체 장애 확정은 아닙니다.")
-                        else:
-                            uncertain = halt_status_label(detail) == "블록 지연 의심 · 중단 미확정"
-                            self.show_halt_window(
-                                c, detail,
-                                title="블록 생성 지연 감지 · 중단 미확정" if uncertain else "블록 생성 기준시간 초과",
-                                footer="RPC 응답 지연 또는 제공자 장애 가능성이 있습니다. 복수의 독립된 출처로 확인되기 전에는 실제 체인 중단으로 확정하지 않습니다." if uncertain else "RPC 제공자 장애 가능성도 있습니다.",
-                            )
+                    if exchange_alert:
+                        self.show_halt_window(c,detail,title="거래소 보고 네트워크 지연/비활성",footer="거래소의 지갑/인덱서 관측치이며 체인 전체 장애 확정은 아닙니다.")
+                    else:
+                        uncertain = halt_status_label(detail) == "블록 지연 의심 · 중단 미확정"
+                        self.show_halt_window(
+                            c, detail,
+                            title="블록 생성 지연 감지 · 중단 미확정" if uncertain else "블록 생성 기준시간 초과",
+                            footer="RPC 응답 지연 또는 제공자 장애 가능성이 있습니다. 복수의 독립된 출처로 확인되기 전에는 실제 체인 중단으로 확정하지 않습니다." if uncertain else "RPC 제공자 장애 가능성도 있습니다.",
+                        )
                 elif kind=="복구" and c:
                     had_alert=self.close_halt_window(c["chain_id"])
                     if had_alert:
