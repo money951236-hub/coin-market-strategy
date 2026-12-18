@@ -1391,7 +1391,18 @@ def apply_bithumb_asset_networks(payload, chains, market_tickers):
             mapped_pairs.add((currency, net_type))
     if not observed_pairs:
         raise ValueError("현재 거래지원 종목과 일치하는 빗썸 네트워크 정보가 없습니다.")
-    # Commit only after validating a non-empty current listing snapshot.
+    # A successful but truncated API response must not silently replace a
+    # complete last-known-good mapping with a small subset of current assets.
+    market_coverage = len(by_currency) / len(market)
+    if market_coverage < 0.95:
+        missing = sorted(market - by_currency)
+        preview = ", ".join(missing[:12])
+        raise ValueError(
+            "빗썸 공개 네트워크 응답이 현재 상장 종목을 충분히 포함하지 않아 "
+            f"기존 감시 연결을 보존합니다. 확인 {len(by_currency)}/{len(market)} "
+            f"({market_coverage:.1%}), 누락 예시: {preview}"
+        )
+    # Commit only after validating a broad, non-empty current listing snapshot.
     for chain in chains:
         chain.pop("bithumb_assets", None)
     for chain in chains:
@@ -1399,7 +1410,9 @@ def apply_bithumb_asset_networks(payload, chains, market_tickers):
         if assets:
             chain["bithumb_assets"] = assets
     unmapped_pairs = sorted(observed_pairs - mapped_pairs)
-    return {"asset_count": len(by_currency), "mapped_pair_count": len(mapped_pairs),
+    return {"asset_count": len(by_currency), "market_asset_count": len(market),
+            "market_coverage_ratio": round(market_coverage, 4),
+            "mapped_pair_count": len(mapped_pairs),
             "unmapped_pair_count": len(unmapped_pairs),
             "unmapped_pairs": [f"{currency} / {net_type}" for currency, net_type in unmapped_pairs]}
 
@@ -1632,7 +1645,8 @@ class Monitor(threading.Thread):
                         )
                         self.events.put(("coverage", None, (
                             f"{upbit_note}  |  "
-                            f"빗썸 공개 확인 자산 {mapping_summary['asset_count']}개 · "
+                            f"빗썸 공개 확인 자산 {mapping_summary['asset_count']}/{mapping_summary['market_asset_count']}개 "
+                            f"({mapping_summary['market_coverage_ratio']:.1%}) · "
                             f"등록 네트워크 연결 {mapping_summary['mapped_pair_count']}개 · "
                             f"미연결 자산-네트워크 조합 {mapping_summary['unmapped_pair_count']}개",
                             mapping_summary.get("unmapped_pairs", [])
