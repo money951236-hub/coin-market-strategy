@@ -2019,7 +2019,8 @@
       ],
       "stall_multiplier": 10,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 5031
+      "expected_chain_id": 5031,
+      "explorer_url": "https://explorer.somnia.network"
     },
     {
       "chain_id": "plasma",
@@ -2035,7 +2036,8 @@
       ],
       "stall_multiplier": 10,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 9745
+      "expected_chain_id": 9745,
+      "explorer_url": "https://plasmascan.to"
     },
     {
       "chain_id": "zero_g",
@@ -2055,7 +2057,8 @@
       "expected_chain_id": 16661,
       "rpc_endpoint_providers": {
         "https://0g-rpc.publicnode.com": "publicnode_allnodes"
-      }
+      },
+      "explorer_url": "https://chainscan.0g.ai"
     },
     {
       "chain_id": "merlin",
@@ -2336,7 +2339,8 @@
         "QKC"
       ],
       "stall_multiplier": 5,
-      "minimum_stall_seconds": 300
+      "minimum_stall_seconds": 300,
+      "explorer_url": "https://mainnet.quarkchain.io/"
     },
     {
       "chain_id": "qkc_shard_0",
@@ -2350,7 +2354,8 @@
       "avg_block_time": 3,
       "tickers_affected": [],
       "stall_multiplier": 10,
-      "minimum_stall_seconds": 90
+      "minimum_stall_seconds": 90,
+      "explorer_url": "https://mainnet.quarkchain.io/0"
     },
     {
       "chain_id": "qkc_shard_1",
@@ -2364,7 +2369,8 @@
       "avg_block_time": 3,
       "tickers_affected": [],
       "stall_multiplier": 10,
-      "minimum_stall_seconds": 90
+      "minimum_stall_seconds": 90,
+      "explorer_url": "https://mainnet.quarkchain.io/1"
     },
     {
       "chain_id": "qkc_shard_2",
@@ -2378,7 +2384,8 @@
       "avg_block_time": 3,
       "tickers_affected": [],
       "stall_multiplier": 10,
-      "minimum_stall_seconds": 90
+      "minimum_stall_seconds": 90,
+      "explorer_url": "https://mainnet.quarkchain.io/2"
     },
     {
       "chain_id": "qkc_shard_3",
@@ -2392,7 +2399,8 @@
       "avg_block_time": 3,
       "tickers_affected": [],
       "stall_multiplier": 10,
-      "minimum_stall_seconds": 90
+      "minimum_stall_seconds": 90,
+      "explorer_url": "https://mainnet.quarkchain.io/3"
     },
     {
       "chain_id": "qkc_shard_4",
@@ -2406,7 +2414,8 @@
       "avg_block_time": 3,
       "tickers_affected": [],
       "stall_multiplier": 10,
-      "minimum_stall_seconds": 90
+      "minimum_stall_seconds": 90,
+      "explorer_url": "https://mainnet.quarkchain.io/4"
     },
     {
       "chain_id": "qkc_shard_5",
@@ -2420,7 +2429,8 @@
       "avg_block_time": 3,
       "tickers_affected": [],
       "stall_multiplier": 10,
-      "minimum_stall_seconds": 90
+      "minimum_stall_seconds": 90,
+      "explorer_url": "https://mainnet.quarkchain.io/5"
     },
     {
       "chain_id": "qkc_shard_6",
@@ -2434,7 +2444,8 @@
       "avg_block_time": 3,
       "tickers_affected": [],
       "stall_multiplier": 10,
-      "minimum_stall_seconds": 90
+      "minimum_stall_seconds": 90,
+      "explorer_url": "https://mainnet.quarkchain.io/6"
     },
     {
       "chain_id": "qkc_shard_7",
@@ -2448,7 +2459,8 @@
       "avg_block_time": 3,
       "tickers_affected": [],
       "stall_multiplier": 10,
-      "minimum_stall_seconds": 90
+      "minimum_stall_seconds": 90,
+      "explorer_url": "https://mainnet.quarkchain.io/7"
     },
     {
       "chain_id": "peaq",
@@ -2467,7 +2479,8 @@
       "expected_chain_id": 3338,
       "rpc_endpoint_providers": {
         "https://peaq.api.onfinality.io/public": "onfinality"
-      }
+      },
+      "explorer_url": "https://peaq.subscan.io"
     },
     {
       "chain_id": "data_network",
