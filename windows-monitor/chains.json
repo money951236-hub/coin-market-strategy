@@ -551,7 +551,8 @@
       "minimum_stall_seconds": 60,
       "endpoint_auth": {
         "https://hedera.hgraph.com": "hgraph_api_key"
-      }
+      },
+      "explorer_url": "https://hashscan.io/mainnet"
     },
     {
       "chain_id": "bnb_smart_chain",
@@ -727,7 +728,8 @@
       "minimum_stall_seconds": 60,
       "rpc_endpoint_providers": {
         "https://core.drpc.org": "drpc_gateway"
-      }
+      },
+      "explorer_url": "https://scan.coredao.org"
     },
     {
       "chain_id": "linea",
@@ -799,7 +801,8 @@
       "expected_chain_id": 167000,
       "rpc_endpoint_providers": {
         "https://taiko-rpc.publicnode.com": "publicnode_allnodes"
-      }
+      },
+      "explorer_url": "https://taikoscan.io"
     },
     {
       "chain_id": "manta_pacific",
@@ -817,7 +820,8 @@
       "expected_chain_id": 169,
       "rpc_endpoint_providers": {
         "https://manta-pacific.drpc.org": "drpc_gateway"
-      }
+      },
+      "explorer_url": "https://pacific-explorer.manta.network"
     },
     {
       "chain_id": "berachain",
@@ -875,7 +879,8 @@
       ],
       "stall_multiplier": 3,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 999
+      "expected_chain_id": 999,
+      "explorer_url": "https://hyperevmscan.io"
     },
     {
       "chain_id": "fraxtal",
@@ -916,7 +921,8 @@
       "expected_chain_id": 2020,
       "rpc_endpoint_providers": {
         "https://ronin.drpc.org": "drpc_gateway"
-      }
+      },
+      "explorer_url": "https://explorer.roninchain.com"
     },
     {
       "chain_id": "rei",
@@ -948,7 +954,8 @@
         "ETHW"
       ],
       "stall_multiplier": 4,
-      "minimum_stall_seconds": 120
+      "minimum_stall_seconds": 120,
+      "explorer_url": "https://mainnet.ethereumpow.org"
     },
     {
       "chain_id": "metadium",
@@ -964,7 +971,8 @@
       ],
       "stall_multiplier": 4,
       "minimum_stall_seconds": 120,
-      "expected_chain_id": 11
+      "expected_chain_id": 11,
+      "explorer_url": "https://explorer.metadium.com"
     },
     {
       "chain_id": "metal_l2",
@@ -1039,7 +1047,8 @@
       ],
       "stall_multiplier": 4,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 48900
+      "expected_chain_id": 48900,
+      "explorer_url": "https://explorer.zircuit.com"
     },
     {
       "chain_id": "megaeth",
@@ -1195,7 +1204,8 @@
       "rpc_endpoint_providers": {
         "https://babylon-rpc.publicnode.com": "publicnode_allnodes",
         "https://babylon-rpc.polkachu.com": "polkachu"
-      }
+      },
+      "explorer_url": "https://mintscan.io/babylon"
     },
     {
       "chain_id": "astar",
@@ -1393,7 +1403,8 @@
         "XPLA"
       ],
       "stall_multiplier": 4,
-      "minimum_stall_seconds": 90
+      "minimum_stall_seconds": 90,
+      "explorer_url": "https://explorer.xpla.dev/mainnet"
     },
     {
       "chain_id": "shentu",
@@ -1469,7 +1480,8 @@
         "VET"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "explorer_url": "https://explore.vechain.org"
     },
     {
       "chain_id": "qtum",
@@ -1551,7 +1563,8 @@
         "WAVES"
       ],
       "stall_multiplier": 4,
-      "minimum_stall_seconds": 240
+      "minimum_stall_seconds": 240,
+      "explorer_url": "https://wavesexplorer.com/?network=mainnet"
     },
     {
       "chain_id": "iost",
@@ -1601,7 +1614,8 @@
         "CKB"
       ],
       "stall_multiplier": 5,
-      "minimum_stall_seconds": 90
+      "minimum_stall_seconds": 90,
+      "explorer_url": "https://explorer.nervos.org"
     },
     {
       "chain_id": "hive",
@@ -1687,7 +1701,8 @@
         "EGLD"
       ],
       "stall_multiplier": 4,
-      "minimum_stall_seconds": 90
+      "minimum_stall_seconds": 90,
+      "explorer_url": "https://explorer.multiversx.com"
     },
     {
       "chain_id": "arweave",
