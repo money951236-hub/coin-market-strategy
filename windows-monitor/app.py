@@ -1187,6 +1187,28 @@ def describe_market_listing_changes(exchange, previous_tickers, current_tickers)
         parts.append("거래지원 종료: " + ", ".join(removed))
     return "\n".join(parts)
 
+def describe_new_unmapped_networks(exchange, previous_items, current_items):
+    """Notify only when a valid refresh reveals previously unseen unmapped pairs."""
+    if previous_items is None:
+        return None
+    added = sorted(set(current_items or []) - set(previous_items))
+    if not added:
+        return None
+    preview = added[:30]
+    lines = [
+        f"{exchange}에서 새 미연결 자산·네트워크 조합 {len(added)}개 발견",
+        *preview,
+    ]
+    if len(added) > len(preview):
+        lines.append(f"외 {len(added) - len(preview)}개 (목록 버튼에서 전체 확인)")
+    lines.extend([
+        "",
+        "아직 블록 감시 대상에 포함되지 않았습니다.",
+        "네트워크를 임의로 추측해 추가하지 않으며, RPC와 블록 탐색기 확인 후 반영해야 합니다.",
+    ])
+    return "\n".join(lines)
+
+
 def apply_upbit_public_wallet_status(rows, market_tickers, chains):
     """Attach Upbit assets and per-asset advisory block states to mapped chains."""
     if not isinstance(rows, list):
@@ -1460,6 +1482,10 @@ class Monitor(threading.Thread):
         last_mapping_refresh = 0.0
         last_upbit_page_refresh = -UPBIT_PUBLIC_REFRESH_SECONDS
         upbit_status_future = None
+        previous_upbit_market_tickers = None
+        previous_bithumb_market_tickers = None
+        previous_upbit_unmapped_pairs = None
+        previous_bithumb_unmapped_pairs = None
         upbit_market_tickers = set()
         upbit_market_ready = False
         upbit_mapping_ready = False
@@ -1492,6 +1518,12 @@ class Monitor(threading.Thread):
                             f"미연결 {upbit_summary['unmapped_pair_count']}개 · "
                             f"공식페이지 지연/비활성 {upbit_summary['status_non_normal_count']}개 네트워크"
                         )
+                        new_unmapped_notice = describe_new_unmapped_networks(
+                            "업비트", previous_upbit_unmapped_pairs, upbit_summary["unmapped_pairs"]
+                        )
+                        if new_unmapped_notice:
+                            self.events.put(("unmapped_change", None, new_unmapped_notice))
+                        previous_upbit_unmapped_pairs = set(upbit_summary["unmapped_pairs"])
                         self.events.put(("upbit_coverage", None, (
                             upbit_coverage_text, upbit_summary["unmapped_pairs"]
                         )))
@@ -1576,6 +1608,12 @@ class Monitor(threading.Thread):
                         mapping_summary = apply_bithumb_asset_networks(
                             response.json(), self.chains, bithumb_market_tickers
                         )
+                        new_unmapped_notice = describe_new_unmapped_networks(
+                            "빗썸", previous_bithumb_unmapped_pairs, mapping_summary.get("unmapped_pairs", [])
+                        )
+                        if new_unmapped_notice:
+                            self.events.put(("unmapped_change", None, new_unmapped_notice))
+                        previous_bithumb_unmapped_pairs = set(mapping_summary.get("unmapped_pairs", []))
                         bithumb_mapping_ready = True
                         upbit_note = (
                             f"업비트 공개 상장 자산 {upbit_assets}개 · {upbit_coverage_text}"
@@ -2065,6 +2103,9 @@ class App:
                 kind,c,detail=self.events.get_nowait()
                 if kind=="listing_change":
                     messagebox.showinfo("ChainPulse · 상장 목록 변경", detail, parent=self.root)
+                    continue
+                if kind=="unmapped_change":
+                    messagebox.showwarning("ChainPulse · 새 미연결 네트워크 발견", detail, parent=self.root)
                     continue
                 if kind=="coverage":
                     coverage_text, unmapped_pairs = detail
