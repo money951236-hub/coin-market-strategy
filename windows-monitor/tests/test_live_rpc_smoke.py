@@ -121,6 +121,14 @@ class QuarkChainShardChainIdConfigTests(unittest.TestCase):
             with self.subTest(chain_id=chain_id):
                 self.assertEqual(chains[chain_id].get("expected_chain_id"), expected_chain_id)
 
+    def test_every_configured_evm_network_has_an_expected_chain_id(self):
+        config = json.loads((ROOT / "chains.json").read_text(encoding="utf-8"))
+        missing = [
+            chain["chain_id"] for chain in config["chains"]
+            if chain.get("rpc_type") == "evm" and chain.get("expected_chain_id") is None
+        ]
+        self.assertEqual(missing, [])
+
     def test_initia_uses_official_mainnet_network_id(self):
         config = json.loads((ROOT / "chains.json").read_text(encoding="utf-8"))
         initia = next(chain for chain in config["chains"] if chain["chain_id"] == "initia")
