@@ -79,7 +79,7 @@ jobs:
           name: ChainPulse-Initia-Progression-Report
           path: windows-monitor/initia_progression_probe.json
           if-no-files-found: warn
-      - name: Probe Bithumb public network identifiers only
+      - name: Probe Bithumb public identifiers and live asset-network mapping
         continue-on-error: true
         timeout-minutes: 3
         run: |
