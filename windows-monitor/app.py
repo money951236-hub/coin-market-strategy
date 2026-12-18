@@ -217,8 +217,12 @@ def claim_halt_alert_stage(displayed_stages, chain_id, stage):
     return True
 
 def halt_row_tag(status):
-    """Keep an active stall episode highlighted through stage-2 unconfirmed status."""
+    """Keep official incidents and active stall episodes visibly prioritized."""
     label = str(status or "")
+    if "공식 메인넷 중단" in label:
+        return "official_halt"
+    if "공식 보안 사고 · 블록 재개 관측" in label:
+        return "official_recovery"
     if "중단 확정" in label:
         return "halt_confirmed"
     if "중단 미확정" in label:
@@ -229,10 +233,42 @@ def halt_row_tag(status):
 
 
 def chain_row_sort_key(name, status):
-    """Prioritize confirmed halts, then any active suspected/unconfirmed stall."""
+    """Prioritize official incidents, confirmed halts, then active suspected stalls."""
     label = str(status or "")
-    priority = 0 if "중단 확정" in label else 1 if ("중단 의심" in label or "중단 미확정" in label) else 2
+    priority = (
+        0 if "공식 메인넷 중단" in label
+        else 1 if "중단 확정" in label
+        else 2 if ("중단 의심" in label or "중단 미확정" in label)
+        else 3 if "공식 보안 사고 · 블록 재개 관측" in label
+        else 4
+    )
     return (priority, str(name or "").casefold())
+
+
+def official_incident_info(chain):
+    """Return only explicitly curated, active official incident metadata."""
+    incident = chain.get("official_incident")
+    if not isinstance(incident, dict) or incident.get("status") != "active":
+        return None
+    title = str(incident.get("title") or "").strip()
+    reason = str(incident.get("reason") or "").strip()
+    source = str(incident.get("source_url") or "").strip()
+    parsed = urlparse(source)
+    if not title or not reason or parsed.scheme != "https" or not parsed.netloc or parsed.username or parsed.password:
+        return None
+    return {
+        "title": title,
+        "reason": reason,
+        "announced_at": str(incident.get("announced_at") or "").strip(),
+        "source_url": source,
+    }
+
+
+def official_incident_status_label(incident, recovery_observed=False):
+    """Keep official announcement evidence separate from RPC consensus evidence."""
+    if recovery_observed:
+        return "공식 보안 사고 · 블록 재개 관측 (공식 해제 미확인)"
+    return "공식 메인넷 중단 · 보안 사고"
 
 
 def next_stall_alert_stage(elapsed_seconds, consecutive_stalls, current_stage, threshold_seconds=STALL_THRESHOLD_SECONDS):
@@ -2169,7 +2205,7 @@ class App:
     def __init__(self, root):
         self.root=root; root.title("ChainPulse · 블록 생성 감시"); root.geometry("1080x660")
         self.events=queue.Queue(); self.stop=threading.Event(); self.monitor=None
-        self.rows={}; self.chain_by_id={}; self.last_alert={}; self.displayed_halt_stages={}; self.active_halt_status={}; self.alert_windows={}; self.unmapped_bithumb=[]; self.unmapped_upbit=[]; self.coverage_base_text=""; self.upbit_coverage_text=""
+        self.rows={}; self.chain_by_id={}; self.last_alert={}; self.displayed_halt_stages={}; self.active_halt_status={}; self.alert_windows={}; self.displayed_official_incidents=set(); self.official_incident_recovery_observed=set(); self.unmapped_bithumb=[]; self.unmapped_upbit=[]; self.coverage_base_text=""; self.upbit_coverage_text=""
         top=ttk.Frame(root,padding=10); top.pack(fill="x")
         ttk.Label(top,text="ChainPulse · 업비트·빗썸 관련 네트워크 감시",font=("맑은 고딕",14,"bold")).pack(side="left")
         ttk.Button(top,text="Hedera API 설정",command=self.hedera_settings).pack(side="right",padx=4)
@@ -2194,6 +2230,8 @@ class App:
         self.tree.tag_configure("halt_unconfirmed",foreground="#581c87",background="#e9d5ff")
         # Purple stage-2 unconfirmed highlight.
         self.tree.tag_configure("halt_confirmed",foreground="#ffffff",background="#b00020")
+        self.tree.tag_configure("official_halt",foreground="#ffffff",background="#8b0000")
+        self.tree.tag_configure("official_recovery",foreground="#14532d",background="#bbf7d0")
         self.tree.tag_configure("ok",foreground="#167c3a")
         self.tree.tag_configure("unmapped",foreground="#9a5b00")
         self.tree.tag_configure("candidate",foreground="#8a6d00")
@@ -2494,6 +2532,19 @@ class App:
                     active_status = update_active_halt_status(self.active_halt_status, key, kind, detail)
                     default_status=("거래소 지연/비활성" if kind=="halt" and key.startswith(("Upbit:","Bithumb:")) else {"ok":"블록 진행 확인","pending":"진행 확인 대기","halt":halt_status_label(detail),"error":"RPC 연결 확인 필요","warn":"재확인 필요","expected_frozen":"예정된 종료"}.get(kind,kind))
                     status = active_status or default_status
+                    incident = official_incident_info(c)
+                    if incident:
+                        if kind == "복구":
+                            self.official_incident_recovery_observed.add(key)
+                        recovery_observed = key in self.official_incident_recovery_observed
+                        status = official_incident_status_label(incident, recovery_observed)
+                        rpc_detail = str(detail or "").strip()
+                        detail = (
+                            f"공식 발표: {incident['title']} · {incident['reason']}\n"
+                            f"발표 시각: {incident['announced_at'] or '미기재'}\n"
+                            f"공식 출처: {incident['source_url']}\n"
+                            f"RPC 관측: {rpc_detail or '아직 진단 결과 없음'}"
+                        )
                     ticker_display = c["ticker"]
                     bithumb_assets = sorted(c.get("bithumb_assets", set()))
                     upbit_assets = sorted(c.get("upbit_assets", set()))
@@ -2533,6 +2584,19 @@ class App:
                     for position, (_, row_id) in enumerate(sorted(ordered_rows, key=lambda item: item[0])):
                         self.tree.move(row_id, "", position)
                 else: self.summary.configure(text=detail)
+                if incident and c and key not in self.displayed_official_incidents:
+                    self.displayed_official_incidents.add(key)
+                    try:
+                        import winsound
+                        winsound.MessageBeep(winsound.MB_ICONHAND)
+                    except Exception:
+                        self.root.bell()
+                    self.show_halt_window(
+                        c,
+                        f"{incident['title']}\n{incident['reason']}\n발표 시각: {incident['announced_at'] or '미기재'}\n공식 출처: {incident['source_url']}",
+                        title="공식 메인넷 중단 발표",
+                        footer="프로젝트 공식 발표에 따른 별도 상태입니다. RPC 제공자 합의 판정과는 구분됩니다. 새 블록이 관측되면 블록 재개 관측으로 표시하지만, 공식 해제 발표를 뜻하지는 않습니다.",
+                    )
                 if kind=="error" and c:
                     # Keep an existing halt popup visible while RPC evidence is unavailable.
                     pass
