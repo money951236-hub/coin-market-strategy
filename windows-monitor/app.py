@@ -1659,6 +1659,10 @@ def load_chain_height_baselines(path=CHAIN_HEIGHTS_FILE):
         return {}
     heights = payload.get("heights")
     if not isinstance(heights, dict):
+        backup_path = Path(path).with_name(Path(path).name + ".bak")
+        payload = _load_json_with_backup(backup_path)
+        heights = payload.get("heights") if isinstance(payload, dict) else None
+    if not isinstance(heights, dict):
         return {}
     restored = {}
     for chain_id, value in heights.items():
