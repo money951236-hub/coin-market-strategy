@@ -584,7 +584,8 @@ def map_bithumb_network_identifiers(identifiers, chains):
         code = str(item.get('net_type', '')).strip().upper()
         name = str(item.get('net_name', '')).strip()
         group_targets = [chain_id for chain_id in BITHUMB_NETWORK_GROUP_ALIASES.get(code, ()) if chain_id in by_id]
-        target = BITHUMB_NETWORK_TYPE_ALIASES.get(code)
+        normalized_code = ''.join(ch for ch in code if ch.isalnum())
+        target = BITHUMB_NETWORK_TYPE_ALIASES.get(code) or BITHUMB_NETWORK_TYPE_ALIASES.get(normalized_code)
         if group_targets:
             chain_ids, chain_id = group_targets, None
             status = 'matched_explicit_network_family'
