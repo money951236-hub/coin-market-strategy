@@ -42,6 +42,10 @@ class StallThresholdTests(unittest.TestCase):
             app.halt_status_label("복수 RPC 응답 과반 높이 일치 · 운영자 독립성 미검증"),
             "블록 지연 의심 · 중단 미확정",
         )
+        self.assertEqual(
+            app.halt_status_label("중단 의심 지속 · 640초 · RPC 근거 재확인 필요 · 체인 중단 미확정"),
+            "블록 지연 의심 · 중단 미확정",
+        )
 
     def test_confirmed_threshold_message_keeps_existing_label(self):
         self.assertEqual(
