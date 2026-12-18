@@ -208,7 +208,9 @@ def halt_row_tag(status):
     label = str(status or "")
     if "중단 확정" in label:
         return "halt_confirmed"
-    if "중단 의심" in label or "중단 미확정" in label:
+    if "중단 미확정" in label:
+        return "halt_unconfirmed"
+    if "중단 의심" in label:
         return "halt_suspected"
     return ""
 
@@ -1783,7 +1785,8 @@ class App:
             self.tree.heading(col,text=title); self.tree.column(col,width=width,anchor="w")
         self.tree.pack(fill="both",expand=True,padx=10,pady=10)
         self.tree.tag_configure("halt",foreground="#b00020")
-        self.tree.tag_configure("halt_suspected",foreground="#8b0000",background="#ffe0e0")
+        self.tree.tag_configure("halt_suspected",foreground="#ffffff",background="#1976d2")
+        self.tree.tag_configure("halt_unconfirmed",foreground="#14532d",background="#bbf7d0")
         self.tree.tag_configure("halt_confirmed",foreground="#ffffff",background="#b00020")
         self.tree.tag_configure("ok",foreground="#167c3a")
         self.tree.tag_configure("unmapped",foreground="#9a5b00")
