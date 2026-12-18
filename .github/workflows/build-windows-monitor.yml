@@ -90,3 +90,5 @@ jobs:
           name: ChainPulse-Upbit-Public-Page-Probe
           path: windows-monitor/upbit_public_page_probe.json
           if-no-files-found: warn
+
+# Rebuild after active-stall row-highlight fix.
