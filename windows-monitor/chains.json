@@ -542,7 +542,8 @@
         "ETC"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 61
     },
     {
       "chain_id": "flare",
@@ -558,7 +559,8 @@
         "FLR"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 14
     },
     {
       "chain_id": "songbird",
@@ -665,7 +667,8 @@
       "avg_block_time": 2,
       "tickers_affected": [],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 167000
     },
     {
       "chain_id": "manta_pacific",
@@ -679,7 +682,8 @@
       "avg_block_time": 2,
       "tickers_affected": [],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 169
     },
     {
       "chain_id": "berachain",
@@ -695,7 +699,8 @@
         "BERA"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 80094
     },
     {
       "chain_id": "sonic",
@@ -711,7 +716,8 @@
         "S"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 146
     },
     {
       "chain_id": "hyperevm",
@@ -727,7 +733,8 @@
         "HYPE"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 999
     },
     {
       "chain_id": "fraxtal",
@@ -743,7 +750,8 @@
         "FRAX"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 252
     },
     {
       "chain_id": "ronin",
@@ -759,7 +767,8 @@
         "RON"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 2020
     },
     {
       "chain_id": "rei",
@@ -774,7 +783,8 @@
         "REI"
       ],
       "stall_multiplier": 4,
-      "minimum_stall_seconds": 90
+      "minimum_stall_seconds": 90,
+      "expected_chain_id": 47805
     },
     {
       "chain_id": "ethereum_pow",
@@ -820,7 +830,8 @@
         "MTL"
       ],
       "stall_multiplier": 4,
-      "minimum_stall_seconds": 90
+      "minimum_stall_seconds": 90,
+      "expected_chain_id": 1750
     },
     {
       "chain_id": "osmosis",
@@ -852,7 +863,8 @@
         "IOTX"
       ],
       "stall_multiplier": 4,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 4689
     },
     {
       "chain_id": "zircuit",
@@ -867,7 +879,8 @@
         "ZRC"
       ],
       "stall_multiplier": 4,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 48900
     },
     {
       "chain_id": "megaeth",
@@ -883,7 +896,8 @@
         "MEGA"
       ],
       "stall_multiplier": 5,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 4326
     },
     {
       "chain_id": "sei_evm",
@@ -899,7 +913,8 @@
         "SEI"
       ],
       "stall_multiplier": 5,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 1329
     },
     {
       "chain_id": "world_chain",
@@ -933,7 +948,8 @@
         "BOB"
       ],
       "stall_multiplier": 4,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 60808
     },
     {
       "chain_id": "chiliz",
@@ -949,7 +965,8 @@
         "CHZ"
       ],
       "stall_multiplier": 5,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 88888
     },
     {
       "chain_id": "mantra",
@@ -1011,7 +1028,8 @@
         "ASTR"
       ],
       "stall_multiplier": 4,
-      "minimum_stall_seconds": 90
+      "minimum_stall_seconds": 90,
+      "expected_chain_id": 592
     },
     {
       "chain_id": "kusama",
@@ -1311,7 +1329,8 @@
         "THETA"
       ],
       "stall_multiplier": 4,
-      "minimum_stall_seconds": 90
+      "minimum_stall_seconds": 90,
+      "expected_chain_id": 361
     },
     {
       "chain_id": "waves",
@@ -1695,7 +1714,8 @@
         "BFC"
       ],
       "stall_multiplier": 5,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 3068
     },
     {
       "chain_id": "monad",
@@ -1712,7 +1732,8 @@
         "MON"
       ],
       "stall_multiplier": 10,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 143
     },
     {
       "chain_id": "somnia",
@@ -1727,7 +1748,8 @@
         "SOMI"
       ],
       "stall_multiplier": 10,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 5031
     },
     {
       "chain_id": "plasma",
@@ -1742,7 +1764,8 @@
         "XPL"
       ],
       "stall_multiplier": 10,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 9745
     },
     {
       "chain_id": "zero_g",
@@ -1805,7 +1828,8 @@
         "VANA"
       ],
       "stall_multiplier": 10,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 1480
     },
     {
       "chain_id": "map_protocol",
@@ -1944,7 +1968,8 @@
         "KAT"
       ],
       "stall_multiplier": 10,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 747474
     },
     {
       "chain_id": "stable",
@@ -1962,7 +1987,8 @@
         "STABLE_USDT"
       ],
       "stall_multiplier": 10,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 988
     },
     {
       "chain_id": "ritual",
@@ -2153,7 +2179,8 @@
         "DATA"
       ],
       "stall_multiplier": 10,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 1514
     },
     {
       "chain_id": "hippo",
@@ -2219,7 +2246,8 @@
         "ARC"
       ],
       "stall_multiplier": 10,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 5042
     },
     {
       "chain_id": "icp_nns_subnet",
