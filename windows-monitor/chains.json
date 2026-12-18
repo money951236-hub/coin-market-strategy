@@ -592,7 +592,8 @@
         "CFX"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 1030
     },
     {
       "chain_id": "core_dao",
@@ -814,7 +815,8 @@
         "META"
       ],
       "stall_multiplier": 4,
-      "minimum_stall_seconds": 120
+      "minimum_stall_seconds": 120,
+      "expected_chain_id": 11
     },
     {
       "chain_id": "metal_l2",
@@ -1092,7 +1094,8 @@
         "MEV"
       ],
       "stall_multiplier": 5,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 7518
     },
     {
       "chain_id": "ecash",
@@ -1781,7 +1784,8 @@
         "0G"
       ],
       "stall_multiplier": 10,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 16661
     },
     {
       "chain_id": "merlin",
@@ -1796,7 +1800,8 @@
         "MERL_BTC"
       ],
       "stall_multiplier": 10,
-      "minimum_stall_seconds": 90
+      "minimum_stall_seconds": 90,
+      "expected_chain_id": 4200
     },
     {
       "chain_id": "initia",
@@ -1845,7 +1850,8 @@
         "MAPO"
       ],
       "stall_multiplier": 10,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 22776
     },
     {
       "chain_id": "verona",
@@ -1922,7 +1928,8 @@
         "ROBINHOOD"
       ],
       "stall_multiplier": 20,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 4663
     },
     {
       "chain_id": "hpp",
@@ -1937,7 +1944,8 @@
         "HPP"
       ],
       "stall_multiplier": 10,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 190415
     },
     {
       "chain_id": "lumiwave",
@@ -2003,7 +2011,8 @@
         "RITUAL"
       ],
       "stall_multiplier": 20,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 784
     },
     {
       "chain_id": "pharos",
@@ -2019,7 +2028,8 @@
         "PROS"
       ],
       "stall_multiplier": 10,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 1672
     },
     {
       "chain_id": "qkc_root",
@@ -2162,7 +2172,8 @@
         "PEAQ"
       ],
       "stall_multiplier": 10,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 3338
     },
     {
       "chain_id": "data_network",
@@ -2213,7 +2224,8 @@
         "GENSYN"
       ],
       "stall_multiplier": 10,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 685689
     },
     {
       "chain_id": "stratis_evm",
@@ -2229,7 +2241,8 @@
         "STRAX"
       ],
       "stall_multiplier": 10,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "expected_chain_id": 105105
     },
     {
       "chain_id": "arc",
