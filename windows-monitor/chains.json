@@ -191,7 +191,7 @@
       "expected_chain_id": 137,
       "rpc_endpoint_providers": {
         "https://polygon-bor-rpc.publicnode.com": "publicnode_allnodes",
-        "https://polygon.drpc.org": "drpc"
+        "https://polygon.drpc.org": "drpc_gateway"
       }
     },
     {
@@ -561,7 +561,7 @@
       "minimum_stall_seconds": 60,
       "expected_chain_id": 8453,
       "rpc_endpoint_providers": {
-        "https://base.drpc.org": "drpc"
+        "https://base.drpc.org": "drpc_gateway"
       }
     },
     {
@@ -692,7 +692,7 @@
       "stall_multiplier": 3,
       "minimum_stall_seconds": 60,
       "rpc_endpoint_providers": {
-        "https://core.drpc.org": "drpc"
+        "https://core.drpc.org": "drpc_gateway"
       }
     },
     {
@@ -725,7 +725,7 @@
       "minimum_stall_seconds": 60,
       "expected_chain_id": 534352,
       "rpc_endpoint_providers": {
-        "https://scroll.drpc.org": "drpc"
+        "https://scroll.drpc.org": "drpc_gateway"
       }
     },
     {
@@ -743,7 +743,7 @@
       "minimum_stall_seconds": 60,
       "expected_chain_id": 324,
       "rpc_endpoint_providers": {
-        "https://zksync.drpc.org": "drpc"
+        "https://zksync.drpc.org": "drpc_gateway"
       }
     },
     {
@@ -779,7 +779,7 @@
       "minimum_stall_seconds": 60,
       "expected_chain_id": 169,
       "rpc_endpoint_providers": {
-        "https://manta-pacific.drpc.org": "drpc"
+        "https://manta-pacific.drpc.org": "drpc_gateway"
       }
     },
     {
@@ -876,7 +876,7 @@
       "minimum_stall_seconds": 60,
       "expected_chain_id": 2020,
       "rpc_endpoint_providers": {
-        "https://ronin.drpc.org": "drpc"
+        "https://ronin.drpc.org": "drpc_gateway"
       }
     },
     {
@@ -943,7 +943,7 @@
       "minimum_stall_seconds": 90,
       "expected_chain_id": 1750,
       "rpc_endpoint_providers": {
-        "https://metall2.drpc.org": "drpc"
+        "https://metall2.drpc.org": "drpc_gateway"
       }
     },
     {
@@ -1015,7 +1015,7 @@
       "minimum_stall_seconds": 60,
       "expected_chain_id": 4326,
       "rpc_endpoint_providers": {
-        "https://megaeth.drpc.org": "drpc"
+        "https://megaeth.drpc.org": "drpc_gateway"
       }
     },
     {
@@ -1056,7 +1056,7 @@
       "expected_chain_id": 480,
       "confidence_note": "Chain ID 480 verified and block progression observed across three samples on thirdweb and dRPC on 2026-12-17 UTC. Runtime verifies chain ID before each height read; public RPC providers may still fail independently.",
       "rpc_endpoint_providers": {
-        "https://worldchain.drpc.org": "drpc"
+        "https://worldchain.drpc.org": "drpc_gateway"
       }
     },
     {
@@ -1076,7 +1076,7 @@
       "minimum_stall_seconds": 60,
       "expected_chain_id": 60808,
       "rpc_endpoint_providers": {
-        "https://bob.drpc.org": "drpc"
+        "https://bob.drpc.org": "drpc_gateway"
       }
     },
     {
@@ -1380,7 +1380,7 @@
       "stall_multiplier": 3,
       "minimum_stall_seconds": 180,
       "rpc_endpoint_providers": {
-        "https://dogecoin.drpc.org": "drpc"
+        "https://dogecoin.drpc.org": "drpc_gateway"
       }
     },
     {
@@ -2174,7 +2174,7 @@
       "minimum_stall_seconds": 60,
       "expected_chain_id": 988,
       "rpc_endpoint_providers": {
-        "https://stable.drpc.org": "drpc"
+        "https://stable.drpc.org": "drpc_gateway"
       }
     },
     {
@@ -2210,7 +2210,7 @@
       "minimum_stall_seconds": 60,
       "expected_chain_id": 1672,
       "rpc_endpoint_providers": {
-        "https://pharos.drpc.org": "drpc"
+        "https://pharos.drpc.org": "drpc_gateway"
       }
     },
     {
@@ -2453,7 +2453,7 @@
       "minimum_stall_seconds": 60,
       "expected_chain_id": 5042,
       "rpc_endpoint_providers": {
-        "https://arc.drpc.org": "drpc"
+        "https://arc.drpc.org": "drpc_gateway"
       }
     },
     {
