@@ -144,6 +144,11 @@ def map_bithumb_network_catalog(catalog, configured_chains):
         rows.append({
             "net_type": net_type,
             "net_name": item.get("net_name"),
+            "mapping_status": (
+                "unmapped" if not resolved else
+                "mapped_single" if len(resolved) == 1 else
+                "mapped_network_family"
+            ),
             "chain_id": resolved[0]["chain_id"] if len(resolved) == 1 else None,
             "chain_name": resolved[0]["name"] if len(resolved) == 1 else None,
             "chain_ids": [chain["chain_id"] for chain in resolved],
@@ -318,8 +323,10 @@ def main():
     bithumb_network_info = probe_bithumb_network_info()
     bithumb_catalog = bithumb_network_info.get("network_catalog", [])
     bithumb_mapping = map_bithumb_network_catalog(bithumb_catalog, all_chains)
-    bithumb_mapped = [item for item in bithumb_mapping if item["chain_id"]]
-    bithumb_unmapped = [item for item in bithumb_mapping if not item["chain_id"]]
+    bithumb_mapped = [item for item in bithumb_mapping if item["mapping_status"] != "unmapped"]
+    bithumb_single_mapped = [item for item in bithumb_mapping if item["mapping_status"] == "mapped_single"]
+    bithumb_family_mapped = [item for item in bithumb_mapping if item["mapping_status"] == "mapped_network_family"]
+    bithumb_unmapped = [item for item in bithumb_mapping if item["mapping_status"] == "unmapped"]
     report = {
         "checked_at_utc": datetime.now(timezone.utc).isoformat(),
         "meaning": "Endpoint reachability snapshot only; not proof of chain health or halt.",
@@ -347,6 +354,8 @@ def main():
         "bithumb_network_mapping": {
             "total_network_types": len(bithumb_mapping),
             "mapped_count": len(bithumb_mapped),
+            "single_chain_count": len(bithumb_single_mapped),
+            "multi_chain_family_count": len(bithumb_family_mapped),
             "unmapped_count": len(bithumb_unmapped),
             "mapped": bithumb_mapped,
             "unmapped": bithumb_unmapped,
@@ -393,7 +402,8 @@ def main():
               f"HTTP {bithumb_network_info.get('http_status', 'n/a')} · data type {bithumb_network_info.get('data_type', 'n/a')} · "
               f"records {bithumb_network_info.get('data_count', 'n/a')}", "",
               f"Bithumb network mapping: {len(bithumb_mapped)}/{len(bithumb_mapping)} network identifiers mapped; "
-              f"{len(bithumb_unmapped)} remain unmapped.", "",
+              f"{len(bithumb_single_mapped)} single-chain + {len(bithumb_family_mapped)} network-family mappings; "
+              f"{len(bithumb_unmapped)} truly unmapped.", "",
               f"Targeted eCash/Initia/QuarkChain progression snapshots: 3 samples; measured window {actual_observation_window:.1f} seconds.", "",
               "Detailed endpoint report: live_rpc_report.json"]
     summary = "\n".join(lines) + "\n"
