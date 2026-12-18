@@ -160,7 +160,8 @@
       "rpc_endpoint_providers": {
         "https://cronos-pos-rpc.publicnode.com": "publicnode_allnodes",
         "https://cryptocom-rpc.polkachu.com": "polkachu"
-      }
+      },
+      "explorer_url": "https://cronos-pos.org/explorer"
     },
     {
       "chain_id": "medibloc",
@@ -1303,7 +1304,8 @@
         "XEC"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 120
+      "minimum_stall_seconds": 120,
+      "explorer_url": "https://explorer.e.cash"
     },
     {
       "chain_id": "digibyte",
@@ -1533,7 +1535,8 @@
       ],
       "stall_multiplier": 4,
       "minimum_stall_seconds": 90,
-      "expected_chain_id": 361
+      "expected_chain_id": 361,
+      "explorer_url": "https://explorer.thetatoken.org"
     },
     {
       "chain_id": "waves",
@@ -1744,7 +1747,8 @@
         "TAO"
       ],
       "stall_multiplier": 5,
-      "minimum_stall_seconds": 180
+      "minimum_stall_seconds": 180,
+      "explorer_url": "https://taostats.io"
     },
     {
       "chain_id": "terra_phoenix",
