@@ -150,9 +150,6 @@ class BithumbRuntimeMappingTests(unittest.TestCase):
         self.assertNotIn("bithumb_assets", chains[1])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class CurrentExchangeListingScopeTests(unittest.TestCase):
     def test_only_chains_with_exact_current_exchange_assets_are_in_scope(self):
@@ -372,3 +369,7 @@ class BithumbCoverageValidationTests(unittest.TestCase):
         self.assertEqual(result["market_asset_count"], 2)
         self.assertEqual(result["market_coverage_ratio"], 1.0)
 
+
+
+if __name__ == "__main__":
+    unittest.main()
