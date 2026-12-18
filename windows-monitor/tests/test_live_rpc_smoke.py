@@ -1,12 +1,47 @@
 import json
 import sys
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
 import live_rpc_smoke
 import probe_initia_progression
+
+
+
+
+class ConfiguredRpcIdentityProbeTests(unittest.TestCase):
+    def test_live_probe_passes_expected_initia_network_id_to_tendermint_adapter(self):
+        class FakeResponse:
+            status_code = 200
+            def raise_for_status(self):
+                return None
+
+        class FakeClient:
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+
+        chain = {
+            "chain_id": "initia",
+            "name": "Initia Mainnet",
+            "ticker": "INIT",
+            "rpc_type": "tendermint",
+            "expected_network_id": "initia-1",
+            "rpc_endpoints": ["https://rpc.initia.xyz"],
+        }
+        with patch.object(live_rpc_smoke.httpx, "Client", return_value=FakeClient()), \
+             patch.object(live_rpc_smoke.app, "rpc_height", return_value=12345) as height_probe, \
+             patch.object(live_rpc_smoke.app, "rpc_latest_block_timestamp", return_value=None):
+            returned_chain, endpoints = live_rpc_smoke.probe(chain)
+
+        self.assertIs(returned_chain, chain)
+        self.assertTrue(endpoints[0]["ok"])
+        self.assertEqual(endpoints[0]["height"], "12345")
+        self.assertEqual(height_probe.call_args.kwargs["expected_network_id"], "initia-1")
 
 
 class InitiaRpcCandidateTests(unittest.TestCase):
