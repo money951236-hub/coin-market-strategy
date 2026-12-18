@@ -166,19 +166,22 @@ def initia_rpc_candidates():
             "name": "Initia Mainnet · LavenderFive candidate",
             "provider": "LavenderFive",
             "rpc_endpoints": ["https://rpc.lavenderfive.com/initia"],
-        },
+        ,
+            "expected_network_id": "interwoven-1"},
         {
             "chain_id": "initia_cosmos_directory_candidate",
             "name": "Initia Mainnet · Cosmos Directory proxy candidate",
             "provider": "Cosmos Directory public RPC proxy",
             "rpc_endpoints": ["https://rpc.cosmos.directory/initia"],
-        },
+        ,
+            "expected_network_id": "interwoven-1"},
         {
             "chain_id": "initia_autostake_candidate",
             "name": "Initia Mainnet · AutoStake candidate",
             "provider": "AutoStake",
             "rpc_endpoints": ["https://initia-mainnet-rpc.autostake.com"],
-        },
+        ,
+            "expected_network_id": "interwoven-1"},
     ]
     return [{
         **candidate,
