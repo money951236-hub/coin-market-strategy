@@ -144,6 +144,36 @@ if __name__ == "__main__":
         displayed.pop("initia", None)
         self.assertTrue(app.claim_halt_alert_stage(displayed, "initia", 1))
 
+    def test_active_halt_status_survives_late_pending_and_warning_events(self):
+        active = {}
+        self.assertEqual(
+            app.update_active_halt_status(active, "initia", "halt", "STAGE1|블록 생성 중단 의심"),
+            "블록 생성 중단 의심",
+        )
+        self.assertEqual(
+            app.update_active_halt_status(active, "initia", "pending", "초기 높이 확보"),
+            "블록 생성 중단 의심",
+        )
+        self.assertEqual(
+            app.update_active_halt_status(active, "initia", "warn", "RPC 재확인 필요"),
+            "블록 생성 중단 의심",
+        )
+        self.assertIsNone(
+            app.update_active_halt_status(active, "initia", "복구", "새 블록 진행 확인"),
+        )
+        self.assertEqual(
+            app.update_active_halt_status(active, "initia", "pending", "초기 높이 확보"),
+            None,
+        )
+
+    def test_active_halt_status_advances_to_stage_two(self):
+        active = {}
+        app.update_active_halt_status(active, "initia", "halt", "STAGE1|블록 생성 중단 의심")
+        self.assertEqual(
+            app.update_active_halt_status(active, "initia", "halt", "STAGE2|블록 생성 지연 · 중단 미확정"),
+            "블록 지연 · 중단 미확정",
+        )
+
     def test_ui_alert_stages_are_isolated_per_chain(self):
         displayed = {}
         self.assertTrue(app.claim_halt_alert_stage(displayed, "initia", 2))
