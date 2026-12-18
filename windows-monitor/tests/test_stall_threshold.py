@@ -80,6 +80,14 @@ class StallThresholdTests(unittest.TestCase):
         self.assertEqual(app.next_stall_alert_stage(1250, 3, 0), 1)
         self.assertEqual(app.next_stall_alert_stage(1250, 3, 1), 2)
 
+    def test_slow_chain_alert_stages_follow_its_extended_stall_threshold(self):
+        threshold = app.stall_threshold_seconds({"avg_block_time": 900, "stall_multiplier": 3})
+        self.assertEqual(threshold, 2700)
+        self.assertIsNone(app.next_stall_alert_stage(2699, 3, 0, threshold))
+        self.assertEqual(app.next_stall_alert_stage(2700, 3, 0, threshold), 1)
+        self.assertIsNone(app.next_stall_alert_stage(5399, 3, 1, threshold))
+        self.assertEqual(app.next_stall_alert_stage(5400, 3, 1, threshold), 2)
+
 
 if __name__ == "__main__":
     unittest.main()
