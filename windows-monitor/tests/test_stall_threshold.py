@@ -63,5 +63,23 @@ class StallThresholdTests(unittest.TestCase):
         self.assertFalse(app.is_expected_terminal_state({}, 999999))
 
 
+    def test_alert_stage_emits_first_warning_once_at_ten_minutes(self):
+        self.assertIsNone(app.next_stall_alert_stage(599, 3, 0))
+        self.assertEqual(app.next_stall_alert_stage(600, 3, 0), 1)
+        self.assertIsNone(app.next_stall_alert_stage(601, 3, 1))
+
+    def test_alert_stage_emits_second_warning_once_at_twenty_minutes(self):
+        self.assertEqual(app.next_stall_alert_stage(1200, 3, 1), 2)
+        self.assertIsNone(app.next_stall_alert_stage(1300, 3, 2))
+
+    def test_alert_stage_waits_for_multiple_observations(self):
+        self.assertIsNone(app.next_stall_alert_stage(900, 2, 0))
+        self.assertIsNone(app.next_stall_alert_stage(1300, 2, 1))
+
+    def test_missed_first_poll_still_emits_stages_in_order(self):
+        self.assertEqual(app.next_stall_alert_stage(1250, 3, 0), 1)
+        self.assertEqual(app.next_stall_alert_stage(1250, 3, 1), 2)
+
+
 if __name__ == "__main__":
     unittest.main()
