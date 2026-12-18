@@ -1818,11 +1818,15 @@ class App:
 
     def close_halt_window(self,key):
         win=self.alert_windows.pop(key,None)
-        if win is not None:
-            try:
-                if win.winfo_exists(): win.destroy()
-            except tk.TclError:
-                pass
+        if win is None:
+            return False
+        try:
+            if win.winfo_exists():
+                win.destroy()
+                return True
+        except tk.TclError:
+            pass
+        return False
     def drain(self):
         try:
             while True:
@@ -1880,14 +1884,16 @@ class App:
                     pass
                 elif kind=="halt" and c:
                     now=time.time()
-                    if now-self.last_alert.get(c["chain_id"],0)>=30:
+                    existing_window=self.alert_windows.get(c["chain_id"])
+                    popup_already_open=bool(existing_window is not None and existing_window.winfo_exists())
+                    if not popup_already_open and now-self.last_alert.get(c["chain_id"],0)>=30:
                         self.last_alert[c["chain_id"]]=now
                         try:
                             import winsound
                             winsound.MessageBeep(winsound.MB_ICONHAND)
                         except Exception:
                             self.root.bell()
-                        exchange_alert=key.startswith(("Upbit:","Bithumb:"))
+                    exchange_alert=key.startswith(("Upbit:","Bithumb:"))
                         if exchange_alert:
                             self.show_halt_window(c,detail,title="거래소 보고 네트워크 지연/비활성",footer="거래소의 지갑/인덱서 관측치이며 체인 전체 장애 확정은 아닙니다.")
                         else:
@@ -1898,13 +1904,14 @@ class App:
                                 footer="RPC 응답 지연 또는 제공자 장애 가능성이 있습니다. 복수의 독립된 출처로 확인되기 전에는 실제 체인 중단으로 확정하지 않습니다." if uncertain else "RPC 제공자 장애 가능성도 있습니다.",
                             )
                 elif kind=="복구" and c:
-                    self.close_halt_window(c["chain_id"])
-                    try:
-                        import winsound
-                        winsound.MessageBeep(winsound.MB_OK)
-                    except Exception:
-                        self.root.bell()
-                    messagebox.showinfo("블록 생성 복구",f"{c['name']} ({c['ticker']})\n{detail}")
+                    had_alert=self.close_halt_window(c["chain_id"])
+                    if had_alert:
+                        try:
+                            import winsound
+                            winsound.MessageBeep(winsound.MB_OK)
+                        except Exception:
+                            self.root.bell()
+                        messagebox.showinfo("블록 생성 복구",f"{c['name']} ({c['ticker']})\n{detail}")
         except queue.Empty: pass
         self.root.after(300,self.drain)
     def close(self):
