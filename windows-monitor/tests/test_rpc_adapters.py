@@ -446,7 +446,9 @@ class AlertAndThresholdTests(unittest.TestCase):
         source=(Path(__file__).resolve().parents[1] / "app.py").read_text(encoding="utf-8")
         self.assertIn("def show_halt_window", source)
         self.assertIn("def close_halt_window", source)
-        self.assertIn('self.show_halt_window(c,detail,title="블록 생성 기준시간 초과")', source)
+        self.assertIn('title="블록 생성 지연 감지 · 중단 미확정" if uncertain else "블록 생성 기준시간 초과"', source)
+        self.assertIn('s["halt_confidence"] = confidence', source)
+        self.assertIn('중단 의심 지속 · {elapsed:.0f}초{tip_age_detail} · {metric_label} {height:,} · {confidence}', source)
         self.assertIn("self.close_halt_window(c[\"chain_id\"])", source)
 
 
