@@ -701,6 +701,47 @@ class EvmChainIdentityTests(unittest.TestCase):
         self.assertEqual(len(values), len(set(values)))
 
 
+class RpcProviderIndependenceTests(unittest.TestCase):
+    def test_distinct_known_providers_require_all_endpoints_to_respond(self):
+        chain = {
+            "rpc_endpoints": ["https://cosmos-rpc.publicnode.com", "https://cosmos-rpc.polkachu.com"],
+            "rpc_endpoint_providers": {
+                "https://cosmos-rpc.publicnode.com": "publicnode_allnodes",
+                "https://cosmos-rpc.polkachu.com": "polkachu",
+            },
+        }
+        self.assertTrue(app.rpc_provider_audit(chain, responding=2)["independence_verified"])
+        self.assertFalse(app.rpc_provider_audit(chain, responding=1)["independence_verified"])
+
+    def test_unknown_provider_prevents_independence_claim(self):
+        chain = {
+            "rpc_endpoints": ["https://ethereum-rpc.publicnode.com", "https://eth.nodely.dev"],
+            "rpc_endpoint_providers": {
+                "https://ethereum-rpc.publicnode.com": "publicnode_allnodes",
+            },
+        }
+        audit = app.rpc_provider_audit(chain, responding=2)
+        self.assertFalse(audit["independence_verified"])
+        self.assertEqual(audit["unknown_endpoint_count"], 1)
+
+    def test_two_urls_from_same_provider_are_not_independent(self):
+        chain = {
+            "rpc_endpoints": ["https://one.publicnode.com", "https://two.publicnode.com"],
+            "rpc_endpoint_providers": {
+                "https://one.publicnode.com": "publicnode_allnodes",
+                "https://two.publicnode.com": "publicnode_allnodes",
+            },
+        }
+        audit = app.rpc_provider_audit(chain, responding=2)
+        self.assertFalse(audit["independence_verified"])
+        self.assertEqual(audit["unique_provider_count"], 1)
+
+    def test_unannotated_chain_never_claims_independent_operators(self):
+        chain = {"rpc_endpoints": ["https://rpc-a.example", "https://rpc-b.example"]}
+        self.assertFalse(app.rpc_provider_audit(chain, responding=2)["independence_verified"])
+
+
+
 if __name__ == "__main__":
     unittest.main()
 
