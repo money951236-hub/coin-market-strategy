@@ -45,6 +45,44 @@ class RpcConsensusSummaryTests(unittest.TestCase):
         self.assertEqual(state["stalls"], 8)
         self.assertEqual(state["rollback_candidate_observations"], 0)
 
+    def test_rpc_gap_same_height_restarts_unalerted_stall_clock(self):
+        state = {
+            "height": 500,
+            "changed": 100.0,
+            "stalls": 30,
+            "rpc_lost": True,
+            "alert_stage": 0,
+        }
+        self.assertTrue(app.recover_rpc_gap_state(state, 500, 900.0))
+        self.assertEqual(state["changed"], 900.0)
+        self.assertEqual(state["stalls"], 0)
+        self.assertFalse(state["rpc_lost"])
+
+    def test_rpc_gap_does_not_reset_existing_stage_one_alert(self):
+        state = {
+            "height": 500,
+            "changed": 100.0,
+            "stalls": 30,
+            "rpc_lost": True,
+            "alert_stage": 1,
+        }
+        self.assertFalse(app.recover_rpc_gap_state(state, 500, 900.0))
+        self.assertEqual(state["changed"], 100.0)
+        self.assertEqual(state["stalls"], 30)
+        self.assertFalse(state["rpc_lost"])
+
+    def test_rpc_gap_with_new_height_is_handled_as_forward_progress(self):
+        state = {
+            "height": 500,
+            "changed": 100.0,
+            "stalls": 30,
+            "rpc_lost": True,
+            "alert_stage": 0,
+        }
+        self.assertFalse(app.recover_rpc_gap_state(state, 501, 900.0))
+        self.assertEqual(state["changed"], 100.0)
+        self.assertTrue(state["rpc_lost"])
+
     def test_accepting_verified_reorg_does_not_reset_stall_alert_cycle(self):
         state = {
             "height": 2000,
