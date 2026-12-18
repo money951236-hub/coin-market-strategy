@@ -1303,7 +1303,8 @@
       ],
       "stall_multiplier": 5,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 7518
+      "expected_chain_id": 7518,
+      "explorer_url": "https://www.meversescan.io"
     },
     {
       "chain_id": "ecash",
@@ -1871,7 +1872,8 @@
         "FCT2"
       ],
       "stall_multiplier": 5,
-      "minimum_stall_seconds": 180
+      "minimum_stall_seconds": 180,
+      "explorer_url": "https://explorer.firmachain.dev"
     },
     {
       "chain_id": "bsv",
@@ -1889,7 +1891,8 @@
       "minimum_stall_seconds": 1800,
       "rpc_endpoint_providers": {
         "https://bsv-rpc.publicnode.com": "publicnode_allnodes"
-      }
+      },
+      "explorer_url": "https://www.whatsonchain.com"
     },
     {
       "chain_id": "xpr",
@@ -2148,7 +2151,8 @@
         "ENJ"
       ],
       "stall_multiplier": 5,
-      "minimum_stall_seconds": 180
+      "minimum_stall_seconds": 180,
+      "explorer_url": "https://enjin.subscan.io"
     },
     {
       "chain_id": "ark",
