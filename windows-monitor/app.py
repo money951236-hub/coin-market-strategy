@@ -187,13 +187,14 @@ def stall_threshold_seconds(chain):
 
 # Legacy threshold invariant: elapsed >= 600 and s["stalls"] >= 3 and not s.get("alert_stage", 0) is now enforced by next_stall_alert_stage().
 
-def next_stall_alert_stage(elapsed_seconds, consecutive_stalls, current_stage):
-    """Return the next one-time alert stage for a continuous no-block interval."""
+def next_stall_alert_stage(elapsed_seconds, consecutive_stalls, current_stage, threshold_seconds=STALL_THRESHOLD_SECONDS):
+    """Return one-time alert stages using the chain-specific stall threshold."""
     if consecutive_stalls < 3:
         return None
-    if current_stage < 1 and elapsed_seconds >= 600:
+    first_threshold = max(STALL_THRESHOLD_SECONDS, int(threshold_seconds))
+    if current_stage < 1 and elapsed_seconds >= first_threshold:
         return 1
-    if current_stage < 2 and elapsed_seconds >= 1200:
+    if current_stage < 2 and elapsed_seconds >= first_threshold * 2:
         return 2
     return None
 
@@ -1611,7 +1612,7 @@ class Monitor(threading.Thread):
                             if s.get("initial_tip_timestamp") is not None else ""
                         )
                         confidence = s.get("halt_confidence")
-                        next_alert_stage = next_stall_alert_stage(elapsed, s["stalls"], s.get("alert_stage", 0))
+                        next_alert_stage = next_stall_alert_stage(elapsed, s["stalls"], s.get("alert_stage", 0), threshold)
                         if next_alert_stage == 1:
                             independence_verified = bool(
                                 rpc_provider_audit(c, responding=len(good))["independence_verified"]
