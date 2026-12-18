@@ -121,6 +121,21 @@ class BithumbRuntimeMappingTests(unittest.TestCase):
         )
 
 
+    def test_refresh_removes_assets_that_are_no_longer_currently_listed(self):
+        chains = [
+            {"chain_id": "ethereum", "ticker": "ETH", "bithumb_assets": {"OLD"}},
+            {"chain_id": "bitcoin", "ticker": "BTC", "bithumb_assets": {"OLD_BTC"}},
+        ]
+        payload = {
+            "status": "0000",
+            "data": [{"currency": "NEW", "net_type": "ETH"}],
+        }
+        result = app.apply_bithumb_asset_networks(payload, chains, {"NEW"})
+        self.assertEqual(result["asset_count"], 1)
+        self.assertEqual(chains[0]["bithumb_assets"], {"NEW"})
+        self.assertNotIn("bithumb_assets", chains[1])
+
+
 if __name__ == "__main__":
     unittest.main()
 
