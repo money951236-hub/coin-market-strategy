@@ -14,7 +14,11 @@
         "ATOM"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "rpc_endpoint_providers": {
+        "https://cosmos-rpc.publicnode.com": "publicnode_allnodes",
+        "https://cosmos-rpc.polkachu.com": "polkachu"
+      }
     },
     {
       "chain_id": "sei",
@@ -30,7 +34,10 @@
         "SEI"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "rpc_endpoint_providers": {
+        "https://sei-rpc.publicnode.com": "publicnode_allnodes"
+      }
     },
     {
       "chain_id": "injective",
@@ -46,7 +53,10 @@
         "INJ"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "rpc_endpoint_providers": {
+        "https://injective-rpc.publicnode.com": "publicnode_allnodes"
+      }
     },
     {
       "chain_id": "kava",
@@ -62,7 +72,10 @@
         "KAVA"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "rpc_endpoint_providers": {
+        "https://kava-rpc.publicnode.com": "publicnode_allnodes"
+      }
     },
     {
       "chain_id": "akash",
@@ -78,7 +91,10 @@
         "AKT"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "rpc_endpoint_providers": {
+        "https://akash-rpc.publicnode.com": "publicnode_allnodes"
+      }
     },
     {
       "chain_id": "axelar",
@@ -94,7 +110,10 @@
         "AXL"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "rpc_endpoint_providers": {
+        "https://axelar.publicnode.com": "publicnode_allnodes"
+      }
     },
     {
       "chain_id": "celestia",
@@ -110,7 +129,10 @@
         "TIA"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "rpc_endpoint_providers": {
+        "https://celestia-rpc.publicnode.com": "publicnode_allnodes"
+      }
     },
     {
       "chain_id": "cronos_pos",
@@ -126,7 +148,11 @@
         "CRO"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "rpc_endpoint_providers": {
+        "https://cronos-pos-rpc.publicnode.com": "publicnode_allnodes",
+        "https://cryptocom-rpc.polkachu.com": "polkachu"
+      }
     },
     {
       "chain_id": "medibloc",
@@ -142,7 +168,10 @@
         "MED"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "rpc_endpoint_providers": {
+        "https://medibloc-rpc.publicnode.com": "publicnode_allnodes"
+      }
     },
     {
       "chain_id": "polygon",
@@ -159,7 +188,11 @@
       ],
       "stall_multiplier": 3,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 137
+      "expected_chain_id": 137,
+      "rpc_endpoint_providers": {
+        "https://polygon-bor-rpc.publicnode.com": "publicnode_allnodes",
+        "https://polygon.drpc.org": "drpc"
+      }
     },
     {
       "chain_id": "arbitrum",
@@ -176,7 +209,10 @@
       ],
       "stall_multiplier": 3,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 42161
+      "expected_chain_id": 42161,
+      "rpc_endpoint_providers": {
+        "https://arbitrum-one-rpc.publicnode.com": "publicnode_allnodes"
+      }
     },
     {
       "chain_id": "optimism",
@@ -193,7 +229,10 @@
       ],
       "stall_multiplier": 3,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 10
+      "expected_chain_id": 10,
+      "rpc_endpoint_providers": {
+        "https://optimism-rpc.publicnode.com": "publicnode_allnodes"
+      }
     },
     {
       "chain_id": "avalanche",
@@ -210,7 +249,10 @@
       ],
       "stall_multiplier": 3,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 43114
+      "expected_chain_id": 43114,
+      "rpc_endpoint_providers": {
+        "https://avalanche-c-chain-rpc.publicnode.com": "publicnode_allnodes"
+      }
     },
     {
       "chain_id": "celo",
@@ -227,7 +269,10 @@
       ],
       "stall_multiplier": 3,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 42220
+      "expected_chain_id": 42220,
+      "rpc_endpoint_providers": {
+        "https://celo-rpc.publicnode.com": "publicnode_allnodes"
+      }
     },
     {
       "chain_id": "solana",
@@ -243,7 +288,10 @@
         "SOL"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "rpc_endpoint_providers": {
+        "https://solana-rpc.publicnode.com": "publicnode_allnodes"
+      }
     },
     {
       "chain_id": "sui",
@@ -262,6 +310,9 @@
       "minimum_stall_seconds": 60,
       "endpoint_auth": {
         "https://rpc.ankr.com/premium-http/sui_graphql/{api_key}": "ankr_sui_graphql_key"
+      },
+      "rpc_endpoint_providers": {
+        "https://rpc.ankr.com/premium-http/sui_graphql/{api_key}": "ankr"
       }
     },
     {
@@ -278,7 +329,10 @@
         "APT"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "rpc_endpoint_providers": {
+        "https://aptos-rest.publicnode.com": "publicnode_allnodes"
+      }
     },
     {
       "chain_id": "algorand",
@@ -326,7 +380,10 @@
         "DOT"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "rpc_endpoint_providers": {
+        "https://polkadot-rpc.publicnode.com": "publicnode_allnodes"
+      }
     },
     {
       "chain_id": "tezos",
@@ -375,7 +432,10 @@
       ],
       "stall_multiplier": 3,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 1
+      "expected_chain_id": 1,
+      "rpc_endpoint_providers": {
+        "https://ethereum-rpc.publicnode.com": "publicnode_allnodes"
+      }
     },
     {
       "chain_id": "tron",
@@ -391,7 +451,10 @@
         "TRX"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "rpc_endpoint_providers": {
+        "https://tron-rpc.publicnode.com": "publicnode_allnodes"
+      }
     },
     {
       "chain_id": "xrpl",
@@ -478,7 +541,10 @@
       ],
       "stall_multiplier": 3,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 56
+      "expected_chain_id": 56,
+      "rpc_endpoint_providers": {
+        "https://bsc-rpc.publicnode.com": "publicnode_allnodes"
+      }
     },
     {
       "chain_id": "base",
@@ -493,7 +559,10 @@
       "tickers_affected": [],
       "stall_multiplier": 3,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 8453
+      "expected_chain_id": 8453,
+      "rpc_endpoint_providers": {
+        "https://base.drpc.org": "drpc"
+      }
     },
     {
       "chain_id": "polkadot_asset_hub",
@@ -509,7 +578,10 @@
         "DOT"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "rpc_endpoint_providers": {
+        "https://asset-hub-polkadot-rpc.n.dwellir.com": "dwellir"
+      }
     },
     {
       "chain_id": "kaia",
@@ -526,7 +598,10 @@
       ],
       "stall_multiplier": 3,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 8217
+      "expected_chain_id": 8217,
+      "rpc_endpoint_providers": {
+        "https://klaytn.api.onfinality.io/public": "onfinality"
+      }
     },
     {
       "chain_id": "ethereum_classic",
@@ -560,7 +635,10 @@
       ],
       "stall_multiplier": 3,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 14
+      "expected_chain_id": 14,
+      "rpc_endpoint_providers": {
+        "https://rpc.ankr.com/flare": "ankr"
+      }
     },
     {
       "chain_id": "songbird",
@@ -576,7 +654,10 @@
         "SGB"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "rpc_endpoint_providers": {
+        "https://rpc.ankr.com/flare_songbird": "ankr"
+      }
     },
     {
       "chain_id": "conflux_espace",
@@ -609,7 +690,10 @@
         "CORE"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "rpc_endpoint_providers": {
+        "https://core.drpc.org": "drpc"
+      }
     },
     {
       "chain_id": "linea",
@@ -639,7 +723,10 @@
       "tickers_affected": [],
       "stall_multiplier": 3,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 534352
+      "expected_chain_id": 534352,
+      "rpc_endpoint_providers": {
+        "https://scroll.drpc.org": "drpc"
+      }
     },
     {
       "chain_id": "zksync_era",
@@ -654,7 +741,10 @@
       "tickers_affected": [],
       "stall_multiplier": 3,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 324
+      "expected_chain_id": 324,
+      "rpc_endpoint_providers": {
+        "https://zksync.drpc.org": "drpc"
+      }
     },
     {
       "chain_id": "taiko",
@@ -669,7 +759,10 @@
       "tickers_affected": [],
       "stall_multiplier": 3,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 167000
+      "expected_chain_id": 167000,
+      "rpc_endpoint_providers": {
+        "https://taiko-rpc.publicnode.com": "publicnode_allnodes"
+      }
     },
     {
       "chain_id": "manta_pacific",
@@ -684,7 +777,10 @@
       "tickers_affected": [],
       "stall_multiplier": 3,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 169
+      "expected_chain_id": 169,
+      "rpc_endpoint_providers": {
+        "https://manta-pacific.drpc.org": "drpc"
+      }
     },
     {
       "chain_id": "berachain",
@@ -701,7 +797,10 @@
       ],
       "stall_multiplier": 3,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 80094
+      "expected_chain_id": 80094,
+      "rpc_endpoint_providers": {
+        "https://berachain-rpc.publicnode.com": "publicnode_allnodes"
+      }
     },
     {
       "chain_id": "sonic",
@@ -718,7 +817,10 @@
       ],
       "stall_multiplier": 3,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 146
+      "expected_chain_id": 146,
+      "rpc_endpoint_providers": {
+        "https://sonic-rpc.publicnode.com": "publicnode_allnodes"
+      }
     },
     {
       "chain_id": "hyperevm",
@@ -752,7 +854,10 @@
       ],
       "stall_multiplier": 3,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 252
+      "expected_chain_id": 252,
+      "rpc_endpoint_providers": {
+        "https://fraxtal-rpc.publicnode.com": "publicnode_allnodes"
+      }
     },
     {
       "chain_id": "ronin",
@@ -769,7 +874,10 @@
       ],
       "stall_multiplier": 3,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 2020
+      "expected_chain_id": 2020,
+      "rpc_endpoint_providers": {
+        "https://ronin.drpc.org": "drpc"
+      }
     },
     {
       "chain_id": "rei",
@@ -833,7 +941,10 @@
       ],
       "stall_multiplier": 4,
       "minimum_stall_seconds": 90,
-      "expected_chain_id": 1750
+      "expected_chain_id": 1750,
+      "rpc_endpoint_providers": {
+        "https://metall2.drpc.org": "drpc"
+      }
     },
     {
       "chain_id": "osmosis",
@@ -849,7 +960,10 @@
         "OSMO"
       ],
       "stall_multiplier": 4,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "rpc_endpoint_providers": {
+        "https://osmosis-rpc.publicnode.com": "publicnode_allnodes"
+      }
     },
     {
       "chain_id": "iotex",
@@ -899,7 +1013,10 @@
       ],
       "stall_multiplier": 5,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 4326
+      "expected_chain_id": 4326,
+      "rpc_endpoint_providers": {
+        "https://megaeth.drpc.org": "drpc"
+      }
     },
     {
       "chain_id": "sei_evm",
@@ -916,7 +1033,10 @@
       ],
       "stall_multiplier": 5,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 1329
+      "expected_chain_id": 1329,
+      "rpc_endpoint_providers": {
+        "https://sei-evm-rpc.publicnode.com": "publicnode_allnodes"
+      }
     },
     {
       "chain_id": "world_chain",
@@ -934,7 +1054,10 @@
       "stall_multiplier": 4,
       "minimum_stall_seconds": 60,
       "expected_chain_id": 480,
-      "confidence_note": "Chain ID 480 verified and block progression observed across three samples on thirdweb and dRPC on 2026-12-17 UTC. Runtime verifies chain ID before each height read; public RPC providers may still fail independently."
+      "confidence_note": "Chain ID 480 verified and block progression observed across three samples on thirdweb and dRPC on 2026-12-17 UTC. Runtime verifies chain ID before each height read; public RPC providers may still fail independently.",
+      "rpc_endpoint_providers": {
+        "https://worldchain.drpc.org": "drpc"
+      }
     },
     {
       "chain_id": "bob",
@@ -951,7 +1074,10 @@
       ],
       "stall_multiplier": 4,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 60808
+      "expected_chain_id": 60808,
+      "rpc_endpoint_providers": {
+        "https://bob.drpc.org": "drpc"
+      }
     },
     {
       "chain_id": "chiliz",
@@ -968,7 +1094,11 @@
       ],
       "stall_multiplier": 5,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 88888
+      "expected_chain_id": 88888,
+      "rpc_endpoint_providers": {
+        "https://rpc.ankr.com/chiliz": "ankr",
+        "https://chiliz-rpc.publicnode.com": "publicnode_allnodes"
+      }
     },
     {
       "chain_id": "mantra",
@@ -1014,7 +1144,11 @@
         "BABY"
       ],
       "stall_multiplier": 4,
-      "minimum_stall_seconds": 90
+      "minimum_stall_seconds": 90,
+      "rpc_endpoint_providers": {
+        "https://babylon-rpc.publicnode.com": "publicnode_allnodes",
+        "https://babylon-rpc.polkachu.com": "polkachu"
+      }
     },
     {
       "chain_id": "astar",
@@ -1031,7 +1165,10 @@
       ],
       "stall_multiplier": 4,
       "minimum_stall_seconds": 90,
-      "expected_chain_id": 592
+      "expected_chain_id": 592,
+      "rpc_endpoint_providers": {
+        "https://astar.api.onfinality.io/public": "onfinality"
+      }
     },
     {
       "chain_id": "kusama",
@@ -1047,7 +1184,10 @@
         "KSM"
       ],
       "stall_multiplier": 4,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "rpc_endpoint_providers": {
+        "https://kusama-rpc.publicnode.com": "publicnode_allnodes"
+      }
     },
     {
       "chain_id": "avail",
@@ -1063,7 +1203,11 @@
         "AVAIL"
       ],
       "stall_multiplier": 4,
-      "minimum_stall_seconds": 120
+      "minimum_stall_seconds": 120,
+      "rpc_endpoint_providers": {
+        "https://avail-rpc.publicnode.com": "publicnode_allnodes",
+        "https://avail.api.onfinality.io/public": "onfinality"
+      }
     },
     {
       "chain_id": "polymesh",
@@ -1165,7 +1309,11 @@
         "DYDX"
       ],
       "stall_multiplier": 5,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "rpc_endpoint_providers": {
+        "https://dydx-rpc.publicnode.com": "publicnode_allnodes",
+        "https://dydx-rpc.polkachu.com": "polkachu"
+      }
     },
     {
       "chain_id": "pocket",
@@ -1230,7 +1378,10 @@
         "DOGE"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 180
+      "minimum_stall_seconds": 180,
+      "rpc_endpoint_providers": {
+        "https://dogecoin.drpc.org": "drpc"
+      }
     },
     {
       "chain_id": "bitcoincash",
@@ -1558,7 +1709,11 @@
         "LUNA2"
       ],
       "stall_multiplier": 5,
-      "minimum_stall_seconds": 180
+      "minimum_stall_seconds": 180,
+      "rpc_endpoint_providers": {
+        "https://terra-rpc.publicnode.com": "publicnode_allnodes",
+        "https://terra-rpc.polkachu.com": "polkachu"
+      }
     },
     {
       "chain_id": "iota_mainnet",
@@ -1589,7 +1744,10 @@
         "STRK"
       ],
       "stall_multiplier": 10,
-      "minimum_stall_seconds": 90
+      "minimum_stall_seconds": 90,
+      "rpc_endpoint_providers": {
+        "https://starknet-rpc.publicnode.com": "publicnode_allnodes"
+      }
     },
     {
       "chain_id": "ton_mainnet",
@@ -1606,7 +1764,10 @@
         "TON"
       ],
       "stall_multiplier": 5,
-      "minimum_stall_seconds": 180
+      "minimum_stall_seconds": 180,
+      "rpc_endpoint_providers": {
+        "https://ton.api.onfinality.io/public/jsonRPC": "onfinality"
+      }
     },
     {
       "chain_id": "firmachain",
@@ -1638,7 +1799,10 @@
         "BSV"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 1800
+      "minimum_stall_seconds": 1800,
+      "rpc_endpoint_providers": {
+        "https://bsv-rpc.publicnode.com": "publicnode_allnodes"
+      }
     },
     {
       "chain_id": "xpr",
@@ -1785,7 +1949,10 @@
       ],
       "stall_multiplier": 10,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 16661
+      "expected_chain_id": 16661,
+      "rpc_endpoint_providers": {
+        "https://0g-rpc.publicnode.com": "publicnode_allnodes"
+      }
     },
     {
       "chain_id": "merlin",
@@ -1818,7 +1985,10 @@
         "INIT"
       ],
       "stall_multiplier": 10,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "rpc_endpoint_providers": {
+        "https://initia-rpc.polkachu.com": "polkachu"
+      }
     },
     {
       "chain_id": "vana",
@@ -1867,7 +2037,10 @@
         "VERONA"
       ],
       "stall_multiplier": 10,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "rpc_endpoint_providers": {
+        "https://verona-rpc.polkachu.com": "polkachu"
+      }
     },
     {
       "chain_id": "enjin_relaychain",
@@ -1929,7 +2102,10 @@
       ],
       "stall_multiplier": 20,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 4663
+      "expected_chain_id": 4663,
+      "rpc_endpoint_providers": {
+        "https://robinhood.api.onfinality.io/public": "onfinality"
+      }
     },
     {
       "chain_id": "hpp",
@@ -1996,7 +2172,10 @@
       ],
       "stall_multiplier": 10,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 988
+      "expected_chain_id": 988,
+      "rpc_endpoint_providers": {
+        "https://stable.drpc.org": "drpc"
+      }
     },
     {
       "chain_id": "ritual",
@@ -2029,7 +2208,10 @@
       ],
       "stall_multiplier": 10,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 1672
+      "expected_chain_id": 1672,
+      "rpc_endpoint_providers": {
+        "https://pharos.drpc.org": "drpc"
+      }
     },
     {
       "chain_id": "qkc_root",
@@ -2173,7 +2355,10 @@
       ],
       "stall_multiplier": 10,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 3338
+      "expected_chain_id": 3338,
+      "rpc_endpoint_providers": {
+        "https://peaq.api.onfinality.io/public": "onfinality"
+      }
     },
     {
       "chain_id": "data_network",
@@ -2209,7 +2394,10 @@
         "HP"
       ],
       "stall_multiplier": 5,
-      "minimum_stall_seconds": 180
+      "minimum_stall_seconds": 180,
+      "rpc_endpoint_providers": {
+        "https://hippo-rpc.polkachu.com": "polkachu"
+      }
     },
     {
       "chain_id": "gensyn",
@@ -2225,7 +2413,10 @@
       ],
       "stall_multiplier": 10,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 685689
+      "expected_chain_id": 685689,
+      "rpc_endpoint_providers": {
+        "https://gensyn-mainnet.g.alchemy.com/public": "alchemy"
+      }
     },
     {
       "chain_id": "stratis_evm",
@@ -2260,7 +2451,10 @@
       ],
       "stall_multiplier": 10,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 5042
+      "expected_chain_id": 5042,
+      "rpc_endpoint_providers": {
+        "https://arc.drpc.org": "drpc"
+      }
     },
     {
       "chain_id": "icp_nns_subnet",
