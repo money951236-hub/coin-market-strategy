@@ -819,8 +819,15 @@ def rpc_agreement_confidence(responding, agreeing, provider_independence_verifie
     return "단일 RPC만 응답 · 체인 중단 미확정, 공급자 장애 가능성 있음"
 
 def halt_status_label(detail):
-    """Avoid presenting an RPC delay as a confirmed chain halt without sufficient evidence."""
+    """Show the actual one-time alert stage and avoid overstating uncertain RPC evidence."""
     text = str(detail or "")
+    if text.startswith("STAGE1|"):
+        return "블록 생성 중단 의심"
+    if text.startswith("STAGE2|"):
+        stage_detail = text.split("|", 1)[1]
+        if stage_detail.startswith("블록 생성 중단 확정"):
+            return "블록 생성 중단 확정"
+        return "블록 지연 · 중단 미확정"
     if any(marker in text for marker in ("체인 중단 미확정", "운영자 독립성 미검증", "독립 RPC 운영자 합의 미검증")):
         return "블록 지연 의심 · 중단 미확정"
     return "기준시간 이상 블록 없음"
