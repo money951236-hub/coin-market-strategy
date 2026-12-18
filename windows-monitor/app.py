@@ -1172,6 +1172,23 @@ EXPLICITLY_EXCLUDED_ASSETS = {"EVR"}
 
 
 
+def validate_market_ticker_snapshot(exchange, previous_tickers, current_tickers,
+                                   minimum_tickers=100, minimum_retention_ratio=0.80):
+    """Reject suspiciously small/truncated market lists before they can imply delistings."""
+    current = {str(ticker).strip().upper() for ticker in (current_tickers or set()) if str(ticker).strip()}
+    if len(current) < int(minimum_tickers):
+        raise ValueError(f"{exchange} 상장 목록이 비정상적으로 적습니다: {len(current)}개")
+    if previous_tickers:
+        previous = {str(ticker).strip().upper() for ticker in previous_tickers if str(ticker).strip()}
+        retention = len(current & previous) / max(1, len(previous))
+        if retention < float(minimum_retention_ratio):
+            raise ValueError(
+                f"{exchange} 상장 목록 급감 감지 · 기존 종목 유지율 {retention:.1%} "
+                f"(최소 {minimum_retention_ratio:.0%}) · 상장폐지 반영 보류"
+            )
+    return current
+
+
 def describe_market_listing_changes(exchange, previous_tickers, current_tickers):
     """Describe real listing additions/removals between two valid market snapshots."""
     if previous_tickers is None:
@@ -1579,8 +1596,9 @@ class Monitor(threading.Thread):
                             for item in upbit_markets
                             if isinstance(item, dict) and item.get("market")
                         }
-                        if not fresh_upbit_tickers:
-                            raise ValueError("업비트 현재 거래지원 종목이 비어 있습니다.")
+                        fresh_upbit_tickers = validate_market_ticker_snapshot(
+                            "업비트", previous_upbit_market_tickers, fresh_upbit_tickers
+                        )
                         listing_change = describe_market_listing_changes(
                             "업비트", previous_upbit_market_tickers, fresh_upbit_tickers
                         )
@@ -1615,8 +1633,9 @@ class Monitor(threading.Thread):
                             for item in bithumb_markets
                             if isinstance(item, dict) and item.get("market")
                         }
-                        if not bithumb_market_tickers:
-                            raise ValueError("빗썸 현재 거래지원 종목이 비어 있습니다.")
+                        bithumb_market_tickers = validate_market_ticker_snapshot(
+                            "빗썸", previous_bithumb_market_tickers, bithumb_market_tickers
+                        )
                         listing_change = describe_market_listing_changes(
                             "빗썸", previous_bithumb_market_tickers, bithumb_market_tickers
                         )
