@@ -1189,6 +1189,45 @@ def validate_market_ticker_snapshot(exchange, previous_tickers, current_tickers,
     return current
 
 
+def confirm_market_ticker_snapshot(exchange, previous_tickers, current_tickers,
+                                   pending_tickers=None, pending_count=0,
+                                   confirmations_required=3,
+                                   minimum_tickers=100, minimum_retention_ratio=0.80):
+    """Require repeated identical successful snapshots before accepting a major market-list drop."""
+    current = {str(ticker).strip().upper() for ticker in (current_tickers or set()) if str(ticker).strip()}
+    if len(current) < int(minimum_tickers):
+        raise ValueError(f"{exchange} 상장 목록이 비정상적으로 적습니다: {len(current)}개")
+
+    previous = {
+        str(ticker).strip().upper()
+        for ticker in (previous_tickers or set())
+        if str(ticker).strip()
+    }
+    if not previous:
+        return current, None, 0, None
+
+    retention = len(current & previous) / max(1, len(previous))
+    if retention >= float(minimum_retention_ratio):
+        return current, None, 0, None
+
+    if pending_tickers is not None and current == set(pending_tickers):
+        count = int(pending_count) + 1
+    else:
+        count = 1
+
+    required = max(2, int(confirmations_required))
+    warning = (
+        f"{exchange} 상장 목록 급감 감지 · 기존 종목 유지율 {retention:.1%} · "
+        f"동일 응답 확인 {count}/{required}회 · 상장폐지 반영 대기"
+    )
+    if count >= required:
+        return current, None, 0, (
+            f"{exchange} 상장 목록 급감이 {required}회 연속 동일하게 확인되어 반영합니다. "
+            f"기존 종목 유지율 {retention:.1%}"
+        )
+    return None, current, count, warning
+
+
 def describe_market_listing_changes(exchange, previous_tickers, current_tickers):
     """Describe real listing additions/removals between two valid market snapshots."""
     if previous_tickers is None:
@@ -1524,6 +1563,10 @@ class Monitor(threading.Thread):
         upbit_status_future = None
         previous_upbit_market_tickers = None
         previous_bithumb_market_tickers = None
+        pending_upbit_market_tickers = None
+        pending_upbit_market_confirmations = 0
+        pending_bithumb_market_tickers = None
+        pending_bithumb_market_confirmations = 0
         previous_upbit_unmapped_pairs = None
         previous_bithumb_unmapped_pairs = None
         upbit_market_tickers = set()
@@ -1596,9 +1639,15 @@ class Monitor(threading.Thread):
                             for item in upbit_markets
                             if isinstance(item, dict) and item.get("market")
                         }
-                        fresh_upbit_tickers = validate_market_ticker_snapshot(
-                            "업비트", previous_upbit_market_tickers, fresh_upbit_tickers
+                        accepted_upbit_tickers, pending_upbit_market_tickers, pending_upbit_market_confirmations, snapshot_notice = confirm_market_ticker_snapshot(
+                            "업비트", previous_upbit_market_tickers, fresh_upbit_tickers,
+                            pending_upbit_market_tickers, pending_upbit_market_confirmations,
                         )
+                        if accepted_upbit_tickers is None:
+                            raise ValueError(snapshot_notice)
+                        if snapshot_notice:
+                            self.events.put(("info", None, snapshot_notice))
+                        fresh_upbit_tickers = accepted_upbit_tickers
                         listing_change = describe_market_listing_changes(
                             "업비트", previous_upbit_market_tickers, fresh_upbit_tickers
                         )
@@ -1633,9 +1682,15 @@ class Monitor(threading.Thread):
                             for item in bithumb_markets
                             if isinstance(item, dict) and item.get("market")
                         }
-                        bithumb_market_tickers = validate_market_ticker_snapshot(
-                            "빗썸", previous_bithumb_market_tickers, bithumb_market_tickers
+                        accepted_bithumb_tickers, pending_bithumb_market_tickers, pending_bithumb_market_confirmations, snapshot_notice = confirm_market_ticker_snapshot(
+                            "빗썸", previous_bithumb_market_tickers, bithumb_market_tickers,
+                            pending_bithumb_market_tickers, pending_bithumb_market_confirmations,
                         )
+                        if accepted_bithumb_tickers is None:
+                            raise ValueError(snapshot_notice)
+                        if snapshot_notice:
+                            self.events.put(("info", None, snapshot_notice))
+                        bithumb_market_tickers = accepted_bithumb_tickers
                         listing_change = describe_market_listing_changes(
                             "빗썸", previous_bithumb_market_tickers, bithumb_market_tickers
                         )
