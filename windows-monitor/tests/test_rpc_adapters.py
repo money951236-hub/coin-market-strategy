@@ -674,6 +674,19 @@ class EvmChainIdentityTests(unittest.TestCase):
             "katana": 747474,
             "rei": 47805,
             "theta": 361,
+            "conflux_espace": 1030,
+            "merlin": 4200,
+            "peaq": 3338,
+            "meverse": 7518,
+            "pharos": 1672,
+            "ritual": 784,
+            "robinhood": 4663,
+            "metadium": 11,
+            "zero_g": 16661,
+            "gensyn": 685689,
+            "hpp": 190415,
+            "stratis_evm": 105105,
+            "map_protocol": 22776,
         }
         for chain_id, expected_chain_id in expected.items():
             with self.subTest(chain_id=chain_id):
