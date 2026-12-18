@@ -1217,6 +1217,47 @@ def apply_bithumb_asset_networks(payload, chains, market_tickers):
             "unmapped_pairs": [f"{currency} / {net_type}" for currency, net_type in unmapped_pairs]}
 
 
+def prune_exchange_assets_to_current_markets(chains, exchange, market_tickers):
+    """Immediately remove delisted assets after a fresh non-empty market snapshot."""
+    fields = {
+        "Upbit": ("upbit_assets", "upbit_public_status"),
+        "Bithumb": ("bithumb_assets", None),
+    }
+    if exchange not in fields:
+        raise ValueError(f"Unsupported exchange: {exchange}")
+    market = {
+        str(ticker).strip().upper()
+        for ticker in (market_tickers or set())
+        if str(ticker).strip()
+    }
+    if not market:
+        raise ValueError(f"{exchange} current market snapshot is empty")
+    asset_field, status_field = fields[exchange]
+    removed_count = 0
+    for chain in chains:
+        current_assets = set(chain.get(asset_field) or set())
+        if current_assets:
+            retained_assets = current_assets & market
+            removed_count += len(current_assets - retained_assets)
+            if retained_assets:
+                chain[asset_field] = retained_assets
+            else:
+                chain.pop(asset_field, None)
+        if status_field:
+            status = chain.get(status_field)
+            if status:
+                status_currencies = {
+                    str(ticker).strip().upper()
+                    for ticker in status.get("currencies", [])
+                    if str(ticker).strip()
+                }
+                # A chain-level aggregate cannot be safely retained if any
+                # contributing asset has left the current market snapshot.
+                if not status_currencies or not status_currencies.issubset(market):
+                    chain.pop(status_field, None)
+    return removed_count
+
+
 def has_valid_exchange_listing_snapshot(upbit_ready, bithumb_ready):
     """A single validated exchange snapshot is sufficient to establish safe scope."""
     return bool(upbit_ready or bithumb_ready)
@@ -1313,6 +1354,9 @@ class Monitor(threading.Thread):
                         if not fresh_upbit_tickers:
                             raise ValueError("업비트 현재 거래지원 종목이 비어 있습니다.")
                         upbit_market_tickers = fresh_upbit_tickers
+                        prune_exchange_assets_to_current_markets(
+                            self.chains, "Upbit", upbit_market_tickers
+                        )
                         upbit_assets = len(upbit_market_tickers)
                     except Exception as upbit_market_exc:
                         self.events.put(("info", None,
@@ -1334,6 +1378,9 @@ class Monitor(threading.Thread):
                         }
                         if not bithumb_market_tickers:
                             raise ValueError("빗썸 현재 거래지원 종목이 비어 있습니다.")
+                        prune_exchange_assets_to_current_markets(
+                            self.chains, "Bithumb", bithumb_market_tickers
+                        )
                         response = self.client.get("https://api.bithumb.com/public/assetsstatus/multichain/ALL")
                         response.raise_for_status()
                         mapping_summary = apply_bithumb_asset_networks(
