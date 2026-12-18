@@ -1186,7 +1186,8 @@ def describe_market_listing_changes(exchange, previous_tickers, current_tickers)
     if removed:
         parts.append("거래지원 종료: " + ", ".join(removed))
     return "\n".join(parts)
-\ndef apply_upbit_public_wallet_status(rows, market_tickers, chains):
+
+def apply_upbit_public_wallet_status(rows, market_tickers, chains):
     """Attach Upbit assets and per-asset advisory block states to mapped chains."""
     if not isinstance(rows, list):
         raise ValueError("업비트 공개 입출금 현황 데이터 형식이 올바르지 않습니다.")
