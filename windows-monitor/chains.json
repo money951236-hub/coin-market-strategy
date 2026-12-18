@@ -2156,7 +2156,7 @@
       "rpc_endpoint_providers": {
         "https://verona-rpc.polkachu.com": "polkachu"
       },
-      "explorer_url": "https://explorer.xion.burnt.com/verona/block"
+      "explorer_url": "https://explorer.burnt.com/verona/blocks"
     },
     {
       "chain_id": "enjin_relaychain",
