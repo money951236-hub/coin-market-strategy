@@ -187,16 +187,6 @@ def stall_threshold_seconds(chain):
 
 def rpc_height(client, kind, url, headers=None, expected_chain_id=None):
     url = url.rstrip("/")
-    if kind == "evrmore_rpc":
-        response = client.post(url, json={"method": "getblockcount", "params": []})
-        response.raise_for_status()
-        payload = response.json()
-        if not isinstance(payload, dict) or payload.get("error"):
-            raise RuntimeError(f"Evrmore RPC error: {str(payload)[:180]}")
-        result = payload.get("result")
-        if result is None:
-            raise ValueError(f"Evrmore RPC response missing result: {str(payload)[:180]}")
-        return int(result)
     if kind == "kissmyhash_compat":
         response = client.get(url, params={"q": "getblockcount"})
         response.raise_for_status()
@@ -719,20 +709,6 @@ def rpc_latest_block_timestamp(client, chain, height):
                     "jsonrpc":"2.0","method":"getblock","params":[block_hash],"id":2})
                 block_response.raise_for_status()
                 raw_time = block_response.json().get("result", {}).get("time")
-            elif kind == "evrmore_rpc":
-                hash_response = client.post(endpoint, json={
-                    "method": "getblockhash", "params": [int(height)]})
-                hash_response.raise_for_status()
-                hash_payload = hash_response.json()
-                block_hash = hash_payload.get("result") if isinstance(hash_payload, dict) else None
-                if not block_hash:
-                    continue
-                block_response = client.post(endpoint, json={
-                    "method": "getblock", "params": [block_hash]})
-                block_response.raise_for_status()
-                block_payload = block_response.json()
-                block = block_payload.get("result") if isinstance(block_payload, dict) else None
-                raw_time = block.get("time") if isinstance(block, dict) else None
             elif kind == "kissmyhash_compat":
                 response = client.get(
                     endpoint,
@@ -1008,7 +984,6 @@ UPBIT_PUBLIC_NETWORK_NAME_ALIASES = {
     "Cardano": "cardano", "Celestia": "celestia", "Celo": "celo",
     "Chiliz Chain": "chiliz", "Conflux eSpace": "conflux_espace",
     "Cosmos Hub": "cosmoshub", "Cronos POS": "cronos_pos", "Data Network": "data_network",
-    "Evrmore": "evrmore",
     "DigiByte": "digibyte", "Validity": "validity", "Dogecoin": "dogecoin", "Enjin": "enjin_relaychain", "Ethereum": "ethereum",
     "Ethereum Classic": "ethereum_classic", "Ethereum(PoW)": "ethereum_pow",
     "Flare": "flare", "Gensyn": "gensyn", "Hedera": "hedera",
