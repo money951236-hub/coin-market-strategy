@@ -1363,7 +1363,8 @@
       "minimum_stall_seconds": 600,
       "poll_interval_seconds": 60,
       "poll_offset_seconds": 30,
-      "provider_label": "공개 블록 탐색기"
+      "provider_label": "공개 블록 탐색기",
+      "explorer_url": "https://explorer.kissmyhash.com/val-validity"
     },
     {
       "chain_id": "dydx",
@@ -1547,7 +1548,8 @@
         "STEEM"
       ],
       "stall_multiplier": 5,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "explorer_url": "https://steemscan.com"
     },
     {
       "chain_id": "theta",
@@ -2133,7 +2135,8 @@
       ],
       "stall_multiplier": 10,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 22776
+      "expected_chain_id": 22776,
+      "explorer_url": "https://maposcan.io"
     },
     {
       "chain_id": "verona",
@@ -2507,7 +2510,8 @@
       ],
       "stall_multiplier": 10,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 1514
+      "expected_chain_id": 1514,
+      "explorer_url": "https://datanetscan.io"
     },
     {
       "chain_id": "hippo",
@@ -2568,7 +2572,8 @@
       ],
       "stall_multiplier": 10,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 105105
+      "expected_chain_id": 105105,
+      "explorer_url": "https://explorer.xertra.com"
     },
     {
       "chain_id": "arc",
