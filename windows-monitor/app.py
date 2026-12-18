@@ -1264,8 +1264,11 @@ def has_valid_exchange_listing_snapshot(upbit_ready, bithumb_ready):
 
 
 def chain_is_in_exchange_scope(chain, upbit_ready, bithumb_ready):
-    """Poll only after at least one validated exchange snapshot and an exact live mapping."""
-    return has_valid_exchange_listing_snapshot(upbit_ready, bithumb_ready) and chain_has_current_exchange_listing(chain)
+    """Poll only through an exchange whose current listing/network snapshot is validated."""
+    return (
+        (bool(upbit_ready) and bool(chain.get("upbit_assets")))
+        or (bool(bithumb_ready) and bool(chain.get("bithumb_assets")))
+    )
 
 
 def chain_has_current_exchange_listing(chain):
@@ -1402,8 +1405,12 @@ class Monitor(threading.Thread):
                         self.events.put(("info", None,
                             "거래소 매핑 현황 갱신 완료 · 미확인 자산은 자동으로 감시 완료 처리하지 않습니다."))
                     except Exception as mapping_exc:
+                        # Fail closed for Bithumb-only chains when the latest
+                        # network mapping could not be validated. Upbit-mapped
+                        # chains remain eligible through their own ready flag.
+                        bithumb_mapping_ready = False
                         self.events.put(("info", None,
-                            f"빗썸 공개 네트워크 연결 조회 실패 · 기존 감시는 계속됩니다 · {str(mapping_exc)[:100]}"))
+                            f"빗썸 공개 네트워크 연결 조회 실패 · 빗썸 단독 매핑 감시 보류 · {str(mapping_exc)[:100]}"))
                     last_mapping_refresh = now_mono
                 eligible_chains = []
                 for chain in self.chains:
