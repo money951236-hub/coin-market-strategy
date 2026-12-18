@@ -611,7 +611,8 @@
       "minimum_stall_seconds": 60,
       "rpc_endpoint_providers": {
         "https://asset-hub-polkadot-rpc.n.dwellir.com": "dwellir"
-      }
+      },
+      "explorer_url": "https://assethub-polkadot.subscan.io"
     },
     {
       "chain_id": "kaia",
@@ -1396,7 +1397,8 @@
         "POKT"
       ],
       "stall_multiplier": 4,
-      "minimum_stall_seconds": 90
+      "minimum_stall_seconds": 90,
+      "explorer_url": "https://explorer.pocket.network"
     },
     {
       "chain_id": "xpla",
@@ -1472,7 +1474,8 @@
         "BCH"
       ],
       "stall_multiplier": 3,
-      "minimum_stall_seconds": 1800
+      "minimum_stall_seconds": 1800,
+      "explorer_url": "https://blockexplorer.cash"
     },
     {
       "chain_id": "vechain",
@@ -1728,7 +1731,8 @@
         "AR"
       ],
       "stall_multiplier": 4,
-      "minimum_stall_seconds": 3600
+      "minimum_stall_seconds": 3600,
+      "explorer_url": "https://viewblock.io/arweave"
     },
     {
       "chain_id": "filecoin",
@@ -2083,7 +2087,8 @@
       "minimum_stall_seconds": 60,
       "rpc_endpoint_providers": {
         "https://initia-rpc.polkachu.com": "polkachu"
-      }
+      },
+      "explorer_url": "https://scan.initia.xyz/interwoven-1"
     },
     {
       "chain_id": "vana",
