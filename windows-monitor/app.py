@@ -697,7 +697,8 @@ def parse_block_timestamp(value):
         return float(value)
     if not isinstance(value, str) or not value.strip():
         return None
-    raw = value.strip()    try:
+    raw = value.strip()
+    try:
         parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
         if parsed.tzinfo is None:
             parsed = parsed.replace(tzinfo=timezone.utc)
