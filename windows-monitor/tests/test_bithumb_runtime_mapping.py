@@ -48,14 +48,21 @@ class BithumbRuntimeMappingTests(unittest.TestCase):
         ])
 
     def test_explicitly_excludes_evr_even_if_stale_market_and_network_api_include_it(self):
-        chains = [{"chain_id": "evrmore", "ticker": "EVR"}]
+        chains = [
+            {"chain_id": "evrmore", "ticker": "EVR"},
+            {"chain_id": "ethereum", "ticker": "ETH"},
+        ]
         result = app.apply_bithumb_asset_networks({
             "status": "0000",
-            "data": [{"currency": "EVR", "net_type": "EVR"}],
-        }, chains, {"EVR"})
-        self.assertEqual(result["asset_count"], 0)
-        self.assertEqual(result["mapped_pair_count"], 0)
+            "data": [
+                {"currency": "EVR", "net_type": "EVR"},
+                {"currency": "LIVE", "net_type": "ETH"},
+            ],
+        }, chains, {"EVR", "LIVE"})
+        self.assertEqual(result["asset_count"], 1)
+        self.assertEqual(result["mapped_pair_count"], 1)
         self.assertNotIn("bithumb_assets", chains[0])
+        self.assertEqual(chains[1]["bithumb_assets"], {"LIVE"})
 
     def test_rejects_non_success_response(self):
         with self.assertRaises(ValueError):
