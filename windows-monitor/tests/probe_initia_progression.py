@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-"""Repeated, read-only Initia RPC diagnostics; candidates are never auto-enabled."""
+"""Bounded, read-only Initia progression diagnostic; never changes production RPCs."""
 
 import concurrent.futures
 import json
@@ -12,26 +12,24 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from app import summarize_rpc_endpoint_heights
-from live_rpc_smoke import initia_rpc_candidates, probe
+from live_rpc_smoke import probe
 
 
 def parse_initia_rest_block(payload: dict) -> tuple[str | None, str | None]:
-    """Extract CometBFT block height/time from the Cosmos REST latest-block response."""
     block = payload.get("block", {}) if isinstance(payload, dict) else {}
     header = block.get("header", {}) if isinstance(block, dict) else {}
-    height = header.get("height")
-    timestamp = header.get("time")
+    height, timestamp = header.get("height"), header.get("time")
     return (str(height) if height is not None else None,
             str(timestamp) if timestamp is not None else None)
 
 
 def probe_initia_rest_endpoint(provider: str, endpoint: str) -> dict:
-    """Read-only REST diagnostic; provider is not added to production RPC quorum."""
     url = endpoint.rstrip("/") + "/cosmos/base/tendermint/v1beta1/blocks/latest"
     started = time.perf_counter()
     try:
         import httpx
-        with httpx.Client(timeout=8.0, headers={"User-Agent": "ChainPulse-Initia-REST-Probe/1.0"}) as client:
+        timeout = httpx.Timeout(5.0, connect=3.0, read=5.0, write=3.0, pool=3.0)
+        with httpx.Client(timeout=timeout, headers={"User-Agent": "ChainPulse-Initia-REST-Probe/1.1"}) as client:
             response = client.get(url)
             response.raise_for_status()
             height, timestamp = parse_initia_rest_block(response.json())
@@ -46,8 +44,8 @@ def probe_initia_rest_endpoint(provider: str, endpoint: str) -> dict:
             "tip_age_seconds": tip_age, "sampled_at_utc": sampled_at.isoformat(),
             "latency_ms": round((time.perf_counter() - started) * 1000, 1),
             "configured_for_monitoring": False, "production_quorum": False,
-            "meaning": "REST diagnostic only; not an independent provider quorum unless provider independence is verified.",
-            "error": None if height is not None else "REST response did not contain block.header.height",
+            "meaning": "REST diagnostic only; not production RPC quorum.",
+            "error": None if height is not None else "Missing block.header.height",
         }
     except Exception as exc:
         return {
@@ -56,52 +54,91 @@ def probe_initia_rest_endpoint(provider: str, endpoint: str) -> dict:
             "sampled_at_utc": datetime.now(timezone.utc).isoformat(),
             "latency_ms": round((time.perf_counter() - started) * 1000, 1),
             "configured_for_monitoring": False, "production_quorum": False,
-            "meaning": "REST diagnostic only; not an independent provider quorum unless provider independence is verified.",
+            "meaning": "REST diagnostic only; not production RPC quorum.",
             "error": f"{type(exc).__name__}: {str(exc)[:200]}",
         }
 
 
 def main() -> int:
     config = json.loads((ROOT / "chains.json").read_text(encoding="utf-8"))
-    configured = next(
-        (chain for chain in config["chains"] if chain.get("chain_id") == "initia"),
-        None,
-    )
+    configured = next((c for c in config["chains"] if c.get("chain_id") == "initia"), None)
     if configured is None:
         raise RuntimeError("Initia mainnet is missing from chains.json")
 
-    targets = [configured] + initia_rpc_candidates()
-    observations = {chain["chain_id"]: [] for chain in targets}
-    rest_targets = [("Initia Labs REST", "https://rest.initia.xyz"), ("Polkachu REST", "https://initia-api.polkachu.com")]
+    # Probe only the already-configured Initia RPC set here. Unconfigured public
+    # candidates are tested separately by the broad smoke report, never in quorum.
+    targets = [configured]
+    observations = {configured["chain_id"]: []}
     observations["initia_rest_diagnostics"] = []
-    sample_count = 6
-    sample_interval_seconds = 60
+    rest_targets = [
+        ("Initia Labs REST", "https://rest.initia.xyz"),
+        ("Polkachu REST", "https://initia-api.polkachu.com"),
+    ]
+    sample_count, sample_interval_seconds = 6, 30
     started = time.monotonic()
+    output = ROOT / "initia_progression_probe.json"
 
+    def save_report():
+        report = {
+            "checked_at_utc": datetime.now(timezone.utc).isoformat(),
+            "observation_window_seconds": round(time.monotonic() - started, 1),
+            "sample_count": sample_count,
+            "completed_samples": len(observations["initia_rest_diagnostics"]),
+            "sample_interval_seconds": sample_interval_seconds,
+            "meaning": (
+                "Up to six read-only snapshots approximately 30 seconds apart. "
+                "Only observed height increase proves progression during this window. "
+                "REST is diagnostic only; no candidate or REST endpoint is production quorum."
+            ),
+            "chain_id": "initia",
+            "observations": observations,
+        }
+        output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+        return report
+
+    save_report()
     for sample_number in range(sample_count):
-        with concurrent.futures.ThreadPoolExecutor(max_workers=len(targets)) as pool:
-            results = list(pool.map(probe, targets))
-        for chain, endpoints in results:
-            sampled_at = max(
-                (item.get("sampled_at_utc") for item in endpoints if item.get("sampled_at_utc")),
-                default=datetime.now(timezone.utc).isoformat(),
-            )
-            observations[chain["chain_id"]].append({
+        sample_started = time.monotonic()
+        try:
+            # probe() uses an 8-second HTTPX timeout per request and captures
+            # configured RPC height + tip timestamp. One configured chain only.
+            results = [probe(configured)]
+            for chain, endpoints in results:
+                sampled_at = max(
+                    (item.get("sampled_at_utc") for item in endpoints if item.get("sampled_at_utc")),
+                    default=datetime.now(timezone.utc).isoformat(),
+                )
+                observations[chain["chain_id"]].append({
+                    "sample_number": sample_number,
+                    "sampled_at_utc": sampled_at,
+                    "provider": chain.get("provider", chain.get("provider_label", "Configured providers")),
+                    "configured_for_monitoring": True,
+                    "production_quorum": True,
+                    "height_consensus": summarize_rpc_endpoint_heights(endpoints),
+                    "endpoints": endpoints,
+                })
+        except Exception as exc:
+            observations[configured["chain_id"]].append({
                 "sample_number": sample_number,
-                "sampled_at_utc": sampled_at,
-                "provider": chain.get("provider", chain.get("provider_label", "Configured providers")),
-                "configured_for_monitoring": chain.get("configured_for_monitoring", True),
-                "production_quorum": chain.get("production_quorum", True),
-                "height_consensus": summarize_rpc_endpoint_heights(endpoints),
-                "endpoints": endpoints,
+                "sampled_at_utc": datetime.now(timezone.utc).isoformat(),
+                "provider": "Configured providers",
+                "configured_for_monitoring": True,
+                "production_quorum": True,
+                "height_consensus": {"status": "probe_error", "latest_height": None},
+                "endpoints": [],
+                "error": f"{type(exc).__name__}: {str(exc)[:200]}",
             })
-        # Query both REST mirrors concurrently so six one-minute samples fit
-        # comfortably inside the GitHub Actions step timeout.
-        with concurrent.futures.ThreadPoolExecutor(max_workers=len(rest_targets)) as pool:
-            rest_samples = list(pool.map(
-                lambda target: probe_initia_rest_endpoint(*target),
-                rest_targets,
-            ))
+
+        try:
+            with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+                futures = [pool.submit(probe_initia_rest_endpoint, *target) for target in rest_targets]
+                rest_samples = [future.result(timeout=7) for future in futures]
+        except Exception as exc:
+            rest_samples = [{
+                "provider": "REST sample group", "ok": False, "height": None,
+                "configured_for_monitoring": False, "production_quorum": False,
+                "error": f"{type(exc).__name__}: {str(exc)[:200]}",
+            }]
         observations["initia_rest_diagnostics"].append({
             "sample_number": sample_number,
             "sampled_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -109,42 +146,24 @@ def main() -> int:
             "production_quorum": False,
             "endpoints": rest_samples,
         })
+        report = save_report()
+        print(json.dumps({
+            "sample": sample_number + 1,
+            "sample_count": sample_count,
+            "elapsed_seconds": round(time.monotonic() - started, 1),
+            "sample_duration_seconds": round(time.monotonic() - sample_started, 1),
+            "report": str(output),
+        }), flush=True)
         if sample_number < sample_count - 1:
-            time.sleep(sample_interval_seconds)
+            time.sleep(max(0, sample_interval_seconds - (time.monotonic() - sample_started)))
 
-    report = {
-        "checked_at_utc": datetime.now(timezone.utc).isoformat(),
-        "observation_window_seconds": round(time.monotonic() - started, 1),
-        "sample_count": sample_count,
-        "sample_interval_seconds": sample_interval_seconds,
-        "meaning": (
-            "Six read-only snapshots approximately 60 seconds apart. A responding RPC "
-            "or a stable height is not proof of block production. Only an observed height "
-            "increase proves progression during this window. Candidate endpoints and REST "
-            "diagnostics are not enabled for production monitoring and are not counted as quorum."
-        ),
-        "chain_id": "initia",
-        "observations": observations,
-    }
-    output = ROOT / "initia_progression_probe.json"
-    output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    report = save_report()
     print(json.dumps({
         "checked_at_utc": report["checked_at_utc"],
         "observation_window_seconds": report["observation_window_seconds"],
-        "providers": {
-            chain_id: [
-                {
-                    "sample": item["sample_number"],
-                    "status": item["height_consensus"]["status"],
-                    "height": item["height_consensus"]["latest_height"],
-                }
-                for item in samples
-            ]
-            for chain_id, samples in observations.items()
-            if chain_id != "initia_rest_diagnostics"
-        },
+        "completed_samples": report["completed_samples"],
         "output": str(output),
-    }, ensure_ascii=False, indent=2))
+    }, ensure_ascii=False, indent=2), flush=True)
     return 0
 
 
