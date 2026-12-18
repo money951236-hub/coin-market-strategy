@@ -6,6 +6,8 @@ from email.utils import parsedate_to_datetime
 from math import ceil
 from pathlib import Path
 import tkinter as tk
+import webbrowser
+from urllib.parse import urlparse
 from tkinter import ttk, messagebox
 import httpx
 import keyring
@@ -128,6 +130,15 @@ def summarize_exchange_network_status(exchange, rows, chains):
             and elapsed >= group["threshold_minutes"]
         )
     return sorted(groups.values(), key=lambda x: x["net_type"])
+
+
+def configured_block_explorer_url(chain):
+    """Return only an explicitly curated HTTPS block-explorer URL; never guess from RPC."""
+    raw = str(chain.get("explorer_url") or "").strip()
+    parsed = urlparse(raw)
+    if parsed.scheme != "https" or not parsed.netloc or parsed.username or parsed.password:
+        return None
+    return raw
 
 def is_expected_terminal_state(chain, height):
     """True when a chain has reached its documented final block height."""
@@ -1764,7 +1775,7 @@ class App:
     def __init__(self, root):
         self.root=root; root.title("ChainPulse · 블록 생성 감시"); root.geometry("1080x660")
         self.events=queue.Queue(); self.stop=threading.Event(); self.monitor=None
-        self.rows={}; self.last_alert={}; self.displayed_halt_stages={}; self.active_halt_status={}; self.alert_windows={}; self.unmapped_bithumb=[]; self.unmapped_upbit=[]; self.coverage_base_text=""; self.upbit_coverage_text=""
+        self.rows={}; self.chain_by_id={}; self.last_alert={}; self.displayed_halt_stages={}; self.active_halt_status={}; self.alert_windows={}; self.unmapped_bithumb=[]; self.unmapped_upbit=[]; self.coverage_base_text=""; self.upbit_coverage_text=""
         top=ttk.Frame(root,padding=10); top.pack(fill="x")
         ttk.Label(top,text="ChainPulse · 업비트·빗썸 관련 네트워크 감시",font=("맑은 고딕",14,"bold")).pack(side="left")
         ttk.Button(top,text="Hedera API 설정",command=self.hedera_settings).pack(side="right",padx=4)
@@ -1784,6 +1795,7 @@ class App:
         for col,title,width in [("chain","네트워크 / 자산",230),("ticker","티커",100),("status","상태",130),("detail","상세 정보",590)]:
             self.tree.heading(col,text=title); self.tree.column(col,width=width,anchor="w")
         self.tree.pack(fill="both",expand=True,padx=10,pady=10)
+        self.tree.bind("<Double-1>", self.open_selected_block_explorer)
         self.tree.tag_configure("halt",foreground="#b00020")
         self.tree.tag_configure("halt_suspected",foreground="#7c2d12",background="#fed7aa")  # Orange stage-1 suspected-halt highlight.
         self.tree.tag_configure("halt_unconfirmed",foreground="#581c87",background="#e9d5ff")
@@ -1794,6 +1806,29 @@ class App:
         self.tree.tag_configure("candidate",foreground="#8a6d00")
         ttk.Label(root,text=f"10초마다 블록 높이 확인 · 체인별 기준시간 동안 변화가 없으면 경고 (최소 10분) · 기록: {LOGFILE}",padding=8).pack(anchor="w")
         self.root.after(300,self.drain); self.root.protocol("WM_DELETE_WINDOW",self.close)
+    def open_selected_block_explorer(self, event=None):
+        selection = self.tree.selection()
+        if not selection:
+            return
+        row_id = selection[0]
+        chain_id = next((key for key, item_id in self.rows.items() if item_id == row_id), None)
+        chain = self.chain_by_id.get(chain_id)
+        if not chain:
+            return
+        url = configured_block_explorer_url(chain)
+        if not url:
+            messagebox.showinfo(
+                "블록 탐색기 링크 준비 중",
+                f"{chain.get('name', chain_id)}의 검증된 블록 탐색기 주소가 아직 등록되지 않았습니다.\n"
+                "잘못된 사이트로 연결되지 않도록 임의 주소는 열지 않습니다."
+            )
+            return
+        try:
+            if not webbrowser.open(url, new=2):
+                raise RuntimeError("기본 브라우저를 열지 못했습니다.")
+        except Exception as exc:
+            messagebox.showerror("브라우저 열기 실패", f"블록 탐색기 주소를 열지 못했습니다.\n{exc}")
+
     def show_unmapped_bithumb(self):
         win=tk.Toplevel(self.root)
         win.title("빗썸 미연결 네트워크 목록")
@@ -2017,6 +2052,7 @@ class App:
                     continue
                 if c:
                     key=c["chain_id"]
+                    self.chain_by_id[key] = c
                     active_status = update_active_halt_status(self.active_halt_status, key, kind, detail)
                     default_status=("거래소 지연/비활성" if kind=="halt" and key.startswith(("Upbit:","Bithumb:")) else {"ok":"블록 진행 확인","pending":"진행 확인 대기","halt":halt_status_label(detail),"error":"RPC 연결 확인 필요","warn":"재확인 필요","expected_frozen":"예정된 종료"}.get(kind,kind))
                     status = active_status or default_status
