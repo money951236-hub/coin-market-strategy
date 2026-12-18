@@ -289,3 +289,57 @@ class BithumbAliasCatalogIntegrityTests(unittest.TestCase):
                 }, chains, {"ASSET"})
                 self.assertEqual(result["mapped_pair_count"], 0)
                 self.assertNotIn("bithumb_assets", chains[0])
+
+class UserReportedNetworkMappingRegressionTests(unittest.TestCase):
+    def test_known_exchange_network_corrections_remain_exact(self):
+        chains = [
+            {"chain_id": "ethereum", "ticker": "ETH"},
+            {"chain_id": "avalanche", "ticker": "AVAX"},
+            {"chain_id": "polkadot", "ticker": "DOT"},
+            {"chain_id": "polkadot_asset_hub", "ticker": "DOT"},
+            {"chain_id": "cronos_pos", "ticker": "CRO"},
+            {"chain_id": "iotex", "ticker": "IOTX"},
+        ]
+        expected = {
+            "ETH": "ethereum",
+            "AVAX": "avalanche",
+            "DOT": "polkadot_asset_hub",
+            "CRO": "cronos_pos",
+            "IOTX": "iotex",
+        }
+        for net_type, expected_chain_id in expected.items():
+            with self.subTest(net_type=net_type):
+                resolved = app.resolve_exchange_network({"net_type": net_type}, chains)
+                self.assertIsNotNone(resolved)
+                self.assertEqual(resolved["chain_id"], expected_chain_id)
+
+    def test_current_bithumb_asset_network_pairs_attach_to_official_network(self):
+        chains = [
+            {"chain_id": "ethereum", "ticker": "ETH"},
+            {"chain_id": "avalanche", "ticker": "AVAX"},
+            {"chain_id": "polkadot", "ticker": "DOT"},
+            {"chain_id": "polkadot_asset_hub", "ticker": "DOT"},
+            {"chain_id": "cronos_pos", "ticker": "CRO"},
+            {"chain_id": "iotex", "ticker": "IOTX"},
+        ]
+        payload = {
+            "status": "0000",
+            "data": [
+                {"currency": "AIOZ", "net_type": "ETH"},
+                {"currency": "IRYS", "net_type": "ETH"},
+                {"currency": "NXPC", "net_type": "AVAX"},
+                {"currency": "DOT", "net_type": "DOT"},
+                {"currency": "CRO", "net_type": "CRO"},
+                {"currency": "IOTX", "net_type": "IOTX"},
+            ],
+        }
+        result = app.apply_bithumb_asset_networks(
+            payload, chains, {"AIOZ", "IRYS", "NXPC", "DOT", "CRO", "IOTX"}
+        )
+        self.assertEqual(result["mapped_pair_count"], 6)
+        self.assertEqual(chains[0]["bithumb_assets"], {"AIOZ", "IRYS"})
+        self.assertEqual(chains[1]["bithumb_assets"], {"NXPC"})
+        self.assertNotIn("bithumb_assets", chains[2])
+        self.assertEqual(chains[3]["bithumb_assets"], {"DOT"})
+        self.assertEqual(chains[4]["bithumb_assets"], {"CRO"})
+        self.assertEqual(chains[5]["bithumb_assets"], {"IOTX"})
