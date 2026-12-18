@@ -36,14 +36,22 @@ class UpbitObservedNetworkLabelSafetyTests(unittest.TestCase):
             {"qkc_root", "qkc_shard_0"},
         )
 
-    def test_evrmore_label_does_not_override_explicit_asset_exclusion(self):
-        chains = [{"chain_id": "evrmore", "ticker": "EVR"}]
+    def test_evrmore_remains_excluded_even_if_present_in_public_page(self):
+        chains = [
+            {"chain_id": "evrmore", "ticker": "EVR"},
+            {"chain_id": "ethereum", "ticker": "ETH"},
+        ]
         result = app.apply_upbit_public_wallet_status(
-            [{"currency": "EVR", "network_name": "Evrmore", "block_state": "normal"}],
-            {"EVR"},
+            [
+                {"currency": "EVR", "network_name": "Evrmore", "block_state": "normal"},
+                {"currency": "LIVE", "network_name": "Ethereum", "block_state": "normal"},
+            ],
+            {"EVR", "LIVE"},
             chains,
-        ) if False else None
-        self.assertIn("EVR", app.EXPLICITLY_EXCLUDED_ASSETS)
+        )
+        self.assertEqual(result["asset_count"], 1)
+        self.assertEqual(chains[1]["upbit_assets"], {"LIVE"})
+        self.assertNotIn("upbit_assets", chains[0])
 
 
 if __name__ == "__main__":
