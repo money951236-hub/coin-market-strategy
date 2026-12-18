@@ -841,7 +841,8 @@
       "expected_chain_id": 80094,
       "rpc_endpoint_providers": {
         "https://berachain-rpc.publicnode.com": "publicnode_allnodes"
-      }
+      },
+      "explorer_url": "https://bera.blockscout.com"
     },
     {
       "chain_id": "sonic",
@@ -1088,7 +1089,8 @@
       "expected_chain_id": 1329,
       "rpc_endpoint_providers": {
         "https://sei-evm-rpc.publicnode.com": "publicnode_allnodes"
-      }
+      },
+      "explorer_url": "https://seiscan.io"
     },
     {
       "chain_id": "world_chain",
@@ -1226,7 +1228,8 @@
       "expected_chain_id": 592,
       "rpc_endpoint_providers": {
         "https://astar.api.onfinality.io/public": "onfinality"
-      }
+      },
+      "explorer_url": "https://astar.subscan.io"
     },
     {
       "chain_id": "kusama",
@@ -1691,7 +1694,8 @@
         "NEO"
       ],
       "stall_multiplier": 4,
-      "minimum_stall_seconds": 120
+      "minimum_stall_seconds": 120,
+      "explorer_url": "https://neotube.io"
     },
     {
       "chain_id": "multiversx",
