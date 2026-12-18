@@ -30,25 +30,40 @@ def probe(chain):
                 continue
             try:
                 rpc_type = endpoint_types.get(endpoint, chain["rpc_type"])
-                expected_chain_id = chain.get("expected_chain_id")
-                if expected_chain_id is not None:
+                expected_chain_id = chain.get("expected_chain_id") if rpc_type == "evm" else None
+                expected_network_id = chain.get("expected_network_id") if rpc_type == "tendermint" else None
+                actual_chain_id = None
+                chain_identity_status = "not_applicable"
+                if rpc_type == "evm":
                     identity = client.post(endpoint, json={"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]})
                     identity.raise_for_status()
-                    actual_chain_id = int(identity.json().get("result", "0x0"), 16)
-                    if actual_chain_id != int(expected_chain_id):
+                    identity_payload = identity.json()
+                    if not isinstance(identity_payload, dict) or identity_payload.get("error") or not isinstance(identity_payload.get("result"), str):
+                        raise ValueError(f"Invalid eth_chainId response: {str(identity_payload)[:160]}")
+                    actual_chain_id = int(identity_payload["result"], 16)
+                    if expected_chain_id is None:
+                        chain_identity_status = "unverified_expected_id_missing"
+                    elif actual_chain_id != int(expected_chain_id):
                         raise ValueError(f"Wrong chain ID: expected {expected_chain_id}, got {actual_chain_id}")
+                    else:
+                        chain_identity_status = "verified"
+                elif rpc_type == "tendermint" and expected_network_id:
+                    chain_identity_status = "verified_by_status_network_id"
                 height = app.rpc_height(
                     client,
                     rpc_type,
                     endpoint,
-                    expected_chain_id=expected_chain_id if rpc_type == "evm" else None,
-                    expected_network_id=chain.get("expected_network_id") if rpc_type == "tendermint" else None,
+                    expected_chain_id=expected_chain_id,
+                    expected_network_id=expected_network_id,
                 )
                 sampled_at = datetime.now(timezone.utc)
                 endpoint_result = {
                     "endpoint": endpoint, "ok": True, "skipped": False, "height": str(height),
-                    "chain_id_verified": expected_chain_id is None or actual_chain_id == int(expected_chain_id),
-                    "actual_chain_id": actual_chain_id if expected_chain_id is not None else None,
+                    "chain_identity_status": chain_identity_status,
+                    "chain_id_verified": (actual_chain_id == int(expected_chain_id)) if expected_chain_id is not None else None,
+                    "actual_chain_id": actual_chain_id,
+                    "expected_chain_id": expected_chain_id,
+                    "expected_network_id": expected_network_id,
                     "sampled_at_utc": sampled_at.isoformat(),
                     "latency_ms": round((time.perf_counter() - started) * 1000, 1),
                     "error": None,
