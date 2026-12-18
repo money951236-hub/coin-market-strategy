@@ -263,6 +263,7 @@ class RpcGapAlertSequenceRegressionTests(unittest.TestCase):
 
 
 class ChainHeightPersistenceTests(unittest.TestCase):
+    """Verify restart references survive while downtime timers remain transient."""
     def test_restores_chain_heights_without_stall_timestamps(self):
         import tempfile
         from pathlib import Path
