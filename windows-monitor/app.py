@@ -1785,7 +1785,7 @@ class App:
             self.tree.heading(col,text=title); self.tree.column(col,width=width,anchor="w")
         self.tree.pack(fill="both",expand=True,padx=10,pady=10)
         self.tree.tag_configure("halt",foreground="#b00020")
-        self.tree.tag_configure("halt_suspected",foreground="#ffffff",background="#1976d2")
+        self.tree.tag_configure("halt_suspected",foreground="#7c2d12",background="#fed7aa")  # Orange stage-1 suspected-halt highlight.
         self.tree.tag_configure("halt_unconfirmed",foreground="#581c87",background="#e9d5ff")
         # Purple stage-2 unconfirmed highlight.
         self.tree.tag_configure("halt_confirmed",foreground="#ffffff",background="#b00020")
