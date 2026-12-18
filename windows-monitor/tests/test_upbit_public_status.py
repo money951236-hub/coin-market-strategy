@@ -158,5 +158,17 @@ class UpbitPublicStatusTests(unittest.TestCase):
             )
 
 
+    def test_refresh_removes_assets_that_are_no_longer_currently_listed(self):
+        chains = [
+            {"chain_id": "ethereum", "ticker": "ETH", "upbit_assets": {"OLD"}},
+            {"chain_id": "bitcoin", "ticker": "BTC", "upbit_assets": {"OLD_BTC"}},
+        ]
+        rows = [{"currency": "NEW", "network_name": "Ethereum"}]
+        result = app.apply_upbit_public_wallet_status(rows, {"NEW"}, chains)
+        self.assertEqual(result["asset_count"], 1)
+        self.assertEqual(chains[0]["upbit_assets"], {"NEW"})
+        self.assertNotIn("upbit_assets", chains[1])
+
+
 if __name__ == "__main__":
     unittest.main()
