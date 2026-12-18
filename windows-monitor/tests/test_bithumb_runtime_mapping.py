@@ -371,5 +371,23 @@ class BithumbCoverageValidationTests(unittest.TestCase):
 
 
 
+    def test_metal_and_coti_use_the_exact_bithumb_network_type(self):
+        chains = [
+            {"chain_id": "metal_l2", "ticker": "MTL"},
+            {"chain_id": "ethereum", "ticker": "ETH"},
+        ]
+        payload = {
+            "status": "0000",
+            "data": [
+                {"currency": "MTL", "net_type": "MTL_ETH"},
+                {"currency": "COTI", "net_type": "ETH"},
+            ],
+        }
+        result = app.apply_bithumb_asset_networks(payload, chains, {"MTL", "COTI"})
+        self.assertEqual(result["mapped_pair_count"], 2)
+        self.assertEqual(chains[0]["bithumb_assets"], {"MTL"})
+        self.assertEqual(chains[1]["bithumb_assets"], {"COTI"})
+
+
 if __name__ == "__main__":
     unittest.main()
