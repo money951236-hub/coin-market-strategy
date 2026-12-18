@@ -189,7 +189,7 @@ class BithumbNetworkFamilyMappingTests(unittest.TestCase):
         self.assertIsNone(rows[0]["chain_id"])
 
     def test_unknown_network_identifier_remains_unmapped(self):
-        config = json.loads((ROOT / "windows-monitor" / "chains.json").read_text(encoding="utf-8"))
+        config = json.loads((ROOT / "chains.json").read_text(encoding="utf-8"))
         rows = live_rpc_smoke.map_bithumb_network_catalog(
             [{"net_type": "UNKNOWN_NETWORK", "net_name": "Unknown"}], config["chains"]
         )
