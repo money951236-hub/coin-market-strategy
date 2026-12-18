@@ -1631,7 +1631,7 @@ def load_chain_height_baselines(path=CHAIN_HEIGHTS_FILE):
 
 
 def save_chain_height_baselines(heights, path=CHAIN_HEIGHTS_FILE):
-    """Atomically save known heights without persisting elapsed stall timers."""
+    """Atomically save current height references, never the elapsed offline duration."""
     normalized = {}
     for chain_id, value in (heights or {}).items():
         if not isinstance(chain_id, str) or not chain_id.strip() or isinstance(value, bool):
