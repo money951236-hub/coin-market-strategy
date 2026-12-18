@@ -1248,7 +1248,7 @@ class Monitor(threading.Thread):
                 w.writerow([datetime.now(timezone.utc).isoformat(),kind,chain["name"],chain["ticker"],detail])
         except Exception: logging.exception("event log write failed")
     def run(self):
-        self.events.put(("info",None,f"등록된 {len(self.chains)}개 네트워크 감시 시작"))
+        self.events.put(("info",None,"업비트·빗썸 현재 상장 목록 확인 중 · 확인된 네트워크만 감시합니다."))
         last_mapping_refresh = 0.0
         last_upbit_page_refresh = -UPBIT_PUBLIC_REFRESH_SECONDS
         upbit_status_future = None
