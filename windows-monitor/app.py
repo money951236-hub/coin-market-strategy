@@ -1537,7 +1537,7 @@ class Monitor(threading.Thread):
                     if height>s["height"]:
                         was=s["halt"]
                         downtime=now-s["changed"]
-                        s.update(height=height,changed=now,stalls=0,halt=False,confirmed=True,rpc_lost=False,alert_stage=0,
+                        s.update(height=height,changed=now,stalls=0,halt=False,confirmed=True,rpc_lost=False,alert_stage=0, halt_independence_verified=False,
                                  initial_tip_timestamp=None,initial_tip_age_seconds=None)
                         s.pop("rollback_candidate_height", None)
                         s["rollback_candidate_observations"] = 0
@@ -1557,7 +1557,7 @@ class Monitor(threading.Thread):
                         )
                         if rollback["accepted"]:
                             previous_height = rollback["verified_height"]
-                            s.update(height=height, changed=now, stalls=0, halt=False, alert_stage=0,
+                            s.update(height=height, changed=now, stalls=0, halt=False, alert_stage=0, halt_independence_verified=False,
                                      confirmed=False, initial_tip_timestamp=None,
                                      initial_tip_age_seconds=None, rpc_lost=False)
                             self.events.put(("warn",c,f"{metric_label} 복수 RPC 하향 높이 {height:,} 3회 일치 · 기존 {previous_height:,}에서 재구성 기준점 갱신 · 새 블록 진행 확인 대기"))
@@ -1580,18 +1580,22 @@ class Monitor(threading.Thread):
                         )
                         confidence = s.get("halt_confidence")
                         if elapsed >= 600 and s["stalls"] >= 3 and not s.get("alert_stage", 0):
+                            independence_verified = bool(
+                                rpc_provider_audit(c, responding=len(good))["independence_verified"]
+                            )
                             confidence = rpc_agreement_confidence(
                                 len(good), agreeing,
-                                provider_independence_verified=rpc_provider_audit(c, responding=len(good))["independence_verified"],
+                                provider_independence_verified=independence_verified,
                             )
                             s["halt_confidence"] = confidence
+                            s["halt_independence_verified"] = independence_verified
                             s["halt"] = True
                             s["alert_stage"] = 1
                             self.emit("중단 의심",c,f"{metric_label} {height:,} 변화 없음 {elapsed:.0f}초{tip_age_detail} · {confidence}")
                             self.events.put(("halt",c,f"STAGE1|블록 생성 중단 의심 · 10분 이상 블록 없음 · {metric_label} {height:,}{tip_age_detail} · {confidence}"))
                         elif elapsed >= 1200 and s["stalls"] >= 3 and s.get("alert_stage", 0) < 2:
                             s["alert_stage"] = 2
-                            confirmed = "independent" in str(confidence or "").lower() or "독립" in str(confidence or "")
+                            confirmed = bool(s.get("halt_independence_verified", False))
                             title = "블록 생성 중단 확정" if confirmed else "블록 생성 20분 지연 · 중단 미확정"
                             self.emit("중단 확정" if confirmed else "장기 지연",c,f"{metric_label} {height:,} 변화 없음 {elapsed:.0f}초{tip_age_detail} · {confidence or 'RPC 근거 부족'}")
                             self.events.put(("halt",c,f"STAGE2|{title} · 20분 이상 블록 없음 · {metric_label} {height:,}{tip_age_detail} · {confidence or 'RPC 근거 부족'}"))
