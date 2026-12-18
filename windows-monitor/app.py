@@ -1580,6 +1580,7 @@ class Monitor(threading.Thread):
                                 len(good), agreeing,
                                 provider_independence_verified=rpc_provider_audit(c, responding=len(good))["independence_verified"],
                             )
+                            s["halt_confidence"] = confidence
                             tip_age_detail = (
                                 f" · 최신 블록 시각 기준 경과 {int(elapsed // 60)}분"
                                 if s.get("initial_tip_timestamp") is not None else ""
@@ -1591,7 +1592,8 @@ class Monitor(threading.Thread):
                                 f" · 최신 블록 시각 기준 경과 {int(elapsed // 60)}분"
                                 if s.get("initial_tip_timestamp") is not None else ""
                             )
-                            self.events.put(("halt",c,f"중단 의심 지속 · {elapsed:.0f}초{tip_age_detail} · {metric_label} {height:,}"))
+                            confidence = s.get("halt_confidence", "RPC 근거 재확인 필요 · 체인 중단 미확정")
+                            self.events.put(("halt",c,f"중단 의심 지속 · {elapsed:.0f}초{tip_age_detail} · {metric_label} {height:,} · {confidence}"))
                         elif s.get("confirmed"):
                             # Retain verified progress status between legitimate block intervals.
                             self.events.put(("ok",c,f"블록 진행 확인 · {metric_label} {height:,} · 다음 블록 대기 중 · {provider_label} {len(good)}/{len(c.get('rpc_endpoints',[]))}"))
