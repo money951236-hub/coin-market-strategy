@@ -305,5 +305,49 @@ class RpcProviderIndependenceTests(unittest.TestCase):
         self.assertFalse(audit["independence_verified"])
 
 
+class HaltConfirmationEvidenceTests(unittest.TestCase):
+    def setUp(self):
+        self.chain = {
+            "rpc_endpoints": ["https://rpc-a.example", "https://rpc-b.example"],
+            "rpc_endpoint_providers": {
+                "https://rpc-a.example": "operator_a",
+                "https://rpc-b.example": "operator_b",
+            },
+        }
+
+    def test_confirmation_requires_distinct_named_operators_and_strict_majority(self):
+        self.assertTrue(app.halt_confirmation_verified(self.chain, responding=2, agreeing=2))
+        self.assertFalse(app.halt_confirmation_verified(self.chain, responding=2, agreeing=1))
+
+    def test_confirmation_rejects_same_operator_even_when_heights_agree(self):
+        same_operator = {
+            "rpc_endpoints": self.chain["rpc_endpoints"],
+            "rpc_endpoint_providers": {
+                "https://rpc-a.example": "operator_a",
+                "https://rpc-b.example": "operator_a",
+            },
+        }
+        self.assertFalse(app.halt_confirmation_verified(same_operator, responding=2, agreeing=2))
+
+    def test_confirmation_rejects_partial_responses_even_when_remaining_endpoints_agree(self):
+        self.assertFalse(app.halt_confirmation_verified(self.chain, responding=1, agreeing=1))
+
+    def test_confirmation_rejects_tied_or_non_majority_heights(self):
+        four_endpoint_chain = {
+            "rpc_endpoints": [
+                "https://rpc-a.example", "https://rpc-b.example",
+                "https://rpc-c.example", "https://rpc-d.example",
+            ],
+            "rpc_endpoint_providers": {
+                "https://rpc-a.example": "operator_a",
+                "https://rpc-b.example": "operator_b",
+                "https://rpc-c.example": "operator_c",
+                "https://rpc-d.example": "operator_d",
+            },
+        }
+        self.assertFalse(app.halt_confirmation_verified(four_endpoint_chain, responding=4, agreeing=2))
+        self.assertTrue(app.halt_confirmation_verified(four_endpoint_chain, responding=4, agreeing=3))
+
+
 if __name__ == "__main__":
     unittest.main()
