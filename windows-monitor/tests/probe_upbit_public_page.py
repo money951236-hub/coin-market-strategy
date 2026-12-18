@@ -346,7 +346,7 @@ def main() -> int:
         report["error"] = f"{type(exc).__name__}: {str(exc)[:300]}"
     output = Path(__file__).resolve().parents[1] / "upbit_public_page_probe.json"
     output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(json.dumps(report, ensure_ascii=False, indent=2))
+    print(json.dumps(report, ensure_ascii=True, indent=2))
     return 0
 
 
