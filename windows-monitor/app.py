@@ -1266,7 +1266,8 @@ def apply_upbit_public_wallet_status(rows, market_tickers, chains):
         raise ValueError("업비트 공개 입출금 현황과 상장 종목의 일치 항목이 없습니다.")
     # A partially rendered public page can still contain more than 100 rows.
     # Require broad coverage of the current market list before replacing the
-    # last known-good mapping; the live page probe currently covers all assets.
+    # last known-good mapping. Automated page discovery does not prove that the
+    # installed Edge runtime can always render the live table; reject thin snapshots.
     market_coverage = len(by_currency) / len(market)
     if market_coverage < 0.95:
         missing = sorted(market - by_currency)
