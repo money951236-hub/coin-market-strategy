@@ -5,7 +5,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import app
 
-
 class StallThresholdTests(unittest.TestCase):
     def test_fast_chain_uses_ten_minute_minimum(self):
         self.assertEqual(
@@ -80,7 +79,6 @@ class StallThresholdTests(unittest.TestCase):
     def test_chain_without_terminal_height_is_not_marked_terminal(self):
         self.assertFalse(app.is_expected_terminal_state({}, 999999))
 
-
     def test_alert_stage_emits_first_warning_once_at_ten_minutes(self):
         self.assertIsNone(app.next_stall_alert_stage(599, 3, 0))
         self.assertEqual(app.next_stall_alert_stage(600, 3, 0), 1)
@@ -129,11 +127,6 @@ class StallThresholdTests(unittest.TestCase):
             31,
         )
 
-
-if __name__ == "__main__":
-    unittest.main()
-
-
     def test_ui_deduplicates_each_alert_stage_until_recovery(self):
         displayed = {}
         self.assertTrue(app.claim_halt_alert_stage(displayed, "initia", 1))
@@ -180,7 +173,6 @@ if __name__ == "__main__":
         self.assertTrue(app.claim_halt_alert_stage(displayed, "cosmoshub", 2))
         self.assertFalse(app.claim_halt_alert_stage(displayed, "initia", 2))
 
-
 class StallAlertCycleRegressionTests(unittest.TestCase):
     def test_each_stage_fires_once_until_a_new_block_resets_the_cycle(self):
         # Dismissing the GUI window does not change current_stage; only a new
@@ -202,7 +194,6 @@ class StallAlertCycleRegressionTests(unittest.TestCase):
         self.assertEqual(app.next_stall_alert_stage(1200, 3, 0), 1)
         self.assertEqual(app.next_stall_alert_stage(1210, 4, 1), 2)
         self.assertIsNone(app.next_stall_alert_stage(1220, 5, 2))
-
 
 class RpcGapAlertSequenceRegressionTests(unittest.TestCase):
     def test_forward_progress_after_rpc_gap_closes_alert_without_claiming_exact_recovery_time(self):
@@ -269,3 +260,7 @@ class RpcGapAlertSequenceRegressionTests(unittest.TestCase):
         self.assertFalse(state["rpc_lost"])
         self.assertIsNone(app.next_stall_alert_stage(599, 3, 0))
         self.assertEqual(app.next_stall_alert_stage(600, 3, 0), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
