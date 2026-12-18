@@ -1588,14 +1588,22 @@ class Monitor(threading.Thread):
                                 provider_independence_verified=independence_verified,
                             )
                             s["halt_confidence"] = confidence
-                            s["halt_independence_verified"] = independence_verified
+                            s["halt_independence_verified"] = bool(
+                                independence_verified and len(good) >= 2 and agreeing * 2 > len(good)
+                            )
                             s["halt"] = True
                             s["alert_stage"] = 1
                             self.emit("중단 의심",c,f"{metric_label} {height:,} 변화 없음 {elapsed:.0f}초{tip_age_detail} · {confidence}")
                             self.events.put(("halt",c,f"STAGE1|블록 생성 중단 의심 · 10분 이상 블록 없음 · {metric_label} {height:,}{tip_age_detail} · {confidence}"))
                         elif elapsed >= 1200 and s["stalls"] >= 3 and s.get("alert_stage", 0) < 2:
                             s["alert_stage"] = 2
-                            confirmed = bool(s.get("halt_independence_verified", False))
+                            current_independence = bool(
+                                rpc_provider_audit(c, responding=len(good))["independence_verified"]
+                            )
+                            confirmed = bool(
+                                current_independence and len(good) >= 2 and agreeing * 2 > len(good)
+                            )
+                            s["halt_independence_verified"] = confirmed
                             title = "블록 생성 중단 확정" if confirmed else "블록 생성 20분 지연 · 중단 미확정"
                             self.emit("중단 확정" if confirmed else "장기 지연",c,f"{metric_label} {height:,} 변화 없음 {elapsed:.0f}초{tip_age_detail} · {confidence or 'RPC 근거 부족'}")
                             self.events.put(("halt",c,f"STAGE2|{title} · 20분 이상 블록 없음 · {metric_label} {height:,}{tip_age_detail} · {confidence or 'RPC 근거 부족'}"))
