@@ -15,3 +15,5 @@ Startup timestamp selection fix: use freshest valid timestamp across all configu
 Rebuild after finalizing freshest-RPC timestamp startup fix.
 
 Block explorer double-click support; safe HTTPS URL validation tests.
+
+Curated explorer URLs for 40 currently monitored network definitions; rebuild latest explorer catalog.
