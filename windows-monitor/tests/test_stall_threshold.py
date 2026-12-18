@@ -33,6 +33,22 @@ class StallThresholdTests(unittest.TestCase):
             600,
         )
 
+    def test_unconfirmed_rpc_evidence_is_labeled_as_delay_not_confirmed_halt(self):
+        self.assertEqual(
+            app.halt_status_label("단일 RPC만 응답 · 체인 중단 미확정, 공급자 장애 가능성 있음"),
+            "블록 지연 의심 · 중단 미확정",
+        )
+        self.assertEqual(
+            app.halt_status_label("복수 RPC 응답 과반 높이 일치 · 운영자 독립성 미검증"),
+            "블록 지연 의심 · 중단 미확정",
+        )
+
+    def test_confirmed_threshold_message_keeps_existing_label(self):
+        self.assertEqual(
+            app.halt_status_label("독립 운영자 RPC 과반 높이 일치"),
+            "기준시간 이상 블록 없음",
+        )
+
     def test_expected_terminal_height_is_detected(self):
         chain = {"terminal_height": 12345}
         self.assertTrue(app.is_expected_terminal_state(chain, 12345))
