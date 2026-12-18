@@ -238,5 +238,72 @@ class DgbValMappingSafetyTests(unittest.TestCase):
                 )
 
 
+class RpcProviderIndependenceTests(unittest.TestCase):
+    def test_independence_requires_all_endpoints_and_distinct_named_operators(self):
+        chain = {
+            "rpc_endpoints": ["https://rpc-a.example", "https://rpc-b.example"],
+            "rpc_endpoint_providers": {
+                "https://rpc-a.example": "operator_a",
+                "https://rpc-b.example": "operator_b",
+            },
+        }
+        audit = app.rpc_provider_audit(chain, responding=2)
+        self.assertTrue(audit["independence_verified"])
+        self.assertEqual(audit["unique_provider_count"], 2)
+        self.assertEqual(audit["unknown_endpoint_count"], 0)
+
+    def test_two_urls_from_same_operator_are_not_independent(self):
+        chain = {
+            "rpc_endpoints": ["https://rpc-a.example", "https://rpc-b.example"],
+            "rpc_endpoint_providers": {
+                "https://rpc-a.example": "same_operator",
+                "https://rpc-b.example": "same_operator",
+            },
+        }
+        audit = app.rpc_provider_audit(chain, responding=2)
+        self.assertFalse(audit["independence_verified"])
+        self.assertEqual(audit["unique_provider_count"], 1)
+
+    def test_missing_provider_identity_prevents_independence_claim(self):
+        chain = {
+            "rpc_endpoints": ["https://rpc-a.example", "https://rpc-b.example"],
+            "rpc_endpoint_providers": {"https://rpc-a.example": "operator_a"},
+        }
+        audit = app.rpc_provider_audit(chain, responding=2)
+        self.assertFalse(audit["independence_verified"])
+        self.assertEqual(audit["unknown_endpoint_count"], 1)
+
+    def test_gateway_endpoint_is_not_treated_as_a_named_operator(self):
+        chain = {
+            "rpc_endpoints": ["https://rpc-a.example", "https://rpc-b.example"],
+            "rpc_endpoint_providers": {
+                "https://rpc-a.example": "operator_a",
+                "https://rpc-b.example": "drpc_gateway",
+            },
+        }
+        audit = app.rpc_provider_audit(chain, responding=2)
+        self.assertFalse(audit["independence_verified"])
+        self.assertEqual(audit["gateway_endpoint_count"], 1)
+
+    def test_unavailable_endpoint_prevents_full_independence_verification(self):
+        chain = {
+            "rpc_endpoints": ["https://rpc-a.example", "https://rpc-b.example"],
+            "rpc_endpoint_providers": {
+                "https://rpc-a.example": "operator_a",
+                "https://rpc-b.example": "operator_b",
+            },
+        }
+        audit = app.rpc_provider_audit(chain, responding=1)
+        self.assertFalse(audit["independence_verified"])
+
+    def test_single_rpc_endpoint_can_never_establish_independent_quorum(self):
+        chain = {
+            "rpc_endpoints": ["https://rpc-a.example"],
+            "rpc_endpoint_providers": {"https://rpc-a.example": "operator_a"},
+        }
+        audit = app.rpc_provider_audit(chain, responding=1)
+        self.assertFalse(audit["independence_verified"])
+
+
 if __name__ == "__main__":
     unittest.main()
