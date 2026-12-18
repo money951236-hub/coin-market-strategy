@@ -448,7 +448,7 @@ class AlertAndThresholdTests(unittest.TestCase):
         self.assertIn("def close_halt_window", source)
         self.assertIn("return True", source[source.index("def close_halt_window"):source.index("def drain")])
         self.assertNotIn("popup_already_open", source)
-        self.assertIn("next_alert_stage = next_stall_alert_stage(elapsed, s[\"stalls\"], s.get(\"alert_stage\", 0))", source)
+        self.assertIn("next_alert_stage = next_stall_alert_stage(elapsed, s[\"stalls\"], s.get(\"alert_stage\", 0), threshold)", source)
         self.assertIn("if next_alert_stage == 1:", source)
         self.assertIn("elif next_alert_stage == 2:", source)
         self.assertIn('STAGE1|블록 생성 중단 의심', source)
