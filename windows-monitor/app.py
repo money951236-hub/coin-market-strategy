@@ -815,6 +815,19 @@ def adopt_verified_reorg_height(state, observed_height):
     return previous_height
 
 
+def recover_rpc_gap_state(state, observed_height, now):
+    """Do not count an unobserved RPC outage toward a new stall alert."""
+    if state is None or not state.get("rpc_lost"):
+        return False
+    previous_height = state.get("height")
+    state["rpc_lost"] = False
+    if observed_height == previous_height and state.get("alert_stage", 0) == 0:
+        state["changed"] = now
+        state["stalls"] = 0
+        return True
+    return False
+
+
 def should_defer_stall_assessment(responding, agreeing):
     """Require a strict endpoint majority; endpoint count is not operator independence."""
     return responding >= 2 and agreeing * 2 <= responding
@@ -1603,7 +1616,11 @@ class Monitor(threading.Thread):
                     # Clear the RPC-gap marker on the first successful observation,
                     # while retaining it locally to qualify a possible recovery event.
                     rpc_was_lost=s.get("rpc_lost",False)
-                    s["rpc_lost"]=False
+                    if rpc_was_lost and height == s["height"]:
+                        if recover_rpc_gap_state(s, height, now):
+                            self.events.put(("warn",c,f"{provider_label} 연결 복구 · 높이 {height:,} 변화 없음 · 관측 불가 시간은 중단 시간에서 제외하고 새로 확인"))
+                    else:
+                        s["rpc_lost"]=False
                     if height>s["height"]:
                         was=s["halt"]
                         downtime=now-s["changed"]
