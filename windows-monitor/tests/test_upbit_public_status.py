@@ -189,6 +189,18 @@ class UpbitPublicStatusTests(unittest.TestCase):
         self.assertEqual(result["market_asset_count"], 2)
         self.assertEqual(result["market_coverage_ratio"], 1.0)
 
+    def test_explicitly_excludes_evr_even_if_stale_market_and_page_both_include_it(self):
+        chains = [{"chain_id": "ethereum", "ticker": "ETH"}]
+        rows = [
+            {"currency": "EVR", "network_name": "Evrmore", "block_state": "normal"},
+            {"currency": "LIVE", "network_name": "Ethereum", "block_state": "normal"},
+        ]
+        result = app.apply_upbit_public_wallet_status(rows, {"EVR", "LIVE"}, chains)
+        self.assertEqual(result["asset_count"], 1)
+        self.assertEqual(result["market_asset_count"], 1)
+        self.assertEqual(chains[0]["upbit_assets"], {"LIVE"})
+        self.assertNotIn("EVR", chains[0]["upbit_assets"])
+
     def test_requires_current_market_list_before_mapping(self):
         with self.assertRaises(ValueError):
             app.apply_upbit_public_wallet_status(
