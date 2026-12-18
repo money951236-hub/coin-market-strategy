@@ -4,7 +4,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app import (describe_market_listing_changes, describe_new_unmapped_networks,
-                 build_unmapped_network_rows, prune_exchange_assets_to_current_markets)
+                 build_unmapped_network_rows, prune_exchange_assets_to_current_markets,
+                 validate_market_ticker_snapshot)
 
 
 class MarketListingChangeTests(unittest.TestCase):
@@ -69,6 +70,25 @@ class MarketListingChangeTests(unittest.TestCase):
     def test_combined_list_deduplicates_within_each_exchange(self):
         rows = build_unmapped_network_rows(["ABC / Chain", "ABC / Chain"], ["ABC / Chain"])
         self.assertEqual(len(rows), 2)
+
+    def test_rejects_tiny_snapshot_before_it_can_be_used_as_delisting_evidence(self):
+        previous = {f"COIN{i}" for i in range(250)}
+        current = {"BTC", "ETH", "XRP"}
+        with self.assertRaisesRegex(ValueError, "비정상적으로 적습니다"):
+            validate_market_ticker_snapshot("업비트", previous, current)
+
+    def test_rejects_sudden_market_snapshot_drop_and_preserves_previous_set(self):
+        previous = {f"COIN{i}" for i in range(250)}
+        current = set(list(previous)[:150])
+        with self.assertRaisesRegex(ValueError, "상장 목록 급감"):
+            validate_market_ticker_snapshot("빗썸", previous, current)
+        self.assertEqual(len(previous), 250)
+
+    def test_accepts_normal_market_snapshot_with_small_changes(self):
+        previous = {f"COIN{i}" for i in range(250)}
+        current = set(list(previous)[:245]) | {"NEW1", "NEW2"}
+        validated = validate_market_ticker_snapshot("업비트", previous, current)
+        self.assertEqual(validated, current)
 
     def test_delisting_prunes_only_the_selected_exchange_assets(self):
         chains = [{
