@@ -1786,7 +1786,7 @@ class App:
         self.tree.pack(fill="both",expand=True,padx=10,pady=10)
         self.tree.tag_configure("halt",foreground="#b00020")
         self.tree.tag_configure("halt_suspected",foreground="#ffffff",background="#1976d2")
-        self.tree.tag_configure("halt_unconfirmed",foreground="#14532d",background="#bbf7d0")
+        self.tree.tag_configure("halt_unconfirmed",foreground="#581c87",background="#e9d5ff")
         self.tree.tag_configure("halt_confirmed",foreground="#ffffff",background="#b00020")
         self.tree.tag_configure("ok",foreground="#167c3a")
         self.tree.tag_configure("unmapped",foreground="#9a5b00")
