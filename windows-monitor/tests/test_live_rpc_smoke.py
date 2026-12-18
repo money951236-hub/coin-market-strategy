@@ -44,6 +44,53 @@ class ConfiguredRpcIdentityProbeTests(unittest.TestCase):
         self.assertEqual(height_probe.call_args.kwargs["expected_network_id"], "initia-1")
 
 
+
+
+
+class EvmChainIdentityProbeTests(unittest.TestCase):
+    class FakeIdentityResponse:
+        status_code = 200
+        def __init__(self, chain_id):
+            self.chain_id = chain_id
+        def raise_for_status(self):
+            return None
+        def json(self):
+            return {"jsonrpc": "2.0", "id": 1, "result": self.chain_id}
+
+    class FakeClient:
+        def __init__(self, chain_id):
+            self.chain_id = chain_id
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            return False
+        def post(self, *args, **kwargs):
+            return EvmChainIdentityProbeTests.FakeIdentityResponse(self.chain_id)
+
+    def test_evm_rpc_without_expected_id_is_reported_unverified_not_verified(self):
+        chain = {
+            "chain_id": "example_evm", "name": "Example EVM", "ticker": "EX",
+            "rpc_type": "evm", "rpc_endpoints": ["https://rpc.example"],
+        }
+        with patch.object(live_rpc_smoke.httpx, "Client", return_value=self.FakeClient("0x89")), \
+             patch.object(live_rpc_smoke.app, "rpc_height", return_value=12345):
+            _, endpoints = live_rpc_smoke.probe(chain)
+        self.assertTrue(endpoints[0]["ok"])
+        self.assertEqual(endpoints[0]["actual_chain_id"], 137)
+        self.assertIsNone(endpoints[0]["chain_id_verified"])
+        self.assertEqual(endpoints[0]["chain_identity_status"], "unverified_expected_id_missing")
+
+    def test_evm_rpc_with_wrong_expected_id_is_rejected(self):
+        chain = {
+            "chain_id": "example_evm", "name": "Example EVM", "ticker": "EX",
+            "rpc_type": "evm", "expected_chain_id": 1,
+            "rpc_endpoints": ["https://rpc.example"],
+        }
+        with patch.object(live_rpc_smoke.httpx, "Client", return_value=self.FakeClient("0x89")):
+            _, endpoints = live_rpc_smoke.probe(chain)
+        self.assertFalse(endpoints[0]["ok"])
+        self.assertIn("Wrong chain ID", endpoints[0]["error"])
+
 class InitiaRpcCandidateTests(unittest.TestCase):
     def test_initia_candidates_are_diagnostic_only_and_not_configured(self):
         candidates = live_rpc_smoke.initia_rpc_candidates()
