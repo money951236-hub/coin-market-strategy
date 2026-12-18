@@ -1640,7 +1640,8 @@
         "HIVE"
       ],
       "stall_multiplier": 5,
-      "minimum_stall_seconds": 90
+      "minimum_stall_seconds": 90,
+      "explorer_url": "https://hiveblocks.com"
     },
     {
       "chain_id": "ontology",
@@ -1922,7 +1923,8 @@
         "VAULTA"
       ],
       "stall_multiplier": 5,
-      "minimum_stall_seconds": 60
+      "minimum_stall_seconds": 60,
+      "explorer_url": "https://unicove.com/en/vaulta/network"
     },
     {
       "chain_id": "casper",
@@ -2094,7 +2096,8 @@
       ],
       "stall_multiplier": 10,
       "minimum_stall_seconds": 60,
-      "expected_chain_id": 1480
+      "expected_chain_id": 1480,
+      "explorer_url": "https://vanascan.io"
     },
     {
       "chain_id": "map_protocol",
@@ -2160,7 +2163,8 @@
         "ARK"
       ],
       "stall_multiplier": 5,
-      "minimum_stall_seconds": 180
+      "minimum_stall_seconds": 180,
+      "explorer_url": "https://live.arkscan.io"
     },
     {
       "chain_id": "siacoin",
