@@ -1363,6 +1363,7 @@ class Monitor(threading.Thread):
         last_upbit_page_refresh = -UPBIT_PUBLIC_REFRESH_SECONDS
         upbit_status_future = None
         upbit_market_tickers = set()
+        upbit_market_ready = False
         upbit_mapping_ready = False
         bithumb_mapping_ready = False
         upbit_coverage_text = "업비트 공개 네트워크 정보 확인 대기"
@@ -1381,6 +1382,8 @@ class Monitor(threading.Thread):
                 if upbit_status_future is not None and upbit_status_future.done():
                     try:
                         public_rows = upbit_status_future.result()
+                        if not upbit_market_ready:
+                            raise ValueError("최신 업비트 상장 목록이 확인되지 않아 네트워크 매핑을 보류합니다.")
                         upbit_summary = apply_upbit_public_wallet_status(
                             public_rows, upbit_market_tickers, self.chains
                         )
@@ -1395,14 +1398,17 @@ class Monitor(threading.Thread):
                             upbit_coverage_text, upbit_summary["unmapped_pairs"]
                         )))
                     except Exception as page_exc:
+                        upbit_mapping_ready = False
                         self.events.put(("info", None,
-                            f"업비트 공개 네트워크 페이지 조회 실패 · 기존 RPC 감시는 계속됩니다 · {str(page_exc)[:100]}"))
+                            f"업비트 공개 네트워크 페이지 조회 실패 · 업비트 단독 감시 보류 · {str(page_exc)[:100]}"))
                     upbit_status_future = None
-                if (upbit_status_future is None and upbit_market_tickers
+                if (upbit_status_future is None and upbit_market_ready and upbit_market_tickers
                         and now_mono - last_upbit_page_refresh >= UPBIT_PUBLIC_REFRESH_SECONDS):
                     upbit_status_future = upbit_page_pool.submit(fetch_upbit_public_wallet_status, 35)
                     last_upbit_page_refresh = now_mono
-                if now_mono - last_mapping_refresh >= MARKET_REFRESH_SECONDS:
+                if (now_mono - last_mapping_refresh >= MARKET_REFRESH_SECONDS
+                        or ((not upbit_mapping_ready or not bithumb_mapping_ready)
+                            and now_mono - last_mapping_refresh >= 60)):
                     # Refresh Upbit markets independently; a Bithumb API outage
                     # must not block the Upbit listing snapshot.
                     upbit_assets = None
@@ -1423,13 +1429,18 @@ class Monitor(threading.Thread):
                         if not fresh_upbit_tickers:
                             raise ValueError("업비트 현재 거래지원 종목이 비어 있습니다.")
                         upbit_market_tickers = fresh_upbit_tickers
+                        upbit_market_ready = True
+                        upbit_mapping_ready = False
+                        last_upbit_page_refresh = now_mono - UPBIT_PUBLIC_REFRESH_SECONDS
                         prune_exchange_assets_to_current_markets(
                             self.chains, "Upbit", upbit_market_tickers
                         )
                         upbit_assets = len(upbit_market_tickers)
                     except Exception as upbit_market_exc:
+                        upbit_market_ready = False
+                        upbit_mapping_ready = False
                         self.events.put(("info", None,
-                            f"업비트 현재 상장 목록 조회 실패 · 마지막 정상 목록 유지 · {str(upbit_market_exc)[:80]}"))
+                            f"업비트 현재 상장 목록 조회 실패 · 업비트 단독 감시 보류 · {str(upbit_market_exc)[:80]}"))
                     try:
                         bithumb_market_response = self.client.get(
                             "https://api.bithumb.com/v1/market/all",
@@ -1472,8 +1483,8 @@ class Monitor(threading.Thread):
                             "거래소 매핑 현황 갱신 완료 · 미확인 자산은 자동으로 감시 완료 처리하지 않습니다."))
                     except Exception as mapping_exc:
                         # Fail closed for Bithumb-only chains when the latest
-                        # network mapping could not be validated. Upbit-mapped
-                        # chains remain eligible through their own ready flag.
+                        # network mapping could not be validated. Upbit remains
+                        # independently eligible only with a fresh market + page snapshot.
                         bithumb_mapping_ready = False
                         self.events.put(("info", None,
                             f"빗썸 공개 네트워크 연결 조회 실패 · 빗썸 단독 매핑 감시 보류 · {str(mapping_exc)[:100]}"))
