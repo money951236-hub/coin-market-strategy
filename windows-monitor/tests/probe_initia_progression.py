@@ -95,7 +95,13 @@ def main() -> int:
                 "height_consensus": summarize_rpc_endpoint_heights(endpoints),
                 "endpoints": endpoints,
             })
-        rest_samples = [probe_initia_rest_endpoint(provider, endpoint) for provider, endpoint in rest_targets]
+        # Query both REST mirrors concurrently so six one-minute samples fit
+        # comfortably inside the GitHub Actions step timeout.
+        with concurrent.futures.ThreadPoolExecutor(max_workers=len(rest_targets)) as pool:
+            rest_samples = list(pool.map(
+                lambda target: probe_initia_rest_endpoint(*target),
+                rest_targets,
+            ))
         observations["initia_rest_diagnostics"].append({
             "sample_number": sample_number,
             "sampled_at_utc": datetime.now(timezone.utc).isoformat(),
