@@ -270,3 +270,22 @@ class CurrentMarketPruningTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             app.prune_exchange_assets_to_current_markets(chains, "Upbit", set())
         self.assertEqual(chains[0]["upbit_assets"], {"LIVE"})
+
+class BithumbAliasCatalogIntegrityTests(unittest.TestCase):
+    def test_every_curated_bithumb_network_alias_targets_an_existing_chain(self):
+        chains_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = __import__("json").loads(chains_path.read_text(encoding="utf-8"))["chains"]
+        chain_ids = {chain["chain_id"] for chain in chains}
+        missing = sorted(set(app.NETWORK_ALIASES.values()) - chain_ids)
+        self.assertEqual(missing, [])
+
+    def test_ambiguous_network_identifiers_remain_excluded_from_ticker_fallback(self):
+        for network_type in app.NETWORK_TYPES_REQUIRING_REVIEW:
+            with self.subTest(network_type=network_type):
+                chains = [{"chain_id": "example", "ticker": network_type}]
+                result = app.apply_bithumb_asset_networks({
+                    "status": "0000",
+                    "data": [{"currency": "ASSET", "net_type": network_type}],
+                }, chains, {"ASSET"})
+                self.assertEqual(result["mapped_pair_count"], 0)
+                self.assertNotIn("bithumb_assets", chains[0])
