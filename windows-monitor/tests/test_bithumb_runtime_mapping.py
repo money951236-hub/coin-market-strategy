@@ -80,12 +80,12 @@ class BithumbRuntimeMappingTests(unittest.TestCase):
 
     def test_unlisted_net_type_is_not_guessed_from_unique_catalog_ticker(self):
         chains = [
-            {"chain_id": "cardano", "ticker": "ADA"},
+            {"chain_id": "cardano", "ticker": "ONLYTICKER"},
             {"chain_id": "ethereum", "ticker": "ETH"},
         ]
         result = app.apply_bithumb_asset_networks({
             "status": "0000",
-            "data": [{"currency": "USDT", "net_type": "ADA"}],
+            "data": [{"currency": "USDT", "net_type": "ONLYTICKER"}],
         }, chains, {"USDT"})
         self.assertEqual(result["mapped_pair_count"], 0)
         self.assertEqual(result["unmapped_pair_count"], 1)
