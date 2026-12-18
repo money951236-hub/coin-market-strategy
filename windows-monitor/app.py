@@ -1185,7 +1185,7 @@ def describe_market_listing_changes(exchange, previous_tickers, current_tickers)
         parts.append("신규 상장: " + ", ".join(added))
     if removed:
         parts.append("거래지원 종료: " + ", ".join(removed))
-    return "\\n".join(parts)
+    return "\n".join(parts)
 \ndef apply_upbit_public_wallet_status(rows, market_tickers, chains):
     """Attach Upbit assets and per-asset advisory block states to mapped chains."""
     if not isinstance(rows, list):
