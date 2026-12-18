@@ -1107,6 +1107,18 @@ def apply_upbit_public_wallet_status(rows, market_tickers, chains):
                     group["wallet_states"].add(str(wallet_state).lower())
     if not observed_pairs:
         raise ValueError("업비트 공개 입출금 현황과 상장 종목의 일치 항목이 없습니다.")
+    # A partially rendered public page can still contain more than 100 rows.
+    # Require broad coverage of the current market list before replacing the
+    # last known-good mapping; the live page probe currently covers all assets.
+    market_coverage = len(by_currency) / len(market)
+    if market_coverage < 0.95:
+        missing = sorted(market - by_currency)
+        preview = ", ".join(missing[:12])
+        raise ValueError(
+            "업비트 공개 현황 페이지가 현재 상장 종목을 충분히 포함하지 않아 "
+            f"기존 감시 연결을 보존합니다. 확인 {len(by_currency)}/{len(market)} "
+            f"({market_coverage:.1%}), 누락 예시: {preview}"
+        )
     # Commit the new snapshot only after the source has passed validation.
     # A transient empty/stale page must not erase the last known-good scope.
     for chain in chains:
@@ -1145,6 +1157,8 @@ def apply_upbit_public_wallet_status(rows, market_tickers, chains):
             }
     return {
         "asset_count": len(by_currency),
+        "market_asset_count": len(market),
+        "market_coverage_ratio": round(market_coverage, 4),
         "pair_count": len(observed_pairs),
         "mapped_pair_count": len(mapped_pairs),
         "unmapped_pair_count": len(unmapped_pairs),
