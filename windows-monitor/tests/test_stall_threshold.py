@@ -101,6 +101,10 @@ class StallThresholdTests(unittest.TestCase):
             app.stall_threshold_minutes({"avg_block_time": 2, "stall_multiplier": 3}),
             10,
         )
+        self.assertEqual(
+            app.stall_threshold_minutes({"avg_block_time": 601, "stall_multiplier": 3}),
+            31,
+        )
 
 
 if __name__ == "__main__":
