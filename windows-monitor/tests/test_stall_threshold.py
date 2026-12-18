@@ -106,6 +106,11 @@ class StallThresholdTests(unittest.TestCase):
         self.assertIsNone(app.next_stall_alert_stage(5399, 3, 1, threshold))
         self.assertEqual(app.next_stall_alert_stage(5400, 3, 1, threshold), 2)
 
+    def test_second_alert_threshold_rounds_exact_seconds_not_rounded_minutes(self):
+        chain = {"avg_block_time": 601, "stall_multiplier": 3}
+        self.assertEqual(app.stall_threshold_seconds(chain), 1803)
+        self.assertEqual(app.stall_second_threshold_minutes(chain), 61)
+
     def test_alert_threshold_display_uses_chain_specific_minutes(self):
         self.assertEqual(
             app.stall_threshold_minutes({"avg_block_time": 900, "stall_multiplier": 3}),
