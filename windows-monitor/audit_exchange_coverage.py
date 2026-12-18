@@ -436,12 +436,9 @@ def map_bithumb_network_identifiers(identifiers, chains):
         elif target in by_id:
             chain_ids, chain_id, status = [target], target, 'matched_explicit_network_type'
         else:
-            matches = [c for c in chains if code in {str(x).upper() for x in [c.get('ticker'), *(c.get('tickers_affected') or [])] if x}]
-            exact = [c for c in chains if normalize_name(c.get('name')) == normalize_name(name)]
-            if len(exact) == 1: matches = exact
-            chain_id = matches[0]['chain_id'] if len(matches) == 1 else None
-            chain_ids = [chain_id] if chain_id else []
-            status = 'matched_unique_catalog_ticker' if chain_id else ('ambiguous' if matches else 'unresolved')
+            # The exchange's network identifier must have an explicit curated
+            # mapping. Catalog ticker/name coincidence is not authoritative.
+            chain_id, chain_ids, status = None, [], 'unresolved'
         rows.append({'net_type': code, 'net_name': name, 'chain_id': chain_id,
                      'chain_ids': chain_ids, 'mapping_status': status})
     return rows
