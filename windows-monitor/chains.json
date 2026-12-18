@@ -889,7 +889,8 @@
       "expected_chain_id": 252,
       "rpc_endpoint_providers": {
         "https://fraxtal-rpc.publicnode.com": "publicnode_allnodes"
-      }
+      },
+      "explorer_url": "https://fraxscan.com"
     },
     {
       "chain_id": "ronin",
@@ -925,7 +926,8 @@
       ],
       "stall_multiplier": 4,
       "minimum_stall_seconds": 90,
-      "expected_chain_id": 47805
+      "expected_chain_id": 47805,
+      "explorer_url": "https://scan.rei.network"
     },
     {
       "chain_id": "ethereum_pow",
@@ -976,7 +978,8 @@
       "expected_chain_id": 1750,
       "rpc_endpoint_providers": {
         "https://metall2.drpc.org": "drpc_gateway"
-      }
+      },
+      "explorer_url": "https://explorer.metall2.com"
     },
     {
       "chain_id": "osmosis",
@@ -1090,7 +1093,8 @@
       "confidence_note": "Chain ID 480 verified and block progression observed across three samples on thirdweb and dRPC on 2026-12-17 UTC. Runtime verifies chain ID before each height read; public RPC providers may still fail independently.",
       "rpc_endpoint_providers": {
         "https://worldchain.drpc.org": "drpc_gateway"
-      }
+      },
+      "explorer_url": "https://worldchain-mainnet.explorer.alchemy.com"
     },
     {
       "chain_id": "bob",
@@ -1110,7 +1114,8 @@
       "expected_chain_id": 60808,
       "rpc_endpoint_providers": {
         "https://bob.drpc.org": "drpc_gateway"
-      }
+      },
+      "explorer_url": "https://explorer.gobob.xyz"
     },
     {
       "chain_id": "chiliz",
@@ -1243,7 +1248,8 @@
       "rpc_endpoint_providers": {
         "https://avail-rpc.publicnode.com": "publicnode_allnodes",
         "https://avail.api.onfinality.io/public": "onfinality"
-      }
+      },
+      "explorer_url": "https://explorer.avail.so/#/explorer"
     },
     {
       "chain_id": "polymesh",
