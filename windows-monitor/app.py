@@ -825,13 +825,15 @@ def rpc_agreement_confidence(responding, agreeing, provider_independence_verifie
     return "단일 RPC만 응답 · 체인 중단 미확정, 공급자 장애 가능성 있음"
 
 def rpc_provider_audit(chain, responding=None):
-    """Only verify operator diversity when every configured endpoint is mapped to a distinct known provider."""
+    """Verify operator diversity only for direct, identified operators; gateways are not operator identities."""
     endpoints = list(chain.get("rpc_endpoints", []))
     providers = chain.get("rpc_endpoint_providers", {})
-    known = [providers.get(endpoint) for endpoint in endpoints]
-    known_count = sum(1 for provider in known if provider)
-    unique_count = len(set(provider for provider in known if provider))
-    unknown_count = len(endpoints) - known_count
+    labels = [providers.get(endpoint) for endpoint in endpoints]
+    known_count = sum(1 for label in labels if label)
+    direct_operators = [label for label in labels if label and label != "drpc_gateway"]
+    unique_count = len(set(direct_operators))
+    gateway_count = sum(1 for label in labels if label == "drpc_gateway")
+    unknown_count = len(endpoints) - known_count + gateway_count
     all_responding = responding is not None and responding == len(endpoints)
     verified = (
         len(endpoints) >= 2
@@ -844,6 +846,7 @@ def rpc_provider_audit(chain, responding=None):
         "known_provider_count": known_count,
         "unique_provider_count": unique_count,
         "unknown_endpoint_count": unknown_count,
+        "gateway_endpoint_count": gateway_count,
         "independence_verified": verified,
     }
 
