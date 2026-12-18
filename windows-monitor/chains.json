@@ -2614,7 +2614,8 @@
       ],
       "stall_multiplier": 20,
       "minimum_stall_seconds": 180,
-      "progress_label": "서브넷 블록 높이"
+      "progress_label": "서브넷 블록 높이",
+      "explorer_url": "https://dashboard.internetcomputer.org/network/subnet/tdb26-jop6k-aogll-7ltgs-eruif-6kk7m-qpktf-gdiqx-mxtrf-vb5e6-eqe"
     },
     {
       "chain_id": "ardor",
