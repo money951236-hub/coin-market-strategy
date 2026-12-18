@@ -28,7 +28,7 @@ class ChainRowDisplayTests(unittest.TestCase):
     def test_halt_colors_only_apply_to_suspicion_and_confirmation(self):
         self.assertEqual(app.halt_row_tag("블록 생성 중단 의심"), "halt_suspected")
         self.assertEqual(app.halt_row_tag("블록 생성 중단 확정"), "halt_confirmed")
-        self.assertEqual(app.halt_row_tag("블록 지연 · 중단 미확정"), "halt_suspected")
+        self.assertEqual(app.halt_row_tag("블록 지연 · 중단 미확정"), "halt_unconfirmed")
         self.assertEqual(app.halt_row_tag("블록 진행 확인"), "")
 
     def test_stage_two_unconfirmed_stall_stays_above_normal_rows(self):
