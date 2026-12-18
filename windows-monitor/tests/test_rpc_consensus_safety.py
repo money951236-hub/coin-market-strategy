@@ -349,5 +349,48 @@ class HaltConfirmationEvidenceTests(unittest.TestCase):
         self.assertTrue(app.halt_confirmation_verified(four_endpoint_chain, responding=4, agreeing=3))
 
 
+class VerifiedConfiguredRpcOperatorTests(unittest.TestCase):
+    def test_documented_operator_labels_enable_only_distinct_provider_quorums(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        expected = {
+            "axelar": {
+                "https://axelar-rpc.qubelabs.io": "qubelabs",
+                "https://axelar.publicnode.com": "publicnode_allnodes",
+            },
+            "terra_phoenix": {
+                "https://terra-rpc.publicnode.com": "publicnode_allnodes",
+                "https://terra-rpc.polkachu.com": "polkachu",
+                "https://rpc.lavenderfive.com/terra2": "lavenderfive",
+            },
+            "hippo": {
+                "https://rpc.hippo.nodestake.org": "nodestake",
+                "https://hippo-rpc.polkachu.com": "polkachu",
+                "https://hippo-mainnet-rpc.shazoes.xyz": "shazoes",
+                "https://hippo.rpc.nodeshub.online": "nodeshub",
+            },
+        }
+        by_id = {chain["chain_id"]: chain for chain in chains}
+        for chain_id, expected_labels in expected.items():
+            with self.subTest(chain_id=chain_id):
+                chain = by_id[chain_id]
+                self.assertEqual(chain["rpc_endpoint_providers"], expected_labels)
+                self.assertTrue(
+                    app.rpc_provider_audit(
+                        chain, responding=len(chain["rpc_endpoints"])
+                    )["independence_verified"]
+                )
+
+    def test_provider_registry_never_labels_an_endpoint_outside_chain_config(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        for chain in chains:
+            with self.subTest(chain_id=chain["chain_id"]):
+                self.assertLessEqual(
+                    set(chain.get("rpc_endpoint_providers", {})),
+                    set(chain.get("rpc_endpoints", [])),
+                )
+
+
 if __name__ == "__main__":
     unittest.main()
