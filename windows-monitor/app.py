@@ -1624,10 +1624,15 @@ def load_market_ticker_snapshots(path=MARKET_SNAPSHOT_FILE, minimum_tickers=100)
         }
         if len(tickers) >= int(minimum_tickers):
             restored[exchange] = tickers
-    if not restored:
-        backup_payload = _load_json_with_backup(Path(path).with_name(Path(path).name + ".bak"))
-        if backup_payload and backup_payload is not payload:
+    # If one exchange's entry is missing or damaged, recover only that
+    # exchange from the backup without replacing a valid current entry.
+    if len(restored) < 2:
+        backup_path = Path(path).with_name(Path(path).name + ".bak")
+        backup_payload = _load_json_with_backup(backup_path)
+        if isinstance(backup_payload, dict):
             for exchange in ("Upbit", "Bithumb"):
+                if exchange in restored:
+                    continue
                 raw = backup_payload.get(exchange)
                 if isinstance(raw, list):
                     tickers = {str(value).strip().upper() for value in raw if isinstance(value, str) and value.strip()}
@@ -1674,6 +1679,20 @@ def load_chain_height_baselines(path=CHAIN_HEIGHTS_FILE):
             continue
         if height >= 0:
             restored[chain_id.strip()] = height
+    if not restored:
+        backup_path = Path(path).with_name(Path(path).name + ".bak")
+        backup_payload = _load_json_with_backup(backup_path)
+        backup_heights = backup_payload.get("heights") if isinstance(backup_payload, dict) else None
+        if isinstance(backup_heights, dict):
+            for chain_id, value in backup_heights.items():
+                if not isinstance(chain_id, str) or not chain_id.strip() or isinstance(value, bool):
+                    continue
+                try:
+                    height = int(value)
+                except (TypeError, ValueError, OverflowError):
+                    continue
+                if height >= 0:
+                    restored[chain_id.strip()] = height
     return restored
 
 
