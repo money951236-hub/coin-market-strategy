@@ -45,6 +45,34 @@ class RpcConsensusSummaryTests(unittest.TestCase):
         self.assertEqual(state["stalls"], 8)
         self.assertEqual(state["rollback_candidate_observations"], 0)
 
+    def test_accepting_verified_reorg_does_not_reset_stall_alert_cycle(self):
+        state = {
+            "height": 2000,
+            "changed": 456.0,
+            "stalls": 80,
+            "halt": True,
+            "confirmed": True,
+            "alert_stage": 2,
+            "halt_independence_verified": False,
+            "initial_tip_timestamp": 1700000000,
+            "initial_tip_age_seconds": 900,
+            "rollback_candidate_height": 1990,
+            "rollback_candidate_observations": 3,
+        }
+        previous = app.adopt_verified_reorg_height(state, 1992)
+        self.assertEqual(previous, 2000)
+        self.assertEqual(state["height"], 1992)
+        self.assertEqual(state["changed"], 456.0)
+        self.assertEqual(state["stalls"], 80)
+        self.assertTrue(state["halt"])
+        self.assertTrue(state["confirmed"])
+        self.assertEqual(state["alert_stage"], 2)
+        self.assertFalse(state["halt_independence_verified"])
+        self.assertEqual(state["initial_tip_timestamp"], 1700000000)
+        self.assertEqual(state["initial_tip_age_seconds"], 900)
+        self.assertNotIn("rollback_candidate_height", state)
+        self.assertEqual(state["rollback_candidate_observations"], 0)
+
     def test_single_rpc_lower_tip_cannot_accumulate_reorg_confirmation(self):
         state = {"height": 2000, "changed": 456.0, "stalls": 3}
         for _ in range(5):
