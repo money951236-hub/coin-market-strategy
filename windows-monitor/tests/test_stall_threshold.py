@@ -158,6 +158,17 @@ class StallAlertCycleRegressionTests(unittest.TestCase):
 
 
 class RpcGapAlertSequenceRegressionTests(unittest.TestCase):
+    def test_forward_progress_after_rpc_gap_closes_alert_without_claiming_exact_recovery_time(self):
+        detail = app.recovery_event_detail("높이", 501, 900, True)
+        self.assertIn("높이 갱신: 501", detail)
+        self.assertIn("RPC 관측 공백", detail)
+        self.assertIn("정확한 복구 시각 미확인", detail)
+        self.assertNotIn("관측 중단 900초", detail)
+
+    def test_forward_progress_without_rpc_gap_keeps_measured_recovery_duration(self):
+        detail = app.recovery_event_detail("높이", 501, 900, False)
+        self.assertEqual(detail, "높이 갱신: 501 / 관측 중단 900초")
+
     def test_stage_two_fires_once_after_stage_one_and_same_height_rpc_recovery(self):
         # Stage one has already been shown. Closing its popup is UI-only:
         # it must not mutate alert_stage or the stall clock.
