@@ -173,6 +173,30 @@ class InitiaRestDiagnosticTests(unittest.TestCase):
     def test_missing_rest_height_is_not_treated_as_success(self):
         self.assertEqual(probe_initia_progression.parse_initia_rest_block({"block": {}}), (None, None))
 
+class BithumbNetworkFamilyMappingTests(unittest.TestCase):
+    def test_qkc_family_is_counted_as_mapped_to_root_and_eight_shards(self):
+        config = json.loads((ROOT / "chains.json").read_text(encoding="utf-8"))
+        chains = config["chains"]
+        rows = live_rpc_smoke.map_bithumb_network_catalog(
+            [{"net_type": "QKC", "net_name": "QuarkChain"}], chains
+        )
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["mapping_status"], "mapped_network_family")
+        self.assertEqual(
+            set(rows[0]["chain_ids"]),
+            {"qkc_root", *(f"qkc_shard_{i}" for i in range(8))},
+        )
+        self.assertIsNone(rows[0]["chain_id"])
+
+    def test_unknown_network_identifier_remains_unmapped(self):
+        config = json.loads((ROOT / "windows-monitor" / "chains.json").read_text(encoding="utf-8"))
+        rows = live_rpc_smoke.map_bithumb_network_catalog(
+            [{"net_type": "UNKNOWN_NETWORK", "net_name": "Unknown"}], config["chains"]
+        )
+        self.assertEqual(rows[0]["mapping_status"], "unmapped")
+        self.assertEqual(rows[0]["chain_ids"], [])
+
+
 class ProgressionTargetTests(unittest.TestCase):
     def test_quarkchain_root_and_all_eight_shards_are_repeatedly_sampled(self):
         config = json.loads((ROOT / "chains.json").read_text(encoding="utf-8"))
