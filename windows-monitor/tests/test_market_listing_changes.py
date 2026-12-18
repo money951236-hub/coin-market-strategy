@@ -141,12 +141,12 @@ class MarketSnapshotConfirmationTests(unittest.TestCase):
         previous = {f"C{i}" for i in range(200)}
         candidate = {f"C{i}" for i in range(120)}
         accepted, pending, count, notice = confirm_market_ticker_snapshot("업비트", previous, candidate)
-        self.assertIsNone(accepted)
+        self.assertEqual(accepted, previous)
         self.assertEqual(pending, candidate)
         self.assertEqual(count, 1)
         self.assertIn("1/3회", notice)
         accepted, pending, count, notice = confirm_market_ticker_snapshot("업비트", previous, candidate, pending, count)
-        self.assertIsNone(accepted)
+        self.assertEqual(accepted, previous)
         self.assertEqual(pending, candidate)
         self.assertEqual(count, 2)
         self.assertIn("2/3회", notice)
@@ -161,9 +161,9 @@ class MarketSnapshotConfirmationTests(unittest.TestCase):
         first = {f"C{i}" for i in range(130)}
         second = {f"C{i}" for i in range(125)}
         accepted, pending, count, _ = confirm_market_ticker_snapshot("빗썸", previous, first)
-        self.assertIsNone(accepted)
+        self.assertEqual(accepted, previous)
         accepted, pending, count, notice = confirm_market_ticker_snapshot("빗썸", previous, second, pending, count)
-        self.assertIsNone(accepted)
+        self.assertEqual(accepted, previous)
         self.assertEqual(pending, second)
         self.assertEqual(count, 1)
         self.assertIn("1/3회", notice)
@@ -177,11 +177,11 @@ class MarketSnapshotConfirmationTests(unittest.TestCase):
         previous = {f"C{i}" for i in range(200)}
         candidate = {f"C{i}" for i in range(120)}
         accepted, pending, count, _ = confirm_market_ticker_snapshot("업비트", previous, candidate)
-        self.assertIsNone(accepted)
+        self.assertEqual(accepted, previous)
         self.assertEqual(count, 1)
         alternate = {f"C{i}" for i in range(121)}
         accepted, pending, count, _ = confirm_market_ticker_snapshot("업비트", previous, alternate, pending, count)
-        self.assertIsNone(accepted)
+        self.assertEqual(accepted, previous)
         self.assertEqual(pending, alternate)
         self.assertEqual(count, 1)
 
