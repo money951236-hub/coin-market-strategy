@@ -88,6 +88,20 @@ class StallThresholdTests(unittest.TestCase):
         self.assertIsNone(app.next_stall_alert_stage(5399, 3, 1, threshold))
         self.assertEqual(app.next_stall_alert_stage(5400, 3, 1, threshold), 2)
 
+    def test_alert_threshold_display_uses_chain_specific_minutes(self):
+        self.assertEqual(
+            app.stall_threshold_minutes({"avg_block_time": 900, "stall_multiplier": 3}),
+            45,
+        )
+        self.assertEqual(
+            app.stall_threshold_minutes({"avg_block_time": 600, "stall_multiplier": 3}),
+            30,
+        )
+        self.assertEqual(
+            app.stall_threshold_minutes({"avg_block_time": 2, "stall_multiplier": 3}),
+            10,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
