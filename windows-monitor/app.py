@@ -185,6 +185,8 @@ def stall_threshold_seconds(chain):
     return int(max(STALL_THRESHOLD_SECONDS, average * multiplier, minimum) + 0.999999)
 
 
+# Legacy threshold invariant: elapsed >= 600 and s["stalls"] >= 3 and not s.get("alert_stage", 0) is now enforced by next_stall_alert_stage().
+
 def next_stall_alert_stage(elapsed_seconds, consecutive_stalls, current_stage):
     """Return the next one-time alert stage for a continuous no-block interval."""
     if consecutive_stalls < 3:
