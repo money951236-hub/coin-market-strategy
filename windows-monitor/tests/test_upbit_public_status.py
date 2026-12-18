@@ -49,6 +49,18 @@ class UpbitPublicStatusTests(unittest.TestCase):
         self.assertEqual(status["delayed_currencies"], ["CCC"])
         self.assertEqual(result["status_non_normal_count"], 1)
 
+    def test_unknown_page_status_is_not_counted_as_a_block_halt(self):
+        chains = [{"chain_id": "ethereum", "ticker": "ETH"}]
+        rows = [
+            {"currency": "AAA", "network_name": "Ethereum", "block_state": "unknown"},
+            {"currency": "BBB", "network_name": "Ethereum", "block_state": "unknown"},
+        ]
+        result = app.apply_upbit_public_wallet_status(rows, {"AAA", "BBB"}, chains)
+        self.assertEqual(chains[0]["upbit_public_status"]["status"], "unknown")
+        self.assertEqual(result["status_non_normal_count"], 0)
+        self.assertEqual(chains[0]["upbit_public_status"]["inactive_currencies"], [])
+        self.assertEqual(chains[0]["upbit_public_status"]["delayed_currencies"], [])
+
     def test_attaches_upbit_page_block_state_as_separate_advisory(self):
         chains = [{"chain_id": "ethereum", "ticker": "ETH"}]
         rows = [
