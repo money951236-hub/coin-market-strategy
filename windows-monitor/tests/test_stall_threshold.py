@@ -134,6 +134,23 @@ if __name__ == "__main__":
     unittest.main()
 
 
+    def test_ui_deduplicates_each_alert_stage_until_recovery(self):
+        displayed = {}
+        self.assertTrue(app.claim_halt_alert_stage(displayed, "initia", 1))
+        self.assertFalse(app.claim_halt_alert_stage(displayed, "initia", 1))
+        self.assertTrue(app.claim_halt_alert_stage(displayed, "initia", 2))
+        self.assertFalse(app.claim_halt_alert_stage(displayed, "initia", 2))
+        # A new block recovery clears the cycle; the next stall may alert again.
+        displayed.pop("initia", None)
+        self.assertTrue(app.claim_halt_alert_stage(displayed, "initia", 1))
+
+    def test_ui_alert_stages_are_isolated_per_chain(self):
+        displayed = {}
+        self.assertTrue(app.claim_halt_alert_stage(displayed, "initia", 2))
+        self.assertTrue(app.claim_halt_alert_stage(displayed, "cosmoshub", 2))
+        self.assertFalse(app.claim_halt_alert_stage(displayed, "initia", 2))
+
+
 class StallAlertCycleRegressionTests(unittest.TestCase):
     def test_each_stage_fires_once_until_a_new_block_resets_the_cycle(self):
         # Dismissing the GUI window does not change current_stage; only a new
