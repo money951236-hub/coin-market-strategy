@@ -1045,7 +1045,7 @@ def resolve_exchange_networks(item, chains):
 
 
 def apply_upbit_public_wallet_status(rows, market_tickers, chains):
-    """Attach Upbit assets and its separate, advisory block-status signal to mapped chains."""
+    """Attach Upbit assets and per-asset advisory block states to mapped chains."""
     if not isinstance(rows, list):
         raise ValueError("업비트 공개 입출금 현황 데이터 형식이 올바르지 않습니다.")
     market = {str(ticker).strip().upper() for ticker in (market_tickers or set()) if str(ticker).strip()}
