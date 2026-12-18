@@ -2221,7 +2221,7 @@ class App:
         ttk.Label(root,text="중요: 아래 목록은 프로그램에 등록된 네트워크만 감시합니다. 거래소 상장 코인 전체의 입출금 네트워크가 확인된 것은 아니며, 매핑이 확인되지 않은 코인은 감시 대상에 포함되지 않을 수 있습니다.",wraplength=1040,foreground="#9a5b00",padding=(10,4)).pack(anchor="w")
         cols=("chain","ticker","status","detail")
         self.tree=ttk.Treeview(root,columns=cols,show="headings",height=24)
-        for col,title,width in [("chain","네트워크 / 자산",230),("ticker","티커",100),("status","상태",130),("detail","상세 정보",590)]:
+        for col,title,width in [("chain","네트워크 / 자산",230),("ticker","티커",100),("status","상태",190),("detail","상세 정보",530)]:
             self.tree.heading(col,text=title); self.tree.column(col,width=width,anchor="w")
         self.tree.pack(fill="both",expand=True,padx=10,pady=10)
         self.tree.bind("<Double-1>", self.open_selected_block_explorer)
@@ -2579,7 +2579,12 @@ class App:
                     ordered_rows = []
                     for row_key, row_id in self.rows.items():
                         row_values = self.tree.item(row_id, "values")
-                        row_status = self.active_halt_status.get(row_key, row_values[2] if len(row_values) > 2 else "")
+                        displayed_status = row_values[2] if len(row_values) > 2 else ""
+                        row_status = (
+                            displayed_status
+                            if displayed_status.startswith("공식 ")
+                            else self.active_halt_status.get(row_key, displayed_status)
+                        )
                         row_name = row_values[0] if row_values else ""
                         ordered_rows.append((chain_row_sort_key(row_name, row_status), row_id))
                     for position, (_, row_id) in enumerate(sorted(ordered_rows, key=lambda item: item[0])):
