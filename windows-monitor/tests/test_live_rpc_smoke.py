@@ -30,7 +30,7 @@ class ConfiguredRpcIdentityProbeTests(unittest.TestCase):
             "name": "Initia Mainnet",
             "ticker": "INIT",
             "rpc_type": "tendermint",
-            "expected_network_id": "initia-1",
+            "expected_network_id": "interwoven-1",
             "rpc_endpoints": ["https://rpc.initia.xyz"],
         }
         with patch.object(live_rpc_smoke.httpx, "Client", return_value=FakeClient()), \
@@ -41,7 +41,7 @@ class ConfiguredRpcIdentityProbeTests(unittest.TestCase):
         self.assertIs(returned_chain, chain)
         self.assertTrue(endpoints[0]["ok"])
         self.assertEqual(endpoints[0]["height"], "12345")
-        self.assertEqual(height_probe.call_args.kwargs["expected_network_id"], "initia-1")
+        self.assertEqual(height_probe.call_args.kwargs["expected_network_id"], "interwoven-1")
 
 
 
@@ -105,6 +105,26 @@ class CuratedEvmChainIdConfigTests(unittest.TestCase):
         for chain_id, expected_chain_id in expected.items():
             with self.subTest(chain_id=chain_id):
                 self.assertEqual(chains[chain_id].get("expected_chain_id"), expected_chain_id)
+
+
+class QuarkChainShardChainIdConfigTests(unittest.TestCase):
+    def test_all_eight_mainnet_shards_have_official_chain_ids(self):
+        config = json.loads((ROOT / "chains.json").read_text(encoding="utf-8"))
+        chains = {chain["chain_id"]: chain for chain in config["chains"]}
+        expected = {
+            "qkc_shard_0": 100001, "qkc_shard_1": 100002,
+            "qkc_shard_2": 100003, "qkc_shard_3": 100004,
+            "qkc_shard_4": 100005, "qkc_shard_5": 100006,
+            "qkc_shard_6": 100007, "qkc_shard_7": 100008,
+        }
+        for chain_id, expected_chain_id in expected.items():
+            with self.subTest(chain_id=chain_id):
+                self.assertEqual(chains[chain_id].get("expected_chain_id"), expected_chain_id)
+
+    def test_initia_uses_official_mainnet_network_id(self):
+        config = json.loads((ROOT / "chains.json").read_text(encoding="utf-8"))
+        initia = next(chain for chain in config["chains"] if chain["chain_id"] == "initia")
+        self.assertEqual(initia.get("expected_network_id"), "interwoven-1")
 
 
 class InitiaRpcCandidateTests(unittest.TestCase):
