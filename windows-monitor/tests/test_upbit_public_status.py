@@ -168,6 +168,27 @@ class UpbitPublicStatusTests(unittest.TestCase):
         self.assertEqual(chains[0]["upbit_assets"], {"FIL"})
         self.assertEqual(chains[1]["upbit_assets"], {"FCT2"})
 
+    def test_partial_public_page_does_not_replace_last_known_good_mapping(self):
+        chains = [{"chain_id": "ethereum", "ticker": "ETH", "upbit_assets": {"LIVE"}}]
+        market = {f"COIN{i}" for i in range(100)}
+        rows = [
+            {"currency": f"COIN{i}", "network_name": "Ethereum", "block_state": "normal"}
+            for i in range(50)
+        ]
+        with self.assertRaisesRegex(ValueError, "기존 감시 연결을 보존합니다"):
+            app.apply_upbit_public_wallet_status(rows, market, chains)
+        self.assertEqual(chains[0]["upbit_assets"], {"LIVE"})
+
+    def test_complete_market_coverage_is_reported(self):
+        chains = [{"chain_id": "ethereum", "ticker": "ETH"}]
+        rows = [
+            {"currency": "AAA", "network_name": "Ethereum", "block_state": "normal"},
+            {"currency": "BBB", "network_name": "Ethereum", "block_state": "normal"},
+        ]
+        result = app.apply_upbit_public_wallet_status(rows, {"AAA", "BBB"}, chains)
+        self.assertEqual(result["market_asset_count"], 2)
+        self.assertEqual(result["market_coverage_ratio"], 1.0)
+
     def test_requires_current_market_list_before_mapping(self):
         with self.assertRaises(ValueError):
             app.apply_upbit_public_wallet_status(
