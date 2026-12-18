@@ -736,6 +736,19 @@ class RpcProviderIndependenceTests(unittest.TestCase):
         self.assertFalse(audit["independence_verified"])
         self.assertEqual(audit["unique_provider_count"], 1)
 
+    def test_drpc_gateway_is_not_counted_as_a_direct_node_operator(self):
+        chain = {
+            "rpc_endpoints": ["https://polygon.drpc.org", "https://polygon-bor-rpc.publicnode.com"],
+            "rpc_endpoint_providers": {
+                "https://polygon.drpc.org": "drpc_gateway",
+                "https://polygon-bor-rpc.publicnode.com": "publicnode_allnodes",
+            },
+        }
+        audit = app.rpc_provider_audit(chain, responding=2)
+        self.assertFalse(audit["independence_verified"])
+        self.assertEqual(audit["gateway_endpoint_count"], 1)
+        self.assertEqual(audit["unknown_endpoint_count"], 1)
+
     def test_unannotated_chain_never_claims_independent_operators(self):
         chain = {"rpc_endpoints": ["https://rpc-a.example", "https://rpc-b.example"]}
         self.assertFalse(app.rpc_provider_audit(chain, responding=2)["independence_verified"])
