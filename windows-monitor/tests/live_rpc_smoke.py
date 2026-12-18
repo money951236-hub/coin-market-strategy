@@ -37,7 +37,13 @@ def probe(chain):
                     actual_chain_id = int(identity.json().get("result", "0x0"), 16)
                     if actual_chain_id != int(expected_chain_id):
                         raise ValueError(f"Wrong chain ID: expected {expected_chain_id}, got {actual_chain_id}")
-                height = app.rpc_height(client, rpc_type, endpoint)
+                height = app.rpc_height(
+                    client,
+                    rpc_type,
+                    endpoint,
+                    expected_chain_id=expected_chain_id if rpc_type == "evm" else None,
+                    expected_network_id=chain.get("expected_network_id") if rpc_type == "tendermint" else None,
+                )
                 sampled_at = datetime.now(timezone.utc)
                 endpoint_result = {
                     "endpoint": endpoint, "ok": True, "skipped": False, "height": str(height),
