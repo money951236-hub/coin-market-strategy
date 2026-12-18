@@ -277,6 +277,34 @@ class ExchangeCoverageAuditTests(unittest.TestCase):
         self.assertEqual(report["unresolved_pair_count"], 1)
         self.assertFalse(report["api_key_required"])
 
+    def test_bithumb_asset_network_report_excludes_wallet_only_assets(self):
+        chains = [
+            {"chain_id": "ethereum", "name": "Ethereum", "ticker": "ETH"},
+            {"chain_id": "tron", "name": "Tron", "ticker": "TRX"},
+        ]
+        rows = [
+            {"currency": "USDT", "net_type": "ETH"},
+            {"currency": "USDT", "net_type": "TRX"},
+            {"currency": "OLD", "net_type": "ETH"},
+            {"currency": "OLD2", "net_type": "TRX"},
+        ]
+        report = build_bithumb_asset_network_report(
+            rows, chains, current_market_tickers={"USDT"}
+        )
+        self.assertTrue(report["current_market_intersection_applied"])
+        self.assertEqual(report["current_market_asset_count"], 1)
+        self.assertEqual(report["source_asset_count_before_market_filter"], 3)
+        self.assertEqual(report["source_asset_network_pair_count_before_market_filter"], 4)
+        self.assertEqual(report["excluded_non_market_asset_count"], 2)
+        self.assertEqual(report["excluded_non_market_pair_count"], 2)
+        self.assertEqual(report["asset_count"], 1)
+        self.assertEqual(report["asset_network_pair_count"], 2)
+        self.assertEqual(set(report["assets"]), {"USDT"})
+        self.assertEqual(
+            {(row["currency"], row["net_type"]) for row in report["mappings"]},
+            {("USDT", "ETH"), ("USDT", "TRX")},
+        )
+
     def test_bithumb_public_asset_network_parser_rejects_error_payload(self):
         with self.assertRaises(ValueError):
             parse_bithumb_asset_networks({"status": "5600", "data": []})
