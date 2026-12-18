@@ -185,6 +185,17 @@ def stall_threshold_seconds(chain):
     return int(max(STALL_THRESHOLD_SECONDS, average * multiplier, minimum) + 0.999999)
 
 
+def next_stall_alert_stage(elapsed_seconds, consecutive_stalls, current_stage):
+    """Return the next one-time alert stage for a continuous no-block interval."""
+    if consecutive_stalls < 3:
+        return None
+    if current_stage < 1 and elapsed_seconds >= 600:
+        return 1
+    if current_stage < 2 and elapsed_seconds >= 1200:
+        return 2
+    return None
+
+
 def rpc_height(client, kind, url, headers=None, expected_chain_id=None):
     url = url.rstrip("/")
     if kind == "kissmyhash_compat":
@@ -1598,7 +1609,8 @@ class Monitor(threading.Thread):
                             if s.get("initial_tip_timestamp") is not None else ""
                         )
                         confidence = s.get("halt_confidence")
-                        if elapsed >= 600 and s["stalls"] >= 3 and not s.get("alert_stage", 0):
+                        next_alert_stage = next_stall_alert_stage(elapsed, s["stalls"], s.get("alert_stage", 0))
+                        if next_alert_stage == 1
                             independence_verified = bool(
                                 rpc_provider_audit(c, responding=len(good))["independence_verified"]
                             )
@@ -1614,7 +1626,7 @@ class Monitor(threading.Thread):
                             s["alert_stage"] = 1
                             self.emit("중단 의심",c,f"{metric_label} {height:,} 변화 없음 {elapsed:.0f}초{tip_age_detail} · {confidence}")
                             self.events.put(("halt",c,f"STAGE1|블록 생성 중단 의심 · 10분 이상 블록 없음 · {metric_label} {height:,}{tip_age_detail} · {confidence}"))
-                        elif elapsed >= 1200 and s["stalls"] >= 3 and s.get("alert_stage", 0) < 2:
+                        elif next_alert_stage == 2
                             s["alert_stage"] = 2
                             current_independence = bool(
                                 rpc_provider_audit(c, responding=len(good))["independence_verified"]
