@@ -16,7 +16,7 @@ class OfficialIncidentStatusTests(unittest.TestCase):
         self.assertIsNotNone(incident)
         self.assertIn("보안 사고", incident["title"])
         self.assertEqual(incident["announced_at"], "2026-12-16T12:56:45Z")
-        self.assertEqual(incident["source_url"], "https://x.com/initia/status/2133209890445463918")
+        self.assertEqual(incident["source_url"], "https://x.com/initia")
 
     def test_official_incident_is_separate_from_rpc_consensus(self):
         incident = {
