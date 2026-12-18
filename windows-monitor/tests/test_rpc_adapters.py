@@ -608,6 +608,86 @@ class ICPSubnetBlockHeightTests(unittest.TestCase):
         self.assertEqual(resolved["chain_id"], "icp_nns_subnet")
 
 
+class EvmChainIdentityTests(unittest.TestCase):
+    def test_expected_chain_id_mismatch_rejects_rpc_before_reading_height(self):
+        client = FakeClient(post_response=FakeResponse({"result": "0x1"}))
+        with self.assertRaisesRegex(ValueError, "chain ID mismatch"):
+            app.rpc_height(
+                client, "evm", "https://rpc.example",
+                expected_chain_id=8453,
+            )
+        self.assertEqual(client.last_post_kwargs["json"]["method"], "eth_chainId")
+
+    def test_expected_chain_id_match_allows_block_height_read(self):
+        class SequencedClient:
+            def __init__(self):
+                self.payloads = [
+                    {"result": "0x2105"},
+                    {"result": "0x1234"},
+                ]
+                self.methods = []
+
+            def post(self, url, json):
+                self.methods.append(json["method"])
+                return FakeResponse(self.payloads.pop(0))
+
+        client = SequencedClient()
+        self.assertEqual(
+            app.rpc_height(
+                client, "evm", "https://rpc.example",
+                expected_chain_id=8453,
+            ),
+            4660,
+        )
+        self.assertEqual(client.methods, ["eth_chainId", "eth_blockNumber"])
+
+    def test_verified_exchange_evm_chain_ids_are_present_and_unique(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        by_id = {chain["chain_id"]: chain for chain in chains}
+        expected = {
+            "ethereum_classic": 61,
+            "flare": 14,
+            "taiko": 167000,
+            "manta_pacific": 169,
+            "berachain": 80094,
+            "sonic": 146,
+            "hyperevm": 999,
+            "fraxtal": 252,
+            "ronin": 2020,
+            "metal_l2": 1750,
+            "iotex": 4689,
+            "zircuit": 48900,
+            "megaeth": 4326,
+            "sei_evm": 1329,
+            "bob": 60808,
+            "chiliz": 88888,
+            "astar": 592,
+            "bifrost_network": 3068,
+            "monad": 143,
+            "somnia": 5031,
+            "plasma": 9745,
+            "vana": 1480,
+            "data_network": 1514,
+            "arc": 5042,
+            "stable": 988,
+            "katana": 747474,
+            "rei": 47805,
+            "theta": 361,
+        }
+        for chain_id, expected_chain_id in expected.items():
+            with self.subTest(chain_id=chain_id):
+                self.assertEqual(by_id[chain_id].get("rpc_type"), "evm")
+                self.assertEqual(by_id[chain_id].get("expected_chain_id"), expected_chain_id)
+        values = [
+            chain.get("expected_chain_id")
+            for chain in chains
+            if chain.get("rpc_type") == "evm"
+            and chain.get("expected_chain_id") is not None
+        ]
+        self.assertEqual(len(values), len(set(values)))
+
+
 if __name__ == "__main__":
     unittest.main()
 
