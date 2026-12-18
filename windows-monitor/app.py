@@ -807,6 +807,14 @@ def record_rpc_height_rollback(state, observed_height=None, agreeing=0,
     return {"verified_height": state.get("height"), "accepted": False, "observations": observations}
 
 
+def adopt_verified_reorg_height(state, observed_height):
+    """Adopt a verified lower reorg baseline without pretending block production resumed."""
+    previous_height = state.get("height")
+    state["height"] = int(observed_height)
+    reset_rpc_height_rollback_candidate(state)
+    return previous_height
+
+
 def should_defer_stall_assessment(responding, agreeing):
     """Require a strict endpoint majority; endpoint count is not operator independence."""
     return responding >= 2 and agreeing * 2 <= responding
@@ -1618,10 +1626,11 @@ class Monitor(threading.Thread):
                             independent_quorum=bool(c.get("reorg_quorum_enabled", False)),
                         )
                         if rollback["accepted"]:
-                            previous_height = rollback["verified_height"]
-                            s.update(height=height, changed=now, stalls=0, halt=False, alert_stage=0, halt_independence_verified=False,
-                                     confirmed=False, initial_tip_timestamp=None,
-                                     initial_tip_age_seconds=None, rpc_lost=False)
+                            previous_height = adopt_verified_reorg_height(s, height)
+                            # A lower reorg baseline is not forward block production.
+                            # Preserve changed/stalls/halt/alert_stage until a higher
+                            # block is observed, so dismissing a popup or accepting a
+                            # reorg cannot restart the same stall-alert cycle.
                             self.events.put(("warn",c,f"{metric_label} 복수 RPC 하향 높이 {height:,} 3회 일치 · 기존 {previous_height:,}에서 재구성 기준점 갱신 · 새 블록 진행 확인 대기"))
                         else:
                             verified_height = rollback["verified_height"]
