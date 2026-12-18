@@ -827,6 +827,12 @@ def recover_rpc_gap_state(state, observed_height, now):
         return True
     return False
 
+def recovery_event_detail(metric_label, height, downtime, rpc_was_lost):
+    """Avoid claiming an exact recovery duration when RPC visibility had a gap."""
+    if rpc_was_lost:
+        return f"{metric_label} 갱신: {height:,} / RPC 관측 공백 중 블록 진행 여부 및 정확한 복구 시각 미확인"
+    return f"{metric_label} 갱신: {height:,} / 관측 중단 {downtime:.0f}초"
+
 
 def should_defer_stall_assessment(responding, agreeing):
     """Require a strict endpoint majority; endpoint count is not operator independence."""
@@ -1628,10 +1634,15 @@ class Monitor(threading.Thread):
                                  initial_tip_timestamp=None,initial_tip_age_seconds=None)
                         s.pop("rollback_candidate_height", None)
                         s["rollback_candidate_observations"] = 0
-                        # Do not claim a measured recovery if RPC visibility was lost:
-                        # the chain may have progressed at any point during that gap.
-                        if was and not rpc_was_lost:
-                            self.emit("복구",c,f"{metric_label} 갱신: {height:,} / 관측 중단 {downtime:.0f}초")
+                        # Close any stale halt popup once forward progress is observed.
+                        # If RPC visibility was lost, explicitly avoid claiming an exact
+                        # recovery time or duration because progress may have resumed
+                        # at any point during that observation gap.
+                        if was:
+                            self.emit(
+                                "복구", c,
+                                recovery_event_detail(metric_label, height, downtime, rpc_was_lost),
+                            )
                         self.events.put(("ok",c,f"블록 진행 확인 · {metric_label} {height:,} · {provider_label} {len(good)}/{len(c.get('rpc_endpoints',[]))}"))
                     elif height<s["height"]:
                         # Ignore isolated stale/lower tips. A sustained lower tip agreed
