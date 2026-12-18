@@ -184,6 +184,10 @@ def stall_threshold_seconds(chain):
     minimum = max(0.0, float(chain.get("minimum_stall_seconds", 60) or 60))
     return int(max(STALL_THRESHOLD_SECONDS, average * multiplier, minimum) + 0.999999)
 
+def stall_threshold_minutes(chain):
+    """Return the chain-specific first-alert threshold rounded up to whole minutes."""
+    return int(ceil(stall_threshold_seconds(chain) / 60))
+
 
 # Legacy threshold invariant: elapsed >= 600 and s["stalls"] >= 3 and not s.get("alert_stage", 0) is now enforced by next_stall_alert_stage().
 
@@ -1628,7 +1632,7 @@ class Monitor(threading.Thread):
                             s["halt"] = True
                             s["alert_stage"] = 1
                             self.emit("중단 의심",c,f"{metric_label} {height:,} 변화 없음 {elapsed:.0f}초{tip_age_detail} · {confidence}")
-                            self.events.put(("halt",c,f"STAGE1|블록 생성 중단 의심 · 10분 이상 블록 없음 · {metric_label} {height:,}{tip_age_detail} · {confidence}"))
+                            self.events.put(("halt",c,f"STAGE1|블록 생성 중단 의심 · {stall_threshold_minutes(c)}분 이상 블록 없음 · {metric_label} {height:,}{tip_age_detail} · {confidence}"))
                         elif next_alert_stage == 2:
                             s["alert_stage"] = 2
                             current_independence = bool(
@@ -1638,9 +1642,10 @@ class Monitor(threading.Thread):
                                 current_independence and len(good) >= 2 and agreeing * 2 > len(good)
                             )
                             s["halt_independence_verified"] = confirmed
-                            title = "블록 생성 중단 확정" if confirmed else "블록 생성 20분 지연 · 중단 미확정"
+                            second_threshold_minutes = stall_threshold_minutes(c) * 2
+                            title = "블록 생성 중단 확정" if confirmed else f"블록 생성 {second_threshold_minutes}분 지연 · 중단 미확정"
                             self.emit("중단 확정" if confirmed else "장기 지연",c,f"{metric_label} {height:,} 변화 없음 {elapsed:.0f}초{tip_age_detail} · {confidence or 'RPC 근거 부족'}")
-                            self.events.put(("halt",c,f"STAGE2|{title} · 20분 이상 블록 없음 · {metric_label} {height:,}{tip_age_detail} · {confidence or 'RPC 근거 부족'}"))
+                            self.events.put(("halt",c,f"STAGE2|{title} · {second_threshold_minutes}분 이상 블록 없음 · {metric_label} {height:,}{tip_age_detail} · {confidence or 'RPC 근거 부족'}"))
                         elif s.get("confirmed"):
                             # Retain verified progress status between legitimate block intervals.
                             self.events.put(("ok",c,f"블록 진행 확인 · {metric_label} {height:,} · 다음 블록 대기 중 · {provider_label} {len(good)}/{len(c.get('rpc_endpoints',[]))}"))
