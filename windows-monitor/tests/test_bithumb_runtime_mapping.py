@@ -78,7 +78,7 @@ class BithumbRuntimeMappingTests(unittest.TestCase):
         self.assertNotIn("bithumb_assets", chains[0])
 
 
-    def test_unlisted_net_type_is_not_guessed_from_unique_catalog_ticker(self):
+    def test_unknown_net_type_is_not_guessed_from_unique_catalog_ticker(self):
         chains = [
             {"chain_id": "cardano", "ticker": "ONLYTICKER"},
             {"chain_id": "ethereum", "ticker": "ETH"},
