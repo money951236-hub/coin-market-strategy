@@ -5,7 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app import (describe_market_listing_changes, describe_new_unmapped_networks,
                  build_unmapped_network_rows, prune_exchange_assets_to_current_markets,
-                 validate_market_ticker_snapshot)
+                 validate_market_ticker_snapshot, confirm_market_ticker_snapshot)
 
 
 class MarketListingChangeTests(unittest.TestCase):
@@ -116,5 +116,75 @@ class MarketListingChangeTests(unittest.TestCase):
         self.assertEqual(removed, 1)
         self.assertEqual(chains[0]["bithumb_assets"], {"ETH"})
         self.assertEqual(chains[0]["upbit_assets"], {"ETH", "OLD"})
+
+
+class MarketSnapshotConfirmationTests(unittest.TestCase):
+    def test_first_snapshot_becomes_baseline_immediately(self):
+        accepted, pending, count, notice = confirm_market_ticker_snapshot("업비트", None, {"BTC", "ETH"})
+        self.assertEqual(accepted, {"BTC", "ETH"})
+        self.assertIsNone(pending)
+        self.assertEqual(count, 0)
+        self.assertIsNone(notice)
+
+    def test_small_changes_are_accepted_immediately(self):
+        previous = {f"C{i}" for i in range(200)}
+        current = set(previous)
+        current.remove("C0")
+        current.add("NEW")
+        accepted, pending, count, notice = confirm_market_ticker_snapshot("빗썸", previous, current)
+        self.assertEqual(accepted, current)
+        self.assertIsNone(pending)
+        self.assertEqual(count, 0)
+        self.assertIsNone(notice)
+
+    def test_major_drop_requires_three_identical_snapshots(self):
+        previous = {f"C{i}" for i in range(200)}
+        candidate = {f"C{i}" for i in range(120)}
+        accepted, pending, count, notice = confirm_market_ticker_snapshot("업비트", previous, candidate)
+        self.assertIsNone(accepted)
+        self.assertEqual(pending, candidate)
+        self.assertEqual(count, 1)
+        self.assertIn("1/3회", notice)
+        accepted, pending, count, notice = confirm_market_ticker_snapshot("업비트", previous, candidate, pending, count)
+        self.assertIsNone(accepted)
+        self.assertEqual(pending, candidate)
+        self.assertEqual(count, 2)
+        self.assertIn("2/3회", notice)
+        accepted, pending, count, notice = confirm_market_ticker_snapshot("업비트", previous, candidate, pending, count)
+        self.assertEqual(accepted, candidate)
+        self.assertIsNone(pending)
+        self.assertEqual(count, 0)
+        self.assertIn("3회 연속 동일", notice)
+
+    def test_different_major_drop_candidate_restarts_confirmation(self):
+        previous = {f"C{i}" for i in range(200)}
+        first = {f"C{i}" for i in range(130)}
+        second = {f"C{i}" for i in range(125)}
+        accepted, pending, count, _ = confirm_market_ticker_snapshot("빗썸", previous, first)
+        self.assertIsNone(accepted)
+        accepted, pending, count, notice = confirm_market_ticker_snapshot("빗썸", previous, second, pending, count)
+        self.assertIsNone(accepted)
+        self.assertEqual(pending, second)
+        self.assertEqual(count, 1)
+        self.assertIn("1/3회", notice)
+
+    def test_tiny_snapshot_is_always_rejected(self):
+        previous = {f"C{i}" for i in range(200)}
+        with self.assertRaises(ValueError):
+            confirm_market_ticker_snapshot("업비트", previous, {f"C{i}" for i in range(99)})
+
+    def test_failed_or_empty_snapshot_does_not_confirm_candidate(self):
+        previous = {f"C{i}" for i in range(200)}
+        candidate = {f"C{i}" for i in range(120)}
+        accepted, pending, count, _ = confirm_market_ticker_snapshot("업비트", previous, candidate)
+        self.assertIsNone(accepted)
+        self.assertEqual(count, 1)
+        alternate = {f"C{i}" for i in range(121)}
+        accepted, pending, count, _ = confirm_market_ticker_snapshot("업비트", previous, alternate, pending, count)
+        self.assertIsNone(accepted)
+        self.assertEqual(pending, alternate)
+        self.assertEqual(count, 1)
+
+
 if __name__ == "__main__":
     unittest.main()
