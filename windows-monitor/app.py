@@ -1592,6 +1592,7 @@ def apply_bithumb_asset_networks(payload, chains, market_tickers):
         for item in rows
         if isinstance(item, dict)
         and str(item.get("currency") or "").strip().upper() in market
+        and str(item.get("net_type") or "").strip()
         and not is_withdrawal_only(item)
     }
     withdrawal_only_assets = {
