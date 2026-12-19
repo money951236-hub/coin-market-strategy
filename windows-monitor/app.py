@@ -198,9 +198,9 @@ def canton_grofty_status(client):
     coverage = payload.get("coverage") if isinstance(payload, dict) else None
     if not isinstance(coverage, dict):
         raise ValueError("Grofty Scan status is missing coverage data")
-    healthy = int(payload.get("sourcesHealthy"))
-    total = int(payload.get("sourcesTotal"))
-    lag_seconds = int(coverage.get("lagSeconds"))
+    healthy = require_nonnegative_integer(payload.get("sourcesHealthy"), field="Grofty healthy source count")
+    total = require_nonnegative_integer(payload.get("sourcesTotal"), field="Grofty total source count")
+    lag_seconds = require_nonnegative_integer(coverage.get("lagSeconds"), field="Grofty lag seconds")
     if total <= 0 or healthy < 0 or healthy > total or lag_seconds < 0:
         raise ValueError("Grofty Scan status fields are outside expected ranges")
     coverage_label = "데이터 커버리지 완전" if coverage.get("complete") is True else "데이터 커버리지 미완전"
