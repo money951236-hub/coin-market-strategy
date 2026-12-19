@@ -1460,7 +1460,7 @@ def describe_new_unmapped_networks(exchange, previous_items, current_items):
         *preview,
     ]
     if len(added) > len(preview):
-        lines.append(f"외 {len(added) - len(preview)}개 (목록 버튼에서 전체 확인)")
+        lines.append(f"그 외 {len(added) - len(preview)}개도 미연결 상태이며 감시 대상에 포함되지 않았습니다.")
     lines.extend([
         "",
         "아직 블록 감시 대상에 포함되지 않았습니다.",
