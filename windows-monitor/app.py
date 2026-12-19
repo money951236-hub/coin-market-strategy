@@ -950,13 +950,15 @@ def reset_rpc_height_rollback_candidate(state):
 
 
 def record_rpc_height_rollback(state, observed_height=None, agreeing=0,
-                                independent_quorum=False, required_observations=3):
-    """Track a lower tip; only accept a reorg with explicitly verified independent RPC quorum."""
+                                responding=None, independent_quorum=False, required_observations=3):
+    """Track a lower tip; require a strict majority and verified independent RPC operators."""
     state["rollback_observations"] = state.get("rollback_observations", 0) + 1
-    if observed_height is None or agreeing < 2 or not independent_quorum:
+    responding = agreeing if responding is None else responding
+    strict_majority = responding >= 2 and agreeing >= 2 and agreeing * 2 > responding
+    if observed_height is None or not strict_majority or not independent_quorum:
         reset_rpc_height_rollback_candidate(state)
         return {"verified_height": state.get("height"), "accepted": False, "observations": 0,
-                "independent_quorum": bool(independent_quorum)}
+                "independent_quorum": bool(independent_quorum), "strict_majority": strict_majority}
     candidate = state.get("rollback_candidate_height")
     observations = state.get("rollback_candidate_observations", 0)
     if candidate is None or observed_height < candidate:
@@ -2467,7 +2469,7 @@ class Monitor(threading.Thread):
                         # after three consecutive agreeing samples, adopt it as a new
                         # baseline so the monitor can detect subsequent forward progress.
                         rollback = record_rpc_height_rollback(
-                            s, height, agreeing,
+                            s, height, agreeing, responding=len(good),
                             independent_quorum=bool(c.get("reorg_quorum_enabled", False)),
                         )
                         if rollback["accepted"]:
