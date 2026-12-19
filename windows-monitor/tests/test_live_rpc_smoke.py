@@ -206,6 +206,55 @@ class InitiaRpcCandidateTests(unittest.TestCase):
 
 
 
+
+class InitiaProductionQuorumReportingTests(unittest.TestCase):
+    def setUp(self):
+        self.chain = {
+            "chain_id": "initia",
+            "rpc_endpoints": [
+                "https://initia-rpc.polkachu.com",
+                "https://initia-rpc.publicnode.com",
+            ],
+            "rpc_endpoint_providers": {
+                "https://initia-rpc.polkachu.com": "polkachu",
+                "https://initia-rpc.publicnode.com": "publicnode_allnodes",
+            },
+        }
+
+    def test_single_responding_endpoint_is_not_reported_as_production_quorum(self):
+        endpoints = [
+            {"ok": False, "height": None},
+            {"ok": True, "height": "24692814"},
+        ]
+        self.assertFalse(
+            probe_initia_progression.production_quorum_for_observation(self.chain, endpoints)
+        )
+
+    def test_two_independent_responding_endpoints_with_agreeing_heights_are_quorum(self):
+        endpoints = [
+            {"ok": True, "height": "24692814"},
+            {"ok": True, "height": "24692814"},
+        ]
+        self.assertTrue(
+            probe_initia_progression.production_quorum_for_observation(self.chain, endpoints)
+        )
+
+    def test_matching_heights_from_same_operator_are_not_independent_quorum(self):
+        chain = {
+            **self.chain,
+            "rpc_endpoint_providers": {
+                "https://initia-rpc.polkachu.com": "polkachu",
+                "https://initia-rpc.publicnode.com": "polkachu",
+            },
+        }
+        endpoints = [
+            {"ok": True, "height": "24692814"},
+            {"ok": True, "height": "24692814"},
+        ]
+        self.assertFalse(
+            probe_initia_progression.production_quorum_for_observation(chain, endpoints)
+        )
+
 class InitiaRestDiagnosticTests(unittest.TestCase):
     def test_parses_cometbft_rest_latest_block_height_and_timestamp(self):
         payload = {"block": {"header": {"height": "24692814", "time": "2026-12-16T12:56:45.315854Z"}}}
