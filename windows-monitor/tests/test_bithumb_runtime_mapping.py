@@ -473,5 +473,39 @@ class LiveBithumbWithdrawalFlagRegressionTests(unittest.TestCase):
         self.assertNotIn("bithumb_assets", chains[1])
 
 
+class BithumbWithdrawalScopeTransitionTests(unittest.TestCase):
+    def test_active_asset_reactivates_after_withdrawal_only_status_is_lifted(self):
+        chains = [{"chain_id": "ethereum", "ticker": "ETH", "bithumb_assets": {"COIN"}}]
+        withdrawn = app.apply_bithumb_asset_networks({
+            "status": "0000",
+            "data": [{"currency": "COIN", "net_type": "ETH",
+                      "deposit_status": "0", "withdrawal_status": "1"}],
+        }, chains, {"COIN"})
+        self.assertEqual(withdrawn["withdrawal_only_asset_count"], 1)
+        self.assertNotIn("bithumb_assets", chains[0])
+
+        restored = app.apply_bithumb_asset_networks({
+            "status": "0000",
+            "data": [{"currency": "COIN", "net_type": "ETH",
+                      "deposit_status": "1", "withdrawal_status": "1"}],
+        }, chains, {"COIN"})
+        self.assertEqual(restored["withdrawal_only_asset_count"], 0)
+        self.assertEqual(chains[0]["bithumb_assets"], {"COIN"})
+
+    def test_bithumb_withdrawal_only_refresh_does_not_erase_upbit_scope(self):
+        chains = [{
+            "chain_id": "ethereum",
+            "upbit_assets": {"OTHER"},
+            "bithumb_assets": {"COIN"},
+        }]
+        app.apply_bithumb_asset_networks({
+            "status": "0000",
+            "data": [{"currency": "COIN", "net_type": "ETH",
+                      "deposit_status": 0, "withdrawal_status": 1}],
+        }, chains, {"COIN"})
+        self.assertNotIn("bithumb_assets", chains[0])
+        self.assertEqual(chains[0]["upbit_assets"], {"OTHER"})
+
+
 if __name__ == "__main__":
     unittest.main()
