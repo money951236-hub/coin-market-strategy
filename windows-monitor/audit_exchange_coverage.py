@@ -394,6 +394,76 @@ def build_coverage_report(exchange_markets, chains, metadata_candidates=None):
 
 
 
+def build_exchange_network_review_queue(coverage_report):
+    """Collect current exchange assets needing an authoritative network mapping review."""
+    queue = {}
+    for exchange, data in (coverage_report.get("exchanges") or {}).items():
+        items = []
+        for asset in data.get("assets", []):
+            status = asset.get("status")
+            metadata_ids = asset.get("metadata_candidate_chain_ids") or []
+            if status == "candidate" and not metadata_ids:
+                continue
+            if status not in {
+                "unmapped", "ambiguous",
+                "requires_manual_review_due_to_ticker_name_conflict",
+            } and not metadata_ids:
+                continue
+            if status == "unmapped":
+                reason = "no_chain_catalog_ticker_candidate"
+            elif status == "ambiguous":
+                reason = "ticker_matches_multiple_chains"
+            elif status == "requires_manual_review_due_to_ticker_name_conflict":
+                reason = "exchange_ticker_has_conflicting_asset_names"
+            else:
+                reason = "third_party_metadata_candidate_requires_exchange_confirmation"
+            items.append({
+                "ticker": asset.get("ticker", ""),
+                "exchange_asset_names": asset.get("exchange_asset_names", []),
+                "coverage_status": status,
+                "review_reason": reason,
+                "ticker_candidate_chain_ids": asset.get("candidate_chain_ids", []),
+                "metadata_candidate_chain_ids": metadata_ids,
+                "metadata_coin_ids": asset.get("metadata_coin_ids", []),
+                "verified_chain_id": None,
+                "review_status": "unverified_manual_review_required",
+            })
+        queue[exchange] = {
+            "review_required_count": len(items),
+            "unmapped_count": sum(x["coverage_status"] == "unmapped" for x in items),
+            "ambiguous_count": sum(x["coverage_status"] == "ambiguous" for x in items),
+            "name_conflict_count": sum(
+                x["coverage_status"] == "requires_manual_review_due_to_ticker_name_conflict"
+                for x in items
+            ),
+            "metadata_only_count": sum(
+                x["coverage_status"] == "candidate" for x in items
+            ),
+            "items": items,
+        }
+    return queue
+
+
+def build_exchange_network_review_csv_rows(review_queue):
+    """Flatten all unresolved/ambiguous exchange assets for spreadsheet review."""
+    rows = []
+    for exchange, data in review_queue.items():
+        for item in data.get("items", []):
+            rows.append({
+                "exchange": exchange,
+                "ticker": item.get("ticker", ""),
+                "asset_names": "; ".join(item.get("exchange_asset_names", [])),
+                "coverage_status": item.get("coverage_status", ""),
+                "review_reason": item.get("review_reason", ""),
+                "ticker_candidate_chain_ids": "; ".join(item.get("ticker_candidate_chain_ids", [])),
+                "metadata_candidate_chain_ids": "; ".join(item.get("metadata_candidate_chain_ids", [])),
+                "metadata_coin_ids": "; ".join(item.get("metadata_coin_ids", [])),
+                "verified_chain_id": "",
+                "review_status": "unverified_manual_review_required",
+            })
+    return rows
+
+
 
 BITHUMB_NETWORK_TYPES_REQUIRING_REVIEW = {"QKC"}
 BITHUMB_NETWORK_GROUP_ALIASES = {
@@ -796,7 +866,7 @@ def main():
         'coin_to_network_mapping_performed': False,
         'deposit_withdrawal_status_queried': False,
     }
-    report["metadata_source"] = "CoinPaprika public coin list and mapped contract-platform directories"
+    report["exchange_network_review_queue"] = build_exchange_network_review_queue(report)\n    report["metadata_source"] = "CoinPaprika public coin list and mapped contract-platform directories"
     report["metadata_attribution"] = "Powered by CoinPaprika"
     report["metadata_source_url"] = "https://coinpaprika.com/api"
     report["metadata_fetch_error"] = metadata_error
@@ -815,7 +885,7 @@ def main():
     }
     report["fetch_errors"] = errors
     REPORT_FILE.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
-    review_csv = BASE / "coingecko_manual_review.csv"
+    exchange_review_csv = BASE / "exchange_network_manual_review.csv"\n    exchange_review_rows = build_exchange_network_review_csv_rows(report["exchange_network_review_queue"])\n    exchange_review_fields = [\n        "exchange", "ticker", "asset_names", "coverage_status", "review_reason",\n        "ticker_candidate_chain_ids", "metadata_candidate_chain_ids", "metadata_coin_ids",\n        "verified_chain_id", "review_status",\n    ]\n    with exchange_review_csv.open("w", encoding="utf-8-sig", newline="") as handle:\n        writer = csv.DictWriter(handle, fieldnames=exchange_review_fields)\n        writer.writeheader()\n        writer.writerows(exchange_review_rows)\n    review_csv = BASE / "coingecko_manual_review.csv"
     review_rows = build_manual_review_csv_rows(coingecko_candidates)
     csv_fields = [
         "exchange", "ticker", "asset_name", "candidate_chain_ids", "candidate_count",
