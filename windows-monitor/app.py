@@ -1595,10 +1595,9 @@ def apply_bithumb_asset_networks(payload, chains, market_tickers):
     # with deposits disabled and withdrawals enabled is withdrawal-only and
     # must not keep its chain in the active monitoring scope.
     def is_withdrawal_only(item):
-        try:
-            deposit_status = int(item.get("deposit_status"))
-            withdrawal_status = int(item.get("withdrawal_status"))
-        except (TypeError, ValueError):
+        deposit_status = parse_nonnegative_integer(item.get("deposit_status"))
+        withdrawal_status = parse_nonnegative_integer(item.get("withdrawal_status"))
+        if deposit_status is None or withdrawal_status is None:
             return False
         return deposit_status == 0 and withdrawal_status == 1
 
