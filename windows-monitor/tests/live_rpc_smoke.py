@@ -36,6 +36,45 @@ def classify_probe_status(endpoints, height_consensus):
     return "RESPONDING_UNCONFIRMED"
 
 
+def redact_endpoint_url(value):
+    """Keep only URL scheme and host; never publish RPC paths, queries, fragments, or userinfo."""
+    if not isinstance(value, str):
+        return value
+    try:
+        parsed = urlparse(value)
+        if parsed.scheme not in ("http", "https") or not parsed.hostname:
+            return "[REDACTED_ENDPOINT]"
+        host = parsed.hostname
+        if parsed.port:
+            host = f"{host}:{parsed.port}"
+        return f"{parsed.scheme}://{host}/[REDACTED]"
+    except (TypeError, ValueError):
+        return "[REDACTED_ENDPOINT]"
+
+
+def sanitize_report_payload(value, key=None):
+    """Recursively redact raw endpoint URLs and URLs echoed in error strings."""
+    if isinstance(value, dict):
+        return {
+            item_key: sanitize_report_payload(item_value, item_key)
+            for item_key, item_value in value.items()
+        }
+    if isinstance(value, list):
+        return [sanitize_report_payload(item) for item in value]
+    if isinstance(value, str):
+        if key == "endpoint":
+            return redact_endpoint_url(value)
+        if key == "error":
+            # Error messages may echo the full request URL, including credentials.
+            import re
+            return re.sub(
+                r"https?://[^\\s\\]'\\"]+",
+                lambda match: redact_endpoint_url(match.group(0).rstrip(".,);")),
+                value,
+            )
+    return value
+
+
 def endpoint_provider_metadata(chain):
     """Expose configured provider labels without leaking URL paths or claiming verification."""
     configured = chain.get("rpc_endpoint_providers", {})
@@ -487,7 +526,8 @@ def main():
         1 for item in report["networks"] if not item["provider_audit"]["independence_verified"]
     )
     report_path = ROOT / "live_rpc_report.json"
-    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    safe_report = sanitize_report_payload(report)
+    report_path.write_text(json.dumps(safe_report, ensure_ascii=False, indent=2), encoding="utf-8")
     lines += ["", f"Probe scope: {probe_scope} · {len(chains)}/{len(all_chains)} configured networks · "
               f"{report['responding_endpoint_count']}/{report['configured_endpoint_count']} responding RPC endpoints.", "",
               f"Summary: {passed}/{len(chains)} networks had at least one responding endpoint; "
