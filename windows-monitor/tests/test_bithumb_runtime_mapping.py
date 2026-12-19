@@ -408,6 +408,27 @@ class BithumbCoverageValidationTests(unittest.TestCase):
         self.assertEqual(result["market_asset_count"], 2)
         self.assertEqual(result["market_coverage_ratio"], 1.0)
 
+    def test_rows_without_network_identifier_do_not_count_as_market_coverage(self):
+        chains = [
+            {"chain_id": "ethereum", "ticker": "ETH", "bithumb_assets": {"OLD"}},
+            {"chain_id": "tron", "ticker": "TRX", "bithumb_assets": {"OLD_TRX"}},
+        ]
+        market = {"ASSET_" + str(index) for index in range(20)}
+        payload = {
+            "status": "0000",
+            "data": [
+                {"currency": "ASSET_0", "net_type": "ETH"},
+                *[
+                    {"currency": "ASSET_" + str(index), "net_type": ""}
+                    for index in range(1, 20)
+                ],
+            ],
+        }
+        with self.assertRaisesRegex(ValueError, "기존 감시 연결을 보존합니다"):
+            app.apply_bithumb_asset_networks(payload, chains, market)
+        self.assertEqual(chains[0]["bithumb_assets"], {"OLD"})
+        self.assertEqual(chains[1]["bithumb_assets"], {"OLD_TRX"})
+
 
 
     def test_metal_and_coti_use_the_exact_bithumb_network_type(self):
