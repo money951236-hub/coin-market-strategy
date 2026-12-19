@@ -990,6 +990,18 @@ def reset_halt_alert_cycle(displayed_stages, active_status, chain_id):
     displayed_stages.pop(chain_id, None)
     active_status.pop(chain_id, None)
 
+def dismiss_halt_window(window):
+    """Hide a halt popup without stopping monitoring or destroying its window."""
+    if window is None:
+        return False
+    try:
+        if window.winfo_exists():
+            window.withdraw()
+            return True
+    except tk.TclError:
+        pass
+    return False
+
 
 def rpc_provider_audit(chain, responding=None):
     """Verify operator diversity only for direct, identified operators; gateways are not operator identities."""
@@ -2508,8 +2520,8 @@ class App:
         win.geometry("460x210")
         ttk.Label(win,text=f"{c['name']} ({c['ticker']})",font=("맑은 고딕",12,"bold")).pack(padx=16,pady=(16,6))
         ttk.Label(win,text=f"{detail}\n\n{footer}",wraplength=420).pack(padx=16,pady=6)
-        ttk.Button(win,text="확인 (감시는 계속)",command=win.withdraw).pack(pady=10)
-        win.protocol("WM_DELETE_WINDOW", win.withdraw)
+        ttk.Button(win,text="확인 (감시는 계속)",command=lambda: dismiss_halt_window(win)).pack(pady=10)
+        win.protocol("WM_DELETE_WINDOW", lambda: dismiss_halt_window(win))
         self.alert_windows[key]=win
 
     def close_halt_window(self,key):
