@@ -25,6 +25,19 @@ class ChainRowDisplayTests(unittest.TestCase):
             ["Zulu", "Alpha", "Beta"],
         )
 
+
+    def test_suspected_halt_is_above_unconfirmed_delay(self):
+        rows = [
+            ("Zulu", "블록 지연 · 중단 미확정"),
+            ("Beta", "블록 생성 중단 의심"),
+            ("Alpha", "블록 진행 확인"),
+            ("Delta", "블록 생성 중단 확정"),
+        ]
+        self.assertEqual(
+            [name for name, _ in sorted(rows, key=lambda row: app.chain_row_sort_key(*row))],
+            ["Delta", "Beta", "Zulu", "Alpha"],
+        )
+
     def test_halt_colors_only_apply_to_suspicion_and_confirmation(self):
         self.assertEqual(app.halt_row_tag("블록 생성 중단 의심"), "halt_suspected")
         self.assertEqual(app.halt_row_tag("블록 생성 중단 확정"), "halt_confirmed")
