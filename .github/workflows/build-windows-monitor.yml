@@ -69,7 +69,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 12
         env:
-          CHAINPULSE_TARGETED_ONLY: "1"
+          CHAINPULSE_RPC_AUDIT_MODE: "full"
         run: |
           python windows-monitor/tests/live_rpc_smoke.py
       - name: Upload live RPC diagnostic report
