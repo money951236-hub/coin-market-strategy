@@ -1397,6 +1397,12 @@ def apply_upbit_public_wallet_status(rows, market_tickers, chains):
     market = {str(ticker).strip().upper() for ticker in (market_tickers or set()) if str(ticker).strip()} - EXPLICITLY_EXCLUDED_ASSETS
     if not market:
         raise ValueError("업비트 공개 상장 종목 목록을 확인하지 못했습니다.")
+    # Upbit's "withdraw_only" means the asset is no longer in active
+    # deposit/withdrawal service. Do not keep monitoring it merely because a
+    # stale/current market ticker still appears in the market list. If the same
+    # asset has another actively supported network, retain only that network.
+    withdrawal_only_states = {"withdraw_only", "withdrawal_only", "withdraw-only",
+                              "withdrawal-only", "출금가능", "출금_가능"}
     by_currency = set()
     observed_pairs = set()
     mapped_pairs = set()
@@ -1406,8 +1412,27 @@ def apply_upbit_public_wallet_status(rows, market_tickers, chains):
         if not isinstance(item, dict):
             continue
         currency = str(item.get("currency") or "").strip().upper()
+        if not currency or currency not in market:
+            continue
+        wallet_state = str(item.get("wallet_state") or item.get("wallet_state_label") or "").strip().lower()
+        wallet_state = wallet_state.replace(" ", "_")
+        if wallet_state not in withdrawal_only_states:
+            by_currency.add(currency)
+    withdrawal_only_assets = {
+        str(item.get("currency") or "").strip().upper()
+        for item in rows if isinstance(item, dict)
+        and str(item.get("currency") or "").strip().upper() in market
+        and str(item.get("wallet_state") or item.get("wallet_state_label") or "").strip().lower().replace(" ", "_") in withdrawal_only_states
+    } - by_currency
+    active_market = market - withdrawal_only_assets
+    by_currency.clear()
+    for item in rows:
+        if not isinstance(item, dict):
+            continue
+        currency = str(item.get("currency") or "").strip().upper()
         network_name = str(item.get("network_name") or "").strip()
-        if not currency or not network_name or currency not in market:
+        wallet_state = str(item.get("wallet_state") or item.get("wallet_state_label") or "").strip().lower().replace(" ", "_")
+        if not currency or not network_name or currency not in active_market or wallet_state in withdrawal_only_states:
             continue
         by_currency.add(currency)
         pair = (currency, network_name)
@@ -1443,15 +1468,15 @@ def apply_upbit_public_wallet_status(rows, market_tickers, chains):
                 wallet_state = item.get("wallet_state") or item.get("wallet_state_label")
                 if wallet_state:
                     group["wallet_states"].add(str(wallet_state).lower())
-    if not observed_pairs:
+    if active_market and not observed_pairs:
         raise ValueError("업비트 공개 입출금 현황과 상장 종목의 일치 항목이 없습니다.")
     # A partially rendered public page can still contain more than 100 rows.
     # Require broad coverage of the current market list before replacing the
     # last known-good mapping. Automated page discovery does not prove that the
     # installed Edge runtime can always render the live table; reject thin snapshots.
-    market_coverage = len(by_currency) / len(market)
+    market_coverage = (len(by_currency) / len(active_market)) if active_market else 1.0
     if market_coverage < 0.95:
-        missing = sorted(market - by_currency)
+        missing = sorted(active_market - by_currency)
         preview = ", ".join(missing[:12])
         raise ValueError(
             "업비트 공개 현황 페이지가 현재 상장 종목을 충분히 포함하지 않아 "
@@ -1496,7 +1521,8 @@ def apply_upbit_public_wallet_status(rows, market_tickers, chains):
             }
     return {
         "asset_count": len(by_currency),
-        "market_asset_count": len(market),
+        "market_asset_count": len(active_market),
+        "withdrawal_only_asset_count": len(withdrawal_only_assets),
         "market_coverage_ratio": round(market_coverage, 4),
         "pair_count": len(observed_pairs),
         "mapped_pair_count": len(mapped_pairs),
