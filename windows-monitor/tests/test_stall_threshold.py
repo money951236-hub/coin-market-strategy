@@ -327,5 +327,37 @@ class ChainHeightPersistenceTests(unittest.TestCase):
             self.assertFalse(path.exists())
 
 
+
+    def test_fractional_and_malformed_persisted_heights_are_ignored(self):
+        import tempfile
+        import json
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "heights.json"
+            path.write_text(json.dumps({
+                "version": 1,
+                "heights": {
+                    "good": 1234,
+                    "fractional": 123.9,
+                    "fractional_string": "123.9",
+                    "negative": -1,
+                    "boolean": True,
+                },
+            }), encoding="utf-8")
+            self.assertEqual(app.load_chain_height_baselines(path=path), {"good": 1234})
+
+    def test_saving_fractional_heights_does_not_truncate_them(self):
+        import tempfile
+        import json
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "heights.json"
+            self.assertTrue(app.save_chain_height_baselines(
+                {"good": 1234, "fractional": 123.9, "negative": -1, "boolean": True},
+                path=path,
+            ))
+            saved = json.loads(path.read_text(encoding="utf-8"))["heights"]
+            self.assertEqual(saved, {"good": 1234})
+
 if __name__ == "__main__":
     unittest.main()
