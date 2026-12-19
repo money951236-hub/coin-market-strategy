@@ -87,6 +87,12 @@ class MarketListingChangeTests(unittest.TestCase):
             validate_market_ticker_snapshot("빗썸", previous, current)
         self.assertEqual(len(previous), 250)
 
+    def test_legacy_validator_rejects_exactly_twenty_percent_drop(self):
+        previous = {f"COIN{i}" for i in range(200)}
+        current = {f"COIN{i}" for i in range(160)}
+        with self.assertRaisesRegex(ValueError, "상장 목록 급감"):
+            validate_market_ticker_snapshot("업비트", previous, current)
+
     def test_accepts_normal_market_snapshot_with_small_changes(self):
         previous = {f"COIN{i}" for i in range(250)}
         current = set(list(previous)[:245]) | {"NEW1", "NEW2"}
