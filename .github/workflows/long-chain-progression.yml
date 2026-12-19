@@ -11,8 +11,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: chainpulse-long-progression-v11
-  cancel-in-progress: false
+  group: chainpulse-long-progression-v12
+  cancel-in-progress: true
 jobs:
   observe:
     runs-on: ubuntu-latest
