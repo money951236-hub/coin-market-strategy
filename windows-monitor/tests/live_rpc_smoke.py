@@ -5,6 +5,7 @@ import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import urlparse
 
 import httpx
 
@@ -33,6 +34,27 @@ def classify_probe_status(endpoints, height_consensus):
     if height_consensus.get("status") == "quorum":
         return "HEIGHTS_AGREE"
     return "RESPONDING_UNCONFIRMED"
+
+
+def endpoint_provider_metadata(chain):
+    """Expose configured provider labels without leaking URL paths or claiming verification."""
+    configured = chain.get("rpc_endpoint_providers", {})
+    rows = []
+    for endpoint in chain.get("rpc_endpoints", []):
+        host = urlparse(endpoint).hostname or "invalid-or-local-endpoint"
+        label = configured.get(endpoint)
+        if label == "drpc_gateway":
+            identity_status = "gateway_excluded"
+        elif label:
+            identity_status = "configured_label_unverified"
+        else:
+            identity_status = "unknown"
+        rows.append({
+            "endpoint_host": host,
+            "provider_label": label,
+            "identity_status": identity_status,
+        })
+    return rows
 
 
 def probe(chain, timeout_seconds=3.0):
@@ -425,6 +447,9 @@ def main():
         lines.append(f"| {chain['name']} | {chain['ticker']} | {status} | {details.replace('|', '/')} |")
         height_consensus = app.summarize_rpc_endpoint_heights(endpoints)
         provider_audit = app.rpc_provider_audit(chain, responding=len(good))
+        provider_metadata = endpoint_provider_metadata(chain)
+        for endpoint_result, metadata in zip(endpoints, provider_metadata):
+            endpoint_result["provider_identity"] = metadata
         report["networks"].append({
             "chain_id": chain["chain_id"], "name": chain["name"],
             "ticker": chain["ticker"], "rpc_type": chain["rpc_type"],
@@ -434,6 +459,22 @@ def main():
         })
 
     endpoint_results = [endpoint for _, endpoint_list in results for endpoint in endpoint_list]
+    configured_provider_rows = [
+        row for chain in chains for row in endpoint_provider_metadata(chain)
+    ]
+    report["provider_identity_summary"] = {
+        "configured_endpoint_count": len(configured_provider_rows),
+        "configured_label_unverified": sum(
+            row["identity_status"] == "configured_label_unverified" for row in configured_provider_rows
+        ),
+        "unknown_provider_identity": sum(
+            row["identity_status"] == "unknown" for row in configured_provider_rows
+        ),
+        "gateway_excluded": sum(
+            row["identity_status"] == "gateway_excluded" for row in configured_provider_rows
+        ),
+        "meaning": "Configured labels are inventory metadata only; they are not independently verified operator identities. Gateway endpoints are excluded from independent-operator quorum.",
+    }
     report["responding_networks"] = int(passed)
     report["unavailable_networks"] = int(failed)
     report["responding_endpoint_count"] = sum(1 for endpoint in endpoint_results if endpoint.get("ok"))
