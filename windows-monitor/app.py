@@ -8,7 +8,7 @@ from pathlib import Path
 import tkinter as tk
 import webbrowser
 from urllib.parse import urlparse
-from tkinter import ttk, messagebox
+from tkinter import ttk, messagebox, filedialog
 import httpx
 import keyring
 import jwt
@@ -1742,6 +1742,20 @@ def build_unmapped_network_rows(upbit_items, bithumb_items):
     return rows
 
 
+def export_unmapped_network_csv(rows, path):
+    """Export the currently observed unresolved exchange pairs without assigning chains."""
+    destination = Path(path)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with destination.open("w", newline="", encoding="utf-8-sig") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["거래소", "자산 / 네트워크", "확인 상태"])
+        for row in rows:
+            if not isinstance(row, (list, tuple)) or len(row) != 3:
+                raise ValueError("Unmapped network export rows must contain exactly three fields")
+            writer.writerow([str(value) for value in row])
+    return destination
+
+
 def _load_json_with_backup(path):
     """Try the primary persistence file, then its last-known-good backup."""
     primary = Path(path)
@@ -2423,7 +2437,27 @@ class App:
 
         search_var.trace_add("write", refresh_rows)
         refresh_rows()
-        ttk.Button(win, text="닫기", command=win.destroy).pack(pady=(0, 12))
+        actions = ttk.Frame(win, padding=(12, 0, 12, 12))
+        actions.pack(fill="x")
+        def save_csv():
+            if not rows:
+                messagebox.showinfo("CSV 저장", "저장할 미연결 항목이 없습니다.", parent=win)
+                return
+            destination = filedialog.asksaveasfilename(
+                parent=win, title="미연결 네트워크 CSV 저장",
+                defaultextension=".csv", initialfile="ChainPulse-미연결-네트워크.csv",
+                filetypes=[("CSV 파일", "*.csv"), ("모든 파일", "*.*")]
+            )
+            if not destination:
+                return
+            try:
+                export_unmapped_network_csv(rows, destination)
+            except (OSError, ValueError) as exc:
+                messagebox.showerror("CSV 저장 실패", f"파일을 저장하지 못했습니다.\\n{exc}", parent=win)
+                return
+            messagebox.showinfo("CSV 저장 완료", f"미연결 항목 {len(rows)}개를 저장했습니다.\\n{destination}", parent=win)
+        ttk.Button(actions, text="CSV로 저장", command=save_csv).pack(side="left")
+        ttk.Button(actions, text="닫기", command=win.destroy).pack(side="right")
         search_entry.focus_set()
 
     def show_unmapped_bithumb(self):
