@@ -54,5 +54,32 @@ class UpbitObservedNetworkLabelSafetyTests(unittest.TestCase):
         self.assertNotIn("upbit_assets", chains[0])
 
 
+    def test_every_curated_upbit_label_targets_an_existing_chain(self):
+        chains = __import__("json").loads(
+            (Path(__file__).resolve().parents[1] / "chains.json").read_text(encoding="utf-8")
+        )["chains"]
+        chain_ids = {chain["chain_id"] for chain in chains}
+        missing = sorted(set(app.UPBIT_PUBLIC_NETWORK_NAME_ALIASES.values()) - chain_ids)
+        self.assertEqual(missing, [])
+
+    def test_upbit_quarkchain_family_alias_targets_all_nine_configured_networks(self):
+        chains = __import__("json").loads(
+            (Path(__file__).resolve().parents[1] / "chains.json").read_text(encoding="utf-8")
+        )["chains"]
+        expected = {"qkc_root", *(f"qkc_shard_{index}" for index in range(8))}
+        resolved = {
+            chain["chain_id"]
+            for chain in app.resolve_upbit_public_networks("Quarkchain", chains)
+        }
+        self.assertEqual(resolved, expected)
+
+    def test_unknown_upbit_label_is_not_guessed_from_a_matching_asset_ticker(self):
+        chains = [
+            {"chain_id": "ethereum", "ticker": "NEW"},
+            {"chain_id": "solana", "ticker": "SOL"},
+        ]
+        self.assertEqual(app.resolve_upbit_public_networks("NEW", chains), [])
+
+
 if __name__ == "__main__":
     unittest.main()
