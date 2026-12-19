@@ -28,7 +28,7 @@ def probe_initia_rest_endpoint(provider: str, endpoint: str) -> dict:
     started = time.perf_counter()
     try:
         import httpx
-        timeout = httpx.Timeout(5.0, connect=3.0, read=5.0, write=3.0, pool=3.0)
+        timeout = httpx.Timeout(3.0, connect=2.0, read=3.0, write=2.0, pool=2.0)
         with httpx.Client(timeout=timeout, headers={"User-Agent": "ChainPulse-Initia-REST-Probe/1.1"}) as client:
             response = client.get(url)
             response.raise_for_status()
