@@ -22,10 +22,14 @@ def classify_probe_status(endpoints, height_consensus):
         return "NEEDS_CREDENTIALS" if skipped and not failed else "UNAVAILABLE"
     if height_consensus.get("status") == "divergent":
         return "DIVERGENT_HEIGHTS"
-    if height_consensus.get("status") == "single":
+    # SINGLE_ENDPOINT means only one URL is configured. If multiple URLs
+    # are configured but just one responds, report partial availability.
+    if len(endpoints) == 1 and height_consensus.get("status") == "single":
         return "SINGLE_ENDPOINT"
     if failed or skipped or len(good) != len(endpoints):
         return "PARTIAL_RESPONSE"
+    if height_consensus.get("status") == "single":
+        return "SINGLE_ENDPOINT"
     if height_consensus.get("status") == "quorum":
         return "HEIGHTS_AGREE"
     return "RESPONDING_UNCONFIRMED"
