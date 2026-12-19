@@ -25,7 +25,6 @@ class ChainRowDisplayTests(unittest.TestCase):
             ["Zulu", "Alpha", "Beta"],
         )
 
-
     def test_suspected_halt_is_above_unconfirmed_delay(self):
         rows = [
             ("Zulu", "블록 지연 · 중단 미확정"),
@@ -53,6 +52,20 @@ class ChainRowDisplayTests(unittest.TestCase):
         self.assertEqual(
             [name for name, _ in sorted(rows, key=lambda row: app.chain_row_sort_key(*row))],
             ["Beta", "Initia", "Alpha"],
+        )
+
+    def test_full_priority_order_includes_official_recovery(self):
+        rows = [
+            ("Normal", "블록 진행 확인"),
+            ("Recovery", "공식 보안 사고 · 블록 재개 관측 (공식 해제 미확인)"),
+            ("Unconfirmed", "블록 지연 · 중단 미확정"),
+            ("Suspected", "블록 생성 중단 의심"),
+            ("Confirmed", "블록 생성 중단 확정"),
+            ("Official", "공식 메인넷 중단 · 보안 사고"),
+        ]
+        self.assertEqual(
+            [name for name, _ in sorted(rows, key=lambda row: app.chain_row_sort_key(*row))],
+            ["Official", "Confirmed", "Suspected", "Unconfirmed", "Recovery", "Normal"],
         )
 
 
