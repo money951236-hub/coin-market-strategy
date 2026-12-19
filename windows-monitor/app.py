@@ -2453,9 +2453,9 @@ class App:
             try:
                 export_unmapped_network_csv(rows, destination)
             except (OSError, ValueError) as exc:
-                messagebox.showerror("CSV 저장 실패", f"파일을 저장하지 못했습니다.\\n{exc}", parent=win)
+                messagebox.showerror("CSV 저장 실패", f"파일을 저장하지 못했습니다.\n{exc}", parent=win)
                 return
-            messagebox.showinfo("CSV 저장 완료", f"미연결 항목 {len(rows)}개를 저장했습니다.\\n{destination}", parent=win)
+            messagebox.showinfo("CSV 저장 완료", f"미연결 항목 {len(rows)}개를 저장했습니다.\n{destination}", parent=win)
         ttk.Button(actions, text="CSV로 저장", command=save_csv).pack(side="left")
         ttk.Button(actions, text="닫기", command=win.destroy).pack(side="right")
         search_entry.focus_set()
@@ -2529,7 +2529,7 @@ class App:
                     except keyring.errors.PasswordDeleteError: pass
                     messagebox.showinfo("삭제 완료","저장된 Luniverse Environment ID를 삭제했습니다. LUK 감시는 연결 정보가 설정될 때까지 보류됩니다.",parent=win)
             except Exception as exc:
-                messagebox.showerror("저장 실패",f"Windows 자격 증명 관리자에 저장하지 못했습니다.\\n{exc}",parent=win); return
+                messagebox.showerror("저장 실패",f"Windows 자격 증명 관리자에 저장하지 못했습니다.\n{exc}",parent=win); return
             win.destroy()
         buttons=ttk.Frame(win,padding=(16,0)); buttons.pack(fill="x")
         ttk.Button(buttons,text="저장",command=save).pack(side="right",padx=4)
@@ -2555,7 +2555,7 @@ class App:
                     except keyring.errors.PasswordDeleteError: pass
                     messagebox.showinfo("삭제 완료","Ankr Sui API 키를 삭제했습니다. Sui 공개 RPC만 사용합니다.",parent=win)
             except Exception as exc:
-                messagebox.showerror("저장 실패",f"Windows 자격 증명 관리자에 저장하지 못했습니다.\\n{exc}",parent=win); return
+                messagebox.showerror("저장 실패",f"Windows 자격 증명 관리자에 저장하지 못했습니다.\n{exc}",parent=win); return
             win.destroy()
         buttons=ttk.Frame(win,padding=(16,0)); buttons.pack(fill="x")
         ttk.Button(buttons,text="저장",command=save).pack(side="right",padx=4)
@@ -2582,7 +2582,7 @@ class App:
                     except keyring.errors.PasswordDeleteError: pass
                     messagebox.showinfo("삭제 완료","저장된 Hgraph API 키를 삭제했습니다. Hedera 공식 공개 RPC만 사용합니다.",parent=win)
             except Exception as exc:
-                messagebox.showerror("저장 실패",f"Windows 자격 증명 관리자에 저장하지 못했습니다.\\n{exc}",parent=win); return
+                messagebox.showerror("저장 실패",f"Windows 자격 증명 관리자에 저장하지 못했습니다.\n{exc}",parent=win); return
             win.destroy()
         buttons=ttk.Frame(win,padding=(16,0)); buttons.pack(fill="x")
         ttk.Button(buttons,text="저장",command=save).pack(side="right",padx=4)
