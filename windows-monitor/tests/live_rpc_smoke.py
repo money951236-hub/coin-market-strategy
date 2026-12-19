@@ -13,9 +13,9 @@ sys.path.insert(0, str(ROOT))
 import app
 
 
-def probe(chain):
+def probe(chain, timeout_seconds=8.0):
     results = []
-    with httpx.Client(timeout=8.0, headers={"User-Agent": "ChainPulse-Live-Smoke/1.0"}) as client:
+    with httpx.Client(timeout=timeout_seconds, headers={"User-Agent": "ChainPulse-Live-Smoke/1.0"}) as client:
         endpoint_types = chain.get("rpc_type_by_endpoint", {})
         endpoint_auth = chain.get("endpoint_auth", {})
         for endpoint in chain.get("rpc_endpoints", []):
