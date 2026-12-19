@@ -492,6 +492,13 @@ class HaltConfirmationEvidenceTests(unittest.TestCase):
         }
         self.assertFalse(app.halt_confirmation_verified(same_operator, responding=2, agreeing=2))
 
+    def test_confirmation_rejects_agreement_count_above_response_count(self):
+        self.assertFalse(app.halt_confirmation_verified(self.chain, responding=2, agreeing=3))
+
+    def test_confirmation_rejects_boolean_or_fractional_counts(self):
+        self.assertFalse(app.halt_confirmation_verified(self.chain, responding=True, agreeing=2))
+        self.assertFalse(app.halt_confirmation_verified(self.chain, responding=2, agreeing=1.5))
+
     def test_confirmation_rejects_partial_responses_even_when_remaining_endpoints_agree(self):
         self.assertFalse(app.halt_confirmation_verified(self.chain, responding=1, agreeing=1))
 
