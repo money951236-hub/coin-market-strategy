@@ -5,7 +5,6 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import app
 
 
 CHAIN_CATALOG = Path(__file__).resolve().parents[1] / "chains.json"
