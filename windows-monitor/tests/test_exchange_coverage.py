@@ -12,6 +12,7 @@ from audit_exchange_coverage import (
     extract_asset_tickers,
     normalize_name,
     map_bithumb_network_identifiers,
+    build_bithumb_network_identifier_report,
     parse_bithumb_asset_networks,
     map_bithumb_asset_networks,
     build_bithumb_asset_network_report,
@@ -263,6 +264,29 @@ class ExchangeCoverageAuditTests(unittest.TestCase):
         self.assertIsNone(rows[5]["chain_id"])
         self.assertEqual(rows[5]["chain_ids"], ["qkc_root"])
         self.assertEqual(rows[5]["mapping_status"], "matched_explicit_network_family")
+
+    def test_bithumb_network_identifier_report_reads_public_probe_output_shape(self):
+        chains = json.loads(
+            (Path(__file__).resolve().parents[1] / "chains.json").read_text(encoding="utf-8")
+        )["chains"]
+        report = build_bithumb_network_identifier_report({
+            "network_info_http_status": 200,
+            "network_identifiers": [
+                {"net_type": "ETH", "net_name": "Ethereum"},
+                {"net_type": "QKC", "net_name": "QuarkChain"},
+                {"net_type": "UNKNOWN", "net_name": "Unknown"},
+            ],
+        }, chains)
+        self.assertTrue(report["probe_ok"])
+        self.assertEqual(report["probe_http_status"], 200)
+        self.assertEqual(report["identifier_count"], 3)
+        self.assertEqual(report["matched_count"], 2)
+        self.assertEqual(report["unresolved_count"], 1)
+        by_type = {row["net_type"]: row for row in report["mappings"]}
+        self.assertEqual(by_type["ETH"]["chain_id"], "ethereum")
+        self.assertEqual(by_type["QKC"]["mapping_status"], "matched_explicit_network_family")
+        self.assertEqual(by_type["UNKNOWN"]["mapping_status"], "unresolved")
+        self.assertFalse(report["coin_to_network_mapping_performed"])
 
     def test_coingecko_candidates_require_exact_name_symbol_and_known_platform(self):
         markets = {"Upbit": [

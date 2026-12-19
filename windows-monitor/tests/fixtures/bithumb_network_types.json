@@ -1,6 +1,6 @@
 {
   "source": "Bithumb public /public/network-info probe",
-  "checked_at_utc": "2026-12-15T03:43:14Z",
+  "checked_at_utc": "2026-12-19T15:04:47Z",
   "network_types": [
     "BTC",
     "ETH",
@@ -105,7 +105,6 @@
     "BABY",
     "0G",
     "CELO",
-    "ZIL",
     "LINEA",
     "IOTA",
     "HP",

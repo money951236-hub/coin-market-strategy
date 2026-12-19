@@ -785,6 +785,30 @@ def build_bithumb_asset_network_report(asset_network_rows, chains, current_marke
     }
 
 
+def build_bithumb_network_identifier_report(probe_data, chains):
+    """Map the exact network_identifiers payload written by the public probe."""
+    identifiers = probe_data.get("network_identifiers")
+    if not isinstance(identifiers, list):
+        # Backward compatibility with older local probe exports.
+        identifiers = probe_data.get("network_identifiers_only", [])
+    network_rows = map_bithumb_network_identifiers(identifiers, chains)
+    return {
+        "source": "Bithumb public /public/network-info",
+        "purpose": "network identifier to local chain catalog mapping only; not asset-to-network mapping",
+        "probe_http_status": probe_data.get("network_info_http_status"),
+        "probe_ok": (
+            probe_data.get("network_info_http_status") == 200
+            and bool(identifiers)
+        ),
+        "identifier_count": len(network_rows),
+        "matched_count": sum(bool(row.get("chain_ids") or row["chain_id"]) for row in network_rows),
+        "unresolved_count": sum(not (row.get("chain_ids") or row["chain_id"]) for row in network_rows),
+        "mappings": network_rows,
+        "coin_to_network_mapping_performed": False,
+        "deposit_withdrawal_status_queried": False,
+    }
+
+
 def main():
     chains = json.loads(CHAINS_FILE.read_text(encoding="utf-8"))["chains"]
     fetched = {}
@@ -855,17 +879,7 @@ def main():
         probe_data = json.loads(probe_path.read_text(encoding='utf-8')) if probe_path.exists() else {}
     except Exception:
         probe_data = {}
-    network_rows = map_bithumb_network_identifiers(probe_data.get('network_identifiers_only', []), chains)
-    report['bithumb_network_identifiers'] = {
-        'source': 'Bithumb public /public/network-info',
-        'purpose': 'network identifier to local chain catalog mapping only; not asset-to-network mapping',
-        'identifier_count': len(network_rows),
-        'matched_count': sum(bool(row.get('chain_ids') or row['chain_id']) for row in network_rows),
-        'unresolved_count': sum(not (row.get('chain_ids') or row['chain_id']) for row in network_rows),
-        'mappings': network_rows,
-        'coin_to_network_mapping_performed': False,
-        'deposit_withdrawal_status_queried': False,
-    }
+    report['bithumb_network_identifiers'] = build_bithumb_network_identifier_report(probe_data, chains)
     report["exchange_network_review_queue"] = build_exchange_network_review_queue(report)
     report["metadata_source"] = "CoinPaprika public coin list and mapped contract-platform directories"
     report["metadata_attribution"] = "Powered by CoinPaprika"
