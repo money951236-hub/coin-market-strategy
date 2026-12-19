@@ -203,6 +203,20 @@ class UpbitPublicStatusTests(unittest.TestCase):
         self.assertEqual(chains[0]["upbit_assets"], {"FIL"})
         self.assertEqual(chains[1]["upbit_assets"], {"FCT2"})
 
+    def test_rows_without_network_name_do_not_count_toward_market_coverage(self):
+        chains = [{"chain_id": "ethereum", "ticker": "ETH", "upbit_assets": {"LAST_GOOD"}}]
+        market = {f"COIN{i}" for i in range(100)}
+        rows = [
+            {"currency": "COIN0", "network_name": "Ethereum", "block_state": "normal"},
+            *[
+                {"currency": f"COIN{i}", "network_name": "", "block_state": "normal"}
+                for i in range(1, 100)
+            ],
+        ]
+        with self.assertRaisesRegex(ValueError, "기존 감시 연결을 보존합니다"):
+            app.apply_upbit_public_wallet_status(rows, market, chains)
+        self.assertEqual(chains[0]["upbit_assets"], {"LAST_GOOD"})
+
     def test_partial_public_page_does_not_replace_last_known_good_mapping(self):
         chains = [{"chain_id": "ethereum", "ticker": "ETH", "upbit_assets": {"LIVE"}}]
         market = {f"COIN{i}" for i in range(100)}
