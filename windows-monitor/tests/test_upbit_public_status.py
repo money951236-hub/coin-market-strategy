@@ -340,3 +340,21 @@ class UpbitWalletLabelSemanticsTests(unittest.TestCase):
         self.assertEqual(result["asset_count"], 1)
         self.assertNotIn("upbit_assets", chains[1])
         self.assertEqual(chains[0]["upbit_assets"], {"BBB"})
+
+
+class UpbitUnknownWalletLabelSafetyTests(unittest.TestCase):
+    def test_unrecognized_wallet_label_is_retained_conservatively(self):
+        html = """
+        <table><tbody>
+          <tr><th>입출금 현황</th><th>코인</th><th>네트워크</th><th>블록 상태</th><th>블록높이</th><th>블록 업데이트</th></tr>
+          <tr><td>입출금중단</td><td>AAA</td><td>Ethereum</td><td>정상</td><td>123</td><td>1분 전</td></tr>
+        </tbody></table>
+        """
+        rows = parse_wallet_status_dom(html)
+        self.assertEqual(rows[0]["wallet_state"], "unknown")
+
+        chains = [{"chain_id": "ethereum", "ticker": "ETH"}]
+        result = app.apply_upbit_public_wallet_status(rows, {"AAA"}, chains)
+        self.assertEqual(result["withdrawal_only_asset_count"], 0)
+        self.assertEqual(result["asset_count"], 1)
+        self.assertEqual(chains[0]["upbit_assets"], {"AAA"})
