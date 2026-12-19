@@ -396,6 +396,22 @@ class BithumbCoverageValidationTests(unittest.TestCase):
         self.assertEqual(chains[0]["bithumb_assets"], {"LIVE"})
         self.assertEqual(chains[1]["bithumb_assets"], {"LIVE_TRX"})
 
+    def test_coverage_error_uses_active_market_after_withdrawal_only_exclusion(self):
+        chains = [{"chain_id": "ethereum", "ticker": "ETH", "bithumb_assets": {"LAST_GOOD"}}]
+        market = {f"COIN{i}" for i in range(100)}
+        payload = {
+            "status": "0000",
+            "data": [
+                {"currency": "COIN0", "net_type": "ETH"},
+                {"currency": "WITHDRAW_ONLY", "net_type": "ETH",
+                 "deposit_status": "0", "withdrawal_status": "1"},
+            ],
+        }
+        market.add("WITHDRAW_ONLY")
+        with self.assertRaisesRegex(ValueError, r"확인 1/100"):
+            app.apply_bithumb_asset_networks(payload, chains, market)
+        self.assertEqual(chains[0]["bithumb_assets"], {"LAST_GOOD"})
+
     def test_complete_snapshot_reports_market_coverage(self):
         chains = [{"chain_id": "ethereum", "ticker": "ETH"}]
         result = app.apply_bithumb_asset_networks({
