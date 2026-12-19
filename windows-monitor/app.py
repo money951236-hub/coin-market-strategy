@@ -63,6 +63,23 @@ def parse_nonnegative_integer(value, *, allow_grouped=False):
     return int(text.replace(",", ""))
 
 
+def require_nonnegative_integer(value, *, field="RPC value"):
+    """Reject fractional, boolean, negative, and malformed values instead of truncating."""
+    parsed = parse_nonnegative_integer(value)
+    if parsed is None:
+        raise ValueError(f"{field} is not an exact non-negative integer: {value!r}")
+    return parsed
+
+
+def require_rpc_integer(value, *, field="RPC value"):
+    """Parse a strict decimal integer or a complete 0x-prefixed hexadecimal integer."""
+    if isinstance(value, str) and value.startswith("0x"):
+        if not re.fullmatch(r"0x[0-9a-fA-F]+", value):
+            raise ValueError(f"{field} is not a valid hexadecimal integer: {value!r}")
+        return int(value[2:], 16)
+    return require_nonnegative_integer(value, field=field)
+
+
 def validate_exchange_wallet_status(payload):
     """Validate documented per-currency network/block-status rows without guessing."""
     if not isinstance(payload, list):
@@ -296,7 +313,7 @@ def rpc_height(client, kind, url, headers=None, expected_chain_id=None, expected
         raw_height = response.text.strip()
         if not raw_height.isdecimal():
             raise ValueError(f"KissMyHash response is not a numeric block height: {raw_height[:120]}")
-        return int(raw_height)
+        return require_nonnegative_integer(raw_height, field="RPC block height")
     if kind == "quarkchain_root":
         r = client.post(url, json={"jsonrpc":"2.0","method":"getRootBlockByHeight","params":[],"id":1})
         r.raise_for_status()
@@ -307,17 +324,17 @@ def rpc_height(client, kind, url, headers=None, expected_chain_id=None, expected
         height = result.get("height") if isinstance(result, dict) else None
         if height is None:
             raise ValueError(f"QuarkChain root response missing result.height: {str(payload)[:180]}")
-        return int(height, 16) if isinstance(height, str) and height.startswith("0x") else int(height)
+        return require_rpc_integer(height, field="QuarkChain root height")
     if kind == "evm":
         if expected_chain_id is not None:
             chain = client.post(url, json={"jsonrpc":"2.0","method":"eth_chainId","params":[],"id":1})
             chain.raise_for_status()
             payload = chain.json()
             chain_id = payload.get("result") if isinstance(payload, dict) else None
-            if not isinstance(chain_id, str) or not chain_id.startswith("0x") or int(chain_id, 16) != int(expected_chain_id):
+            if not isinstance(chain_id, str) or not chain_id.startswith("0x") or require_rpc_integer(chain_id, field="EVM chain ID") != require_nonnegative_integer(expected_chain_id, field="configured EVM chain ID"):
                 raise ValueError(f"EVM RPC chain ID mismatch: {chain_id!r}; expected {expected_chain_id}")
         r = client.post(url, json={"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":2 if expected_chain_id is not None else 1})
-        r.raise_for_status(); return int(r.json()["result"], 16)
+        r.raise_for_status(); return require_rpc_integer(r.json()["result"], field="EVM block height")
     if kind == "tendermint":
         r = client.get(url + "/status"); r.raise_for_status()
         payload = r.json()
@@ -337,7 +354,7 @@ def rpc_height(client, kind, url, headers=None, expected_chain_id=None, expected
         height = sync_info.get("latest_block_height") if isinstance(sync_info, dict) else None
         if height is None:
             raise ValueError("Tendermint status response missing sync_info.latest_block_height")
-        parsed_height = int(height)
+        parsed_height = require_nonnegative_integer(height, field="Tendermint block height")
         if parsed_height < 0:
             raise ValueError("Tendermint block height must be non-negative")
         return parsed_height
@@ -349,7 +366,7 @@ def rpc_height(client, kind, url, headers=None, expected_chain_id=None, expected
         payload = r.json()
         if payload.get("error") or payload.get("result") is None:
             raise ValueError(f"Solana finalized block-height response invalid: {str(payload)[:180]}")
-        return int(payload["result"])
+        return require_nonnegative_integer(payload["result"], field="RPC block height")
     if kind == "sui_graphql":
         r = client.post(url, json={"query":"{ checkpoint { sequenceNumber } }"})
         r.raise_for_status()
@@ -359,37 +376,37 @@ def rpc_height(client, kind, url, headers=None, expected_chain_id=None, expected
         result = payload.get("data", {}).get("checkpoint", {}).get("sequenceNumber")
         if result is None:
             raise ValueError(f"Sui GraphQL response missing checkpoint: {str(payload)[:180]}")
-        return int(result)
+        return require_nonnegative_integer(result, field="RPC block height")
     if kind == "aptos":
         base = url if url.endswith("/v1") else url + "/v1"
-        r = client.get(base); r.raise_for_status(); return int(r.json()["block_height"])
+        r = client.get(base); r.raise_for_status(); return require_nonnegative_integer(r.json()["block_height"], field="Aptos block height")
     if kind == "tezos":
         r = client.get(url + "/chains/main/blocks/head/header"); r.raise_for_status()
-        return int(r.json()["level"])
+        return require_nonnegative_integer(r.json()["level"], field="Tezos block level")
     if kind == "algorand":
         r = client.get(url + "/v2/status"); r.raise_for_status()
-        return int(r.json()["last-round"])
+        return require_nonnegative_integer(r.json()["last-round"], field="Algorand round")
     if kind == "cardano":
         r = client.get(url + "/tip"); r.raise_for_status()
         d = r.json(); d = d[0] if isinstance(d, list) else d
-        return int(d["block_no"])
+        return require_nonnegative_integer(d["block_no"], field="Cardano block number")
     if kind == "substrate":
         r = client.post(url, json={"jsonrpc":"2.0","method":"chain_getHeader","params":[],"id":1})
-        r.raise_for_status(); return int(r.json()["result"]["number"], 16)
+        r.raise_for_status(); return require_rpc_integer(r.json()["result"]["number"], field="Substrate block number")
     if kind == "iota_checkpoint":
         r = client.post(url, json={"jsonrpc":"2.0","method":"iota_getLatestCheckpointSequenceNumber","params":[],"id":1})
         r.raise_for_status()
         result = r.json().get("result")
         if result is None:
             raise ValueError("IOTA response missing latest checkpoint sequence number")
-        return int(result)
+        return require_nonnegative_integer(result, field="RPC block height")
     if kind == "starknet_block":
         r = client.post(url, json={"jsonrpc":"2.0","method":"starknet_blockNumber","params":[],"id":1})
         r.raise_for_status()
         result = r.json().get("result")
         if result is None:
             raise ValueError("Starknet response missing block number")
-        return int(result)
+        return require_nonnegative_integer(result, field="RPC block height")
     if kind == "ton_masterchain":
         r = client.post(url, json={"jsonrpc":"2.0","method":"getMasterchainInfo","params":{},"id":1})
         r.raise_for_status()
@@ -401,27 +418,27 @@ def rpc_height(client, kind, url, headers=None, expected_chain_id=None, expected
         seqno = last.get("seqno") if isinstance(last, dict) else None
         if seqno is None:
             raise ValueError(f"TON response missing masterchain seqno: {str(payload)[:180]}")
-        return int(seqno)
+        return require_nonnegative_integer(seqno, field="TON masterchain sequence")
     if kind == "vechain_rest":
         r = client.get(url + "/blocks/best"); r.raise_for_status()
         payload = r.json()
         number = payload.get("number") if isinstance(payload, dict) else None
         if number is None:
             raise ValueError(f"VeChain response missing block number: {str(payload)[:180]}")
-        return int(number, 16) if isinstance(number, str) and number.startswith("0x") else int(number)
+        return require_rpc_integer(number, field="VeChain block number")
     if kind == "luniverse_evm":
         chain = client.post(url, json={"jsonrpc":"2.0","method":"eth_chainId","params":[],"id":1})
         chain.raise_for_status()
         payload = chain.json()
         chain_id = payload.get("result") if isinstance(payload, dict) else None
-        if chain_id is None or int(chain_id, 16) != 256:
+        if chain_id is None or require_rpc_integer(chain_id, field="Luniverse chain ID") != 256:
             raise ValueError(f"Luniverse RPC chain ID mismatch: {chain_id!r}; expected 0x100")
         r = client.post(url, json={"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":2})
         r.raise_for_status()
         result = r.json().get("result")
         if not isinstance(result, str) or not result.startswith("0x"):
             raise ValueError("Luniverse RPC response missing hexadecimal block number")
-        return int(result, 16)
+        return require_rpc_integer(result, field="Luniverse block number")
     if kind == "payprotocol_blockheight":
         r = client.get(url)
         r.raise_for_status()
@@ -445,7 +462,7 @@ def rpc_height(client, kind, url, headers=None, expected_chain_id=None, expected
             value = value.strip().strip("\\\"")
         if value is None or not str(value).isdigit():
             raise ValueError(f"PayProtocol explorer response has no numeric block height: {body[:180]}")
-        return int(value)
+        return require_nonnegative_integer(value, field="RPC block height")
     if kind == "canton_latest_round":
         r = client.get(url.rstrip("/") + "/v0/round-of-latest-data")
         r.raise_for_status()
@@ -456,7 +473,7 @@ def rpc_height(client, kind, url, headers=None, expected_chain_id=None, expected
                 for key, value in node.items():
                     if key in {"round", "round_number", "roundNumber", "round_num"}:
                         try:
-                            round_values.append(int(value))
+                            round_values.append(require_nonnegative_integer(value, field="Canton round"))
                         except (TypeError, ValueError):
                             pass
                     else:
@@ -481,14 +498,14 @@ def rpc_height(client, kind, url, headers=None, expected_chain_id=None, expected
                             for point in value:
                                 if isinstance(point, (list, tuple)) and len(point) >= 2:
                                     try:
-                                        heights.append(int(point[1]))
+                                        heights.append(require_nonnegative_integer(point[1], field="Canton ledger height"))
                                     except (TypeError, ValueError):
                                         pass
                                 elif isinstance(point, dict):
                                     collect_heights(point)
                         else:
                             try:
-                                heights.append(int(value))
+                                heights.append(require_nonnegative_integer(value, field="Canton ledger height"))
                             except (TypeError, ValueError):
                                 pass
                     else:
@@ -509,7 +526,7 @@ def rpc_height(client, kind, url, headers=None, expected_chain_id=None, expected
         number_of_blocks = payload.get("numberOfBlocks")
         if number_of_blocks is None:
             raise ValueError(f"Ardor response missing numberOfBlocks: {str(payload)[:180]}")
-        return int(number_of_blocks) - 1
+        return require_nonnegative_integer(number_of_blocks, field="Ardor numberOfBlocks") - 1
     if kind == "sia_explorer_tip":
         r = client.get(url.rstrip("/") + "/explorer/tip")
         r.raise_for_status()
@@ -520,7 +537,7 @@ def rpc_height(client, kind, url, headers=None, expected_chain_id=None, expected
             height = index.get("height") if isinstance(index, dict) else None
         if height is None:
             raise ValueError(f"Sia explorer tip response missing height: {str(payload)[:180]}")
-        return int(height)
+        return require_nonnegative_integer(height, field="RPC block height")
     if kind == "ark_public_api":
         r = client.get(url.rstrip("/") + "/blockchain", headers={"Content-Type":"application/json"})
         r.raise_for_status()
@@ -530,7 +547,7 @@ def rpc_height(client, kind, url, headers=None, expected_chain_id=None, expected
         height = block.get("height") if isinstance(block, dict) else None
         if height is None:
             raise ValueError(f"ARK public API response missing data.block.height: {str(payload)[:180]}")
-        return int(height)
+        return require_nonnegative_integer(height, field="RPC block height")
     if kind == "casper_jsonrpc":
         r = client.post(url, json={"jsonrpc":"2.0","method":"chain_get_block","params":[],"id":1})
         r.raise_for_status()
@@ -553,7 +570,7 @@ def rpc_height(client, kind, url, headers=None, expected_chain_id=None, expected
         height = header.get("height") if isinstance(header, dict) else None
         if height is None or payload.get("error"):
             raise ValueError(f"Casper response missing latest block header height: {str(payload)[:180]}")
-        return int(height)
+        return require_nonnegative_integer(height, field="RPC block height")
     if kind == "mina_graphql":
         query = "query ChainPulseTip { networkID daemonStatus { blockchainLength chainId } }"
         r = client.post(url, json={"query":query})
@@ -567,28 +584,28 @@ def rpc_height(client, kind, url, headers=None, expected_chain_id=None, expected
         height = status.get("blockchainLength") if isinstance(status, dict) else None
         if network_id != "mina:mainnet" or height is None:
             raise ValueError(f"Mina response is not a valid mainnet daemon status: {str(payload)[:180]}")
-        return int(height)
+        return require_nonnegative_integer(height, field="RPC block height")
     if kind == "antelope_info":
         r = client.get(url + "/v1/chain/get_info"); r.raise_for_status()
         payload = r.json()
         height = payload.get("head_block_num") if isinstance(payload, dict) else None
         if height is None:
             raise ValueError(f"Antelope response missing head_block_num: {str(payload)[:180]}")
-        return int(height)
+        return require_nonnegative_integer(height, field="RPC block height")
     if kind == "explorer_getblockcount":
         r = client.get(url, params={"q": "getblockcount"})
         r.raise_for_status()
         value = r.text.strip()
         if not value.isdecimal():
             raise ValueError(f"Explorer response is not a non-negative block height: {value[:120]!r}")
-        return int(value)
+        return require_nonnegative_integer(value, field="RPC block height")
     if kind == "bitcoin_jsonrpc":
         r = client.post(url, json={"jsonrpc":"2.0","method":"getblockcount","params":[],"id":1})
         r.raise_for_status()
         payload = r.json()
         if payload.get("error") or payload.get("result") is None:
             raise ValueError(f"Bitcoin SV RPC response missing block count: {str(payload)[:180]}")
-        return int(payload["result"])
+        return require_nonnegative_integer(payload["result"], field="RPC block height")
     if kind == "bitcoin_esplora":
         r = client.get(url + "/blocks/tip/height"); r.raise_for_status()
         return int(r.text.strip())
@@ -598,42 +615,42 @@ def rpc_height(client, kind, url, headers=None, expected_chain_id=None, expected
         payload = r.json()
         if payload.get("error") or payload.get("result") is None:
             raise ValueError(f"Dogecoin RPC response missing block count: {str(payload)[:180]}")
-        return int(payload["result"])
+        return require_nonnegative_integer(payload["result"], field="RPC block height")
     if kind == "dogecoin_blockcypher":
         r = client.get(url); r.raise_for_status()
         payload = r.json()
         height = payload.get("height") if isinstance(payload, dict) else None
         if height is None:
             raise ValueError(f"Dogecoin BlockCypher response missing height: {str(payload)[:180]}")
-        return int(height)
+        return require_nonnegative_integer(height, field="RPC block height")
     if kind == "bch_bitcore":
         r = client.get(url); r.raise_for_status()
         payload = r.json()
         height = payload.get("height") if isinstance(payload, dict) else None
         if height is None:
             raise ValueError(f"Bitcoin Cash Bitcore response missing height: {str(payload)[:180]}")
-        return int(height)
+        return require_nonnegative_integer(height, field="RPC block height")
     if kind == "bch_biggestfan":
         r = client.get(url); r.raise_for_status()
         payload = r.json()
         height = payload.get("blocks") if isinstance(payload, dict) else None
         if height is None:
             raise ValueError(f"Bitcoin Cash node response missing blocks: {str(payload)[:180]}")
-        return int(height)
+        return require_nonnegative_integer(height, field="RPC block height")
     if kind == "wax_get_info":
         r = client.get(url.rstrip("/") + "/v1/chain/get_info"); r.raise_for_status()
         payload = r.json()
         height = payload.get("head_block_num") if isinstance(payload, dict) else None
         if height is None:
             raise ValueError(f"WAX get_info response missing head_block_num: {str(payload)[:180]}")
-        return int(height)
+        return require_nonnegative_integer(height, field="RPC block height")
     if kind == "neo_jsonrpc":
         r = client.post(url, json={"jsonrpc":"2.0","method":"getblockcount","params":[],"id":1})
         r.raise_for_status()
         payload = r.json()
         if not isinstance(payload, dict) or payload.get("error") not in (None, 0) or payload.get("result") is None:
             raise ValueError(f"NEO RPC response missing successful block count: {str(payload)[:180]}")
-        return int(payload["result"])
+        return require_nonnegative_integer(payload["result"], field="RPC block height")
     if kind == "arweave_info":
         r = client.get(url.rstrip("/") + "/info", headers=headers or {})
         r.raise_for_status()
@@ -641,7 +658,7 @@ def rpc_height(client, kind, url, headers=None, expected_chain_id=None, expected
         height = payload.get("height") if isinstance(payload, dict) else None
         if height is None:
             raise ValueError(f"Arweave /info response missing height: {str(payload)[:180]}")
-        return int(height)
+        return require_nonnegative_integer(height, field="RPC block height")
     if kind == "filecoin_chain_head":
         r = client.post(url, json={"jsonrpc":"2.0","method":"Filecoin.ChainHead","params":[],"id":1}, headers=headers or {})
         r.raise_for_status()
@@ -650,7 +667,7 @@ def rpc_height(client, kind, url, headers=None, expected_chain_id=None, expected
         height = result.get("Height") if isinstance(result, dict) else None
         if height is None or (isinstance(payload, dict) and payload.get("error")):
             raise ValueError(f"Filecoin ChainHead response missing result.Height: {str(payload)[:180]}")
-        return int(height)
+        return require_nonnegative_integer(height, field="RPC block height")
     if kind == "stacks_info":
         r = client.get(url.rstrip("/") + "/v2/info", headers=headers or {})
         r.raise_for_status()
@@ -658,7 +675,7 @@ def rpc_height(client, kind, url, headers=None, expected_chain_id=None, expected
         height = payload.get("stacks_tip_height") if isinstance(payload, dict) else None
         if height is None:
             raise ValueError(f"Stacks /v2/info response missing stacks_tip_height: {str(payload)[:180]}")
-        return int(height)
+        return require_nonnegative_integer(height, field="RPC block height")
     if kind == "multiversx_status":
         r = client.get(url); r.raise_for_status()
         payload = r.json()
@@ -666,7 +683,7 @@ def rpc_height(client, kind, url, headers=None, expected_chain_id=None, expected
         height = status.get("erd_highest_final_nonce")
         if height is None:
             raise ValueError(f"MultiversX response missing data.status.erd_highest_final_nonce: {str(payload)[:180]}")
-        return int(height)
+        return require_nonnegative_integer(height, field="RPC block height")
     if kind == "ckb_tip":
         r = client.post(url, json={"jsonrpc":"2.0","method":"get_tip_block_number","params":[],"id":1})
         r.raise_for_status()
@@ -674,7 +691,7 @@ def rpc_height(client, kind, url, headers=None, expected_chain_id=None, expected
         result = payload.get("result") if isinstance(payload, dict) else None
         if result is None or (isinstance(payload, dict) and payload.get("error")):
             raise ValueError(f"CKB response missing result: {str(payload)[:180]}")
-        return int(result, 16) if isinstance(result, str) and result.startswith("0x") else int(result)
+        return require_rpc_integer(result, field="Luniverse block number") if isinstance(result, str) and result.startswith("0x") else int(result)
     if kind == "hive_dynamic_properties":
         r = client.post(url, json={"jsonrpc":"2.0","method":"condenser_api.get_dynamic_global_properties","params":[],"id":1})
         r.raise_for_status()
@@ -683,21 +700,21 @@ def rpc_height(client, kind, url, headers=None, expected_chain_id=None, expected
         height = result.get("head_block_number") if isinstance(result, dict) else None
         if height is None:
             raise ValueError(f"Hive response missing result.head_block_number: {str(payload)[:180]}")
-        return int(height)
+        return require_nonnegative_integer(height, field="RPC block height")
     if kind == "ontology":
         r = client.post(url, json={"jsonrpc":"2.0","method":"getblockcount","params":[],"id":1})
         r.raise_for_status()
         payload = r.json()
         if not isinstance(payload, dict) or payload.get("error") not in (0, None) or payload.get("result") is None:
             raise ValueError(f"Ontology response missing successful block count: {str(payload)[:180]}")
-        return int(payload["result"])
+        return require_nonnegative_integer(payload["result"], field="RPC block height")
     if kind == "iost_chain_info":
         r = client.get(url.rstrip("/") + "/getChainInfo"); r.raise_for_status()
         payload = r.json()
         height = payload.get("head_block") if isinstance(payload, dict) else None
         if height is None:
             raise ValueError(f"IOST getChainInfo response missing head_block: {str(payload)[:180]}")
-        return int(height)
+        return require_nonnegative_integer(height, field="RPC block height")
     if kind == "aelf_block_height":
         r = client.get(url.rstrip("/") + "/api/blockChain/blockHeight"); r.raise_for_status()
         payload = r.json()
@@ -705,14 +722,14 @@ def rpc_height(client, kind, url, headers=None, expected_chain_id=None, expected
             payload = payload.get("BestChainHeight", payload.get("bestChainHeight", payload.get("height")))
         if payload is None:
             raise ValueError(f"aelf blockHeight response missing height: {str(r.text)[:180]}")
-        return int(payload)
+        return require_nonnegative_integer(payload, field="aelf block height")
     if kind == "waves_height":
         r = client.get(url.rstrip("/") + "/blocks/height"); r.raise_for_status()
         payload = r.json()
         height = payload.get("height") if isinstance(payload, dict) else payload
         if height is None:
             raise ValueError(f"Waves /blocks/height response missing height: {str(payload)[:180]}")
-        return int(height)
+        return require_nonnegative_integer(height, field="RPC block height")
     if kind == "steem_dynamic_properties":
         r = client.post(url, json={"jsonrpc":"2.0","method":"condenser_api.get_dynamic_global_properties","params":[],"id":1})
         r.raise_for_status()
@@ -721,34 +738,34 @@ def rpc_height(client, kind, url, headers=None, expected_chain_id=None, expected
         height = result.get("head_block_number") if isinstance(result, dict) else None
         if height is None:
             raise ValueError(f"Steem response missing result.head_block_number: {str(payload)[:180]}")
-        return int(height)
+        return require_nonnegative_integer(height, field="RPC block height")
     if kind == "qtum_info":
         r = client.get(url); r.raise_for_status()
         payload = r.json()
         height = payload.get("height") if isinstance(payload, dict) else None
         if height is None:
             raise ValueError(f"Qtum info API response missing height: {str(payload)[:180]}")
-        return int(height)
+        return require_nonnegative_integer(height, field="RPC block height")
     if kind == "bch_blockchair":
         r = client.get(url); r.raise_for_status()
         payload = r.json()
         height = (payload.get("data") or {}).get("best_block_height") if isinstance(payload, dict) else None
         if height is None:
             raise ValueError(f"Bitcoin Cash Blockchair response missing best_block_height: {str(payload)[:180]}")
-        return int(height)
+        return require_nonnegative_integer(height, field="RPC block height")
     if kind == "tron":
         r = client.post(url + "/wallet/getnowblock", json={}); r.raise_for_status()
-        return int(r.json()["block_header"]["raw_data"]["number"])
+        return require_nonnegative_integer(r.json()["block_header"]["raw_data"]["number"], field="TRON block number")
     if kind == "xrpl":
         r = client.post(url, json={"method":"ledger","params":[{"ledger_index":"validated","transactions":False}]})
         r.raise_for_status()
-        return int(r.json()["result"]["ledger_index"])
+        return require_nonnegative_integer(r.json()["result"]["ledger_index"], field="XRPL ledger index")
     if kind == "near":
         r = client.post(url, json={"jsonrpc":"2.0","id":"chainpulse","method":"block","params":{"finality":"final"}})
-        r.raise_for_status(); return int(r.json()["result"]["header"]["height"])
+        r.raise_for_status(); return require_nonnegative_integer(r.json()["result"]["header"]["height"], field="NEAR block height")
     if kind == "stellar_horizon":
         r = client.get(url.rstrip("/") + "/ledgers", params={"order":"desc","limit":1})
-        r.raise_for_status(); return int(r.json()["_embedded"]["records"][0]["sequence"])
+        r.raise_for_status(); return require_nonnegative_integer(r.json()["_embedded"]["records"][0]["sequence"], field="Stellar ledger sequence")
     if kind == "stellar_soroban":
         r = client.post(url, json={"jsonrpc":"2.0","id":1,"method":"getLatestLedger","params":{}})
         r.raise_for_status()
@@ -762,7 +779,7 @@ def rpc_height(client, kind, url, headers=None, expected_chain_id=None, expected
         return int(sequence)
     if kind == "hedera_mirror":
         r = client.get(url + "/api/v1/blocks", params={"limit":1,"order":"desc"}, headers=headers)
-        r.raise_for_status(); return int(r.json()["blocks"][0]["number"])
+        r.raise_for_status(); return require_nonnegative_integer(r.json()["blocks"][0]["number"], field="Hedera block number")
     raise ValueError("지원하지 않는 RPC 방식: " + kind)
 
 
