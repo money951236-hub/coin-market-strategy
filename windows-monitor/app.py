@@ -608,7 +608,7 @@ def rpc_height(client, kind, url, headers=None, expected_chain_id=None, expected
         return require_nonnegative_integer(payload["result"], field="RPC block height")
     if kind == "bitcoin_esplora":
         r = client.get(url + "/blocks/tip/height"); r.raise_for_status()
-        return int(r.text.strip())
+        return require_nonnegative_integer(r.text.strip(), field="explorer block height")
     if kind == "dogecoin_jsonrpc":
         r = client.post(url, json={"jsonrpc":"2.0","method":"getblockcount","params":[],"id":1})
         r.raise_for_status()
@@ -691,7 +691,7 @@ def rpc_height(client, kind, url, headers=None, expected_chain_id=None, expected
         result = payload.get("result") if isinstance(payload, dict) else None
         if result is None or (isinstance(payload, dict) and payload.get("error")):
             raise ValueError(f"CKB response missing result: {str(payload)[:180]}")
-        return require_rpc_integer(result, field="Luniverse block number") if isinstance(result, str) and result.startswith("0x") else int(result)
+        return require_rpc_integer(result, field="CKB block height")
     if kind == "hive_dynamic_properties":
         r = client.post(url, json={"jsonrpc":"2.0","method":"condenser_api.get_dynamic_global_properties","params":[],"id":1})
         r.raise_for_status()
@@ -776,7 +776,7 @@ def rpc_height(client, kind, url, headers=None, expected_chain_id=None, expected
         sequence = result.get("sequence")
         if sequence is None:
             raise ValueError(f"Stellar Soroban response missing ledger sequence: {str(payload)[:180]}")
-        return int(sequence)
+        return require_nonnegative_integer(sequence, field="Stellar ledger sequence")
     if kind == "hedera_mirror":
         r = client.get(url + "/api/v1/blocks", params={"limit":1,"order":"desc"}, headers=headers)
         r.raise_for_status(); return require_nonnegative_integer(r.json()["blocks"][0]["number"], field="Hedera block number")
