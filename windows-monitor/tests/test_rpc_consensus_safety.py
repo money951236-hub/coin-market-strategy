@@ -471,5 +471,56 @@ class VerifiedConfiguredRpcOperatorTests(unittest.TestCase):
                 )
 
 
+
+
+class RpcAdapterHeightParsingSafetyTests(unittest.TestCase):
+    class FakeResponse:
+        def __init__(self, payload):
+            self.payload = payload
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return self.payload
+
+    class FakeClient:
+        def __init__(self, payload):
+            self.payload = payload
+
+        def get(self, *args, **kwargs):
+            return RpcAdapterHeightParsingSafetyTests.FakeResponse(self.payload)
+
+        def post(self, *args, **kwargs):
+            return RpcAdapterHeightParsingSafetyTests.FakeResponse(self.payload)
+
+    def test_tendermint_adapter_rejects_fractional_boolean_negative_and_malformed_heights(self):
+        invalid_values = [123.9, 1.2, True, -1, "1.2", "height 123"]
+        for value in invalid_values:
+            with self.subTest(value=value):
+                client = self.FakeClient({
+                    "result": {"sync_info": {"latest_block_height": value}}
+                })
+                with self.assertRaises(ValueError):
+                    app.rpc_height(client, "tendermint", "https://rpc.example")
+
+    def test_tendermint_adapter_preserves_exact_integer_height(self):
+        client = self.FakeClient({
+            "result": {"sync_info": {"latest_block_height": "1234"}}
+        })
+        self.assertEqual(
+            app.rpc_height(client, "tendermint", "https://rpc.example"), 1234
+        )
+
+    def test_evm_adapter_rejects_malformed_hex_height(self):
+        client = self.FakeClient({"result": "0x1.2"})
+        with self.assertRaises(ValueError):
+            app.rpc_height(client, "evm", "https://rpc.example")
+
+    def test_evm_adapter_preserves_valid_hex_height(self):
+        client = self.FakeClient({"result": "0x4d2"})
+        self.assertEqual(app.rpc_height(client, "evm", "https://rpc.example"), 1230)
+
+
 if __name__ == "__main__":
     unittest.main()
