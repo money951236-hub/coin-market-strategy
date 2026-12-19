@@ -1710,7 +1710,7 @@ def apply_bithumb_asset_networks(payload, chains, market_tickers):
         preview = ", ".join(missing[:12])
         raise ValueError(
             "빗썸 공개 네트워크 응답이 현재 상장 종목을 충분히 포함하지 않아 "
-            f"기존 감시 연결을 보존합니다. 확인 {len(by_currency)}/{len(market)} "
+            f"기존 감시 연결을 보존합니다. 확인 {len(by_currency)}/{len(active_market)} "
             f"({market_coverage:.1%}), 누락 예시: {preview}"
         )
     # Commit only after validating a broad, non-empty current listing snapshot.
