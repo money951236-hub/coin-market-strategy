@@ -2456,17 +2456,15 @@ class App:
         self.rows={}; self.chain_by_id={}; self.last_alert={}; self.displayed_halt_stages={}; self.active_halt_status={}; self.alert_windows={}; self.displayed_official_incidents=set(); self.official_incident_recovery_observed=set(); self.unmapped_bithumb=[]; self.unmapped_upbit=[]; self.coverage_base_text=""; self.upbit_coverage_text=""
         top=ttk.Frame(root,padding=10); top.pack(fill="x")
         ttk.Label(top,text="ChainPulse · 업비트·빗썸 관련 네트워크 감시",font=("맑은 고딕",14,"bold")).pack(side="left")
-        ttk.Button(top,text="Hedera API 설정",command=self.hedera_settings).pack(side="right",padx=4)
-        ttk.Button(top,text="Luniverse 설정",command=self.luniverse_settings).pack(side="right",padx=4)
-        ttk.Button(top,text="Sui API 설정",command=self.sui_settings).pack(side="right",padx=4)
+        # Keep the main screen focused on the two actions used during normal operation.
+        # Optional API-key configuration and diagnostic test handlers remain available
+        # internally, but are intentionally not exposed as everyday toolbar buttons.
         self.start_btn=ttk.Button(top,text="감시 시작",command=self.start); self.start_btn.pack(side="right",padx=4)
-        ttk.Button(top,text="경보 테스트",command=self.test_alert).pack(side="right",padx=4)
-        ttk.Button(top,text="복구 테스트",command=self.test_recovery_alert).pack(side="right",padx=4)
         self.stop_btn=ttk.Button(top,text="감시 중지",command=self.pause,state="disabled"); self.stop_btn.pack(side="right",padx=4)
         self.summary=ttk.Label(root,text="시작을 누르면 감시를 시작합니다.",padding=(10,0)); self.summary.pack(anchor="w")
         self.coverage_label=ttk.Label(root,text="거래소 연결 범위: 감시 시작 후 공개 상장 목록과 확인된 네트워크 연결 수를 표시합니다.",wraplength=1040,foreground="#555",padding=(10,2)); self.coverage_label.pack(anchor="w")
-        ttk.Button(root,text="미연결 네트워크 전체 목록",command=self.show_unmapped_all).pack(anchor="e",padx=10)
-        ttk.Button(root,text="저장된 수동 검토 기록",command=self.show_manual_review_records).pack(anchor="e",padx=10)
+        # Detailed mapping/review screens are intentionally kept out of the
+        # everyday dashboard to avoid distracting non-technical users.
         ttk.Label(root,text="중요: 아래 목록은 프로그램에 등록된 네트워크만 감시합니다. 거래소 상장 코인 전체의 입출금 네트워크가 확인된 것은 아니며, 매핑이 확인되지 않은 코인은 감시 대상에 포함되지 않을 수 있습니다.",wraplength=1040,foreground="#9a5b00",padding=(10,4)).pack(anchor="w")
         cols=("chain","ticker","status","detail")
         self.tree=ttk.Treeview(root,columns=cols,show="headings",height=24)
