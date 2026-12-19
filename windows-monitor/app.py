@@ -1155,7 +1155,10 @@ def halt_confirmation_verified(chain, responding, agreeing):
     audit = rpc_provider_audit(chain, responding=responding)
     return bool(
         audit["independence_verified"]
+        and isinstance(responding, int) and not isinstance(responding, bool)
+        and isinstance(agreeing, int) and not isinstance(agreeing, bool)
         and responding >= 2
+        and 2 <= agreeing <= responding
         and agreeing * 2 > responding
     )
 
