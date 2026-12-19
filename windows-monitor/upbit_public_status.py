@@ -105,8 +105,11 @@ def parse_wallet_status_dom(html: str) -> list[dict]:
         # Accept only an unsigned integer, optionally comma-grouped. Stripping
         # every non-digit would turn malformed values such as "1.2" or "-1"
         # into plausible but incorrect heights.
-        height_text = cells[4].strip().replace(",", "").replace(" ", "")
-        block_height = int(height_text) if height_text.isdecimal() else None
+        height_text = cells[4].strip()
+        # Accept either plain digits or correctly comma-grouped thousands.
+        # Do not remove arbitrary separators: "1 2" and "1,23" are malformed.
+        valid_height = bool(re.fullmatch(r"(?:\\d+|[1-9]\\d{0,2}(?:,\\d{3})+)", height_text))
+        block_height = int(height_text.replace(",", "")) if valid_height else None
         elapsed_minutes = parse_elapsed_minutes(cells[5])
         wallet_label = cells[0].strip()
         rows.append({
