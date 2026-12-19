@@ -123,24 +123,44 @@ def main() -> int:
                 # network can differ from the other exchange (IOST is one such
                 # case). The aggregate coverage counts alone cannot validate
                 # which chain a ticker was attached to.
-                raw_data = mapping_result["payload"].get("data", {})
+                raw_data = mapping_result["payload"].get("data")
+                raw_rows = []
+                if isinstance(raw_data, list):
+                    raw_rows = [row for row in raw_data if isinstance(row, dict)]
+                elif isinstance(raw_data, dict):
+                    for currency, value in raw_data.items():
+                        if isinstance(value, list):
+                            raw_rows.extend(
+                                {**row, "currency": row.get("currency") or currency}
+                                for row in value if isinstance(row, dict)
+                            )
+                        elif isinstance(value, dict):
+                            if value.get("net_type"):
+                                raw_rows.append({**value, "currency": value.get("currency") or currency})
+                            else:
+                                raw_rows.extend(
+                                    {**row, "currency": row.get("currency") or currency}
+                                    for row in value.values() if isinstance(row, dict)
+                                )
                 iost_rows = []
-                if isinstance(raw_data, dict):
-                    raw_iost = raw_data.get("IOST", [])
-                    if isinstance(raw_iost, dict):
-                        raw_iost = [raw_iost] if raw_iost.get("net_type") else list(raw_iost.values())
-                    if isinstance(raw_iost, list):
-                        for row in raw_iost:
-                            if not isinstance(row, dict):
-                                continue
-                            net_type = str(row.get("net_type") or "").strip()
-                            targets = app.resolve_exchange_networks({"net_type": net_type}, chains) if net_type else []
-                            iost_rows.append({
-                                "currency": "IOST",
-                                "net_type": net_type,
-                                "resolved_chain_ids": [chain["chain_id"] for chain in targets],
-                            })
-                report["ticker_network_checks"] = {"IOST": iost_rows}
+                for row in raw_rows:
+                    if str(row.get("currency") or "").strip().upper() != "IOST":
+                        continue
+                    net_type = str(row.get("net_type") or "").strip()
+                    targets = app.resolve_exchange_networks({"net_type": net_type}, chains) if net_type else []
+                    iost_rows.append({
+                        "currency": "IOST",
+                        "net_type": net_type,
+                        "resolved_chain_ids": [chain["chain_id"] for chain in targets],
+                        "resolved_chain_names": [chain.get("name") for chain in targets],
+                    })
+                report["ticker_network_checks"] = {
+                    "IOST": iost_rows,
+                    "iost_rows_found": len(iost_rows),
+                    "iost_all_resolved_to_bnb_smart_chain": bool(iost_rows) and all(
+                        row["resolved_chain_ids"] == ["bnb_smart_chain"] for row in iost_rows
+                    ),
+                }
     except Exception as exc:
         report["probe_error"] = f"{type(exc).__name__}: {str(exc)[:300]}"
         report.setdefault("usable_asset_network_mapping", False)
