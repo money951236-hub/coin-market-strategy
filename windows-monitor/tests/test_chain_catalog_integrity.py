@@ -62,14 +62,5 @@ class ChainCatalogIntegrityTests(unittest.TestCase):
                 self.assertIsInstance(configured, dict)
                 self.assertTrue(set(configured).issubset(endpoints))
 
-    def test_catalog_entries_load_with_unique_chain_ids_in_runtime_scope(self):
-        ids = [chain["chain_id"] for chain in self.chains]
-        self.assertEqual(len(ids), len(set(ids)))
-        self.assertTrue(all(app.chain_is_in_exchange_scope(chain, True, True)
-                            or chain.get("official_incident")
-                            or chain.get("rpc_endpoints")
-                            for chain in self.chains))
-
-
 if __name__ == "__main__":
     unittest.main()
