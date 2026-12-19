@@ -953,8 +953,11 @@ def record_rpc_height_rollback(state, observed_height=None, agreeing=0,
                                 responding=None, independent_quorum=False, required_observations=3):
     """Track a lower tip; require a strict majority and verified independent RPC operators."""
     state["rollback_observations"] = state.get("rollback_observations", 0) + 1
-    responding = agreeing if responding is None else responding
-    strict_majority = responding >= 2 and agreeing >= 2 and agreeing * 2 > responding
+    strict_majority = (
+        responding is not None and responding >= 2
+        and agreeing >= 2 and agreeing <= responding
+        and agreeing * 2 > responding
+    )
     if observed_height is None or not strict_majority or not independent_quorum:
         reset_rpc_height_rollback_candidate(state)
         return {"verified_height": state.get("height"), "accepted": False, "observations": 0,
