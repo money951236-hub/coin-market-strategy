@@ -77,6 +77,8 @@ class UpbitPublicStatusTests(unittest.TestCase):
         self.assertEqual(chains[0]["upbit_public_status"]["elapsed_minutes_max"], 881)
         self.assertEqual(chains[0]["upbit_public_status"]["heights"], [123])
         self.assertEqual(chains[0]["upbit_public_status"]["wallet_states"], ["paused", "working"])
+        # Wallet maintenance/pause is not a delisting or withdrawal-only state.
+        self.assertEqual(chains[0]["upbit_assets"], {"AAA", "BBB"})
 
     def test_public_page_probe_reuses_runtime_parser(self):
         html = """
