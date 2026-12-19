@@ -1003,16 +1003,42 @@ def dismiss_halt_window(window):
     return False
 
 
+def rpc_endpoint_provider_identity(endpoint, label):
+    """Return an operator identity only for labels whose host domain is documented."""
+    try:
+        host = (urlparse(endpoint).hostname or "").lower().rstrip(".")
+    except (TypeError, ValueError):
+        return None
+    if label == "publicnode_allnodes" and host.endswith(".publicnode.com"):
+        return "allnodes"
+    if label == "polkachu" and host.endswith(".polkachu.com"):
+        return "polkachu"
+    if label == "ankr" and host == "rpc.ankr.com":
+        return "ankr"
+    if label == "onfinality" and host.endswith(".api.onfinality.io"):
+        return "onfinality"
+    if label == "lavenderfive" and host == "rpc.lavenderfive.com":
+        return "lavenderfive"
+    # Other configured labels remain unverified until their exact host/operator
+    # relationship is supported by authoritative public documentation.
+    return None
+
+
 def rpc_provider_audit(chain, responding=None):
-    """Verify operator diversity only for direct, identified operators; gateways are not operator identities."""
+    """Require documented endpoint domains and distinct operators for quorum."""
     endpoints = list(chain.get("rpc_endpoints", []))
     providers = chain.get("rpc_endpoint_providers", {})
-    labels = [providers.get(endpoint) for endpoint in endpoints]
-    known_count = sum(1 for label in labels if label)
-    direct_operators = [label for label in labels if label and label != "drpc_gateway"]
-    unique_count = len(set(direct_operators))
-    gateway_count = sum(1 for label in labels if label == "drpc_gateway")
-    unknown_count = len(endpoints) - known_count + gateway_count
+    identities = [
+        rpc_endpoint_provider_identity(endpoint, providers.get(endpoint))
+        for endpoint in endpoints
+    ]
+    known_count = sum(1 for identity in identities if identity)
+    unique_count = len(set(identity for identity in identities if identity))
+    gateway_count = sum(
+        1 for endpoint in endpoints
+        if providers.get(endpoint) == "drpc_gateway"
+    )
+    unknown_count = len(endpoints) - known_count
     all_responding = responding is not None and responding == len(endpoints)
     verified = (
         len(endpoints) >= 2
@@ -1031,14 +1057,13 @@ def rpc_provider_audit(chain, responding=None):
 
 
 def halt_confirmation_verified(chain, responding, agreeing):
-    """Require independent named operators and a strict live-height majority."""
+    """Require documented independent operators and a strict live-height majority."""
     audit = rpc_provider_audit(chain, responding=responding)
     return bool(
         audit["independence_verified"]
         and responding >= 2
         and agreeing * 2 > responding
     )
-
 
 
 def rpc_consensus(values, max_skew=1):
