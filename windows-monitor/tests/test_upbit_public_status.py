@@ -233,5 +233,55 @@ class UpbitPublicStatusTests(unittest.TestCase):
         self.assertNotIn("upbit_assets", chains[1])
 
 
+    def test_withdrawal_only_asset_is_excluded_from_active_upbit_scope(self):
+        chains = [
+            {"chain_id": "ethereum", "ticker": "ETH"},
+            {"chain_id": "tron", "ticker": "TRX"},
+        ]
+        rows = [
+            {"currency": "LIVE", "network_name": "Ethereum", "block_state": "normal",
+             "wallet_state": "working"},
+            {"currency": "OLD", "network_name": "Tron", "block_state": "normal",
+             "wallet_state": "withdraw_only"},
+        ]
+        result = app.apply_upbit_public_wallet_status(rows, {"LIVE", "OLD"}, chains)
+
+        self.assertEqual(result["market_asset_count"], 1)
+        self.assertEqual(result["asset_count"], 1)
+        self.assertEqual(result["withdrawal_only_asset_count"], 1)
+        self.assertEqual(chains[0]["upbit_assets"], {"LIVE"})
+        self.assertNotIn("upbit_assets", chains[1])
+
+    def test_withdrawal_only_network_row_is_skipped_when_asset_has_an_active_network(self):
+        chains = [
+            {"chain_id": "ethereum", "ticker": "ETH"},
+            {"chain_id": "tron", "ticker": "TRX"},
+        ]
+        rows = [
+            {"currency": "USDT", "network_name": "Ethereum", "wallet_state": "working"},
+            {"currency": "USDT", "network_name": "Tron", "wallet_state": "withdraw_only"},
+        ]
+        result = app.apply_upbit_public_wallet_status(rows, {"USDT"}, chains)
+
+        self.assertEqual(result["asset_count"], 1)
+        self.assertEqual(result["pair_count"], 1)
+        self.assertEqual(chains[0]["upbit_assets"], {"USDT"})
+        self.assertNotIn("upbit_assets", chains[1])
+
+    def test_all_withdrawal_only_assets_clear_upbit_scope_without_false_refresh_failure(self):
+        chains = [
+            {"chain_id": "ethereum", "ticker": "ETH", "upbit_assets": {"OLD"}},
+        ]
+        rows = [
+            {"currency": "OLD", "network_name": "Ethereum", "wallet_state": "withdraw_only"},
+        ]
+        result = app.apply_upbit_public_wallet_status(rows, {"OLD"}, chains)
+
+        self.assertEqual(result["market_asset_count"], 0)
+        self.assertEqual(result["asset_count"], 0)
+        self.assertEqual(result["withdrawal_only_asset_count"], 1)
+        self.assertNotIn("upbit_assets", chains[0])
+
+
 if __name__ == "__main__":
     unittest.main()
