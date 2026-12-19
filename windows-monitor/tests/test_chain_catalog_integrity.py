@@ -53,6 +53,32 @@ class ChainCatalogIntegrityTests(unittest.TestCase):
                     if parsed.scheme == "http":
                         self.assertIn(chain["chain_id"], LEGACY_HTTP_CHAIN_IDS)
 
+    def test_chain_timing_and_explorer_metadata_are_valid(self):
+        for chain in self.chains:
+            with self.subTest(chain=chain.get("chain_id")):
+                self.assertIsInstance(chain.get("avg_block_time"), (int, float))
+                self.assertGreater(chain["avg_block_time"], 0)
+                self.assertTrue(str(chain.get("explorer_url") or "").startswith("https://"))
+                if "stall_multiplier" in chain:
+                    self.assertGreaterEqual(chain["stall_multiplier"], 1)
+                if "minimum_stall_seconds" in chain:
+                    self.assertGreaterEqual(chain["minimum_stall_seconds"], 1)
+
+    def test_ticker_metadata_is_normalized_and_unique(self):
+        for chain in self.chains:
+            with self.subTest(chain=chain.get("chain_id")):
+                ticker = chain.get("ticker")
+                self.assertIsInstance(ticker, str)
+                self.assertTrue(ticker.strip())
+                self.assertEqual(ticker, ticker.strip().upper())
+                affected = chain.get("tickers_affected", [])
+                self.assertIsInstance(affected, list)
+                self.assertEqual(len(affected), len(set(affected)))
+                for asset in affected:
+                    self.assertIsInstance(asset, str)
+                    self.assertTrue(asset.strip())
+                    self.assertEqual(asset, asset.strip().upper())
+
     def test_provider_metadata_only_references_configured_endpoints(self):
         for chain in self.chains:
             endpoints = set(chain.get("rpc_endpoints", []))
