@@ -13,9 +13,16 @@ import probe_initia_progression
 
 
 class ProbeStatusClassificationTests(unittest.TestCase):
-    def test_single_initia_rpc_is_not_labeled_pass(self):
+    def test_multiple_initia_endpoints_with_one_response_are_partial(self):
         status = live_rpc_smoke.classify_probe_status(
             [{"ok": True, "height": "24692814"}, {"ok": False}, {"ok": False}],
+            {"status": "single", "responding": 1, "agreeing": 1},
+        )
+        self.assertEqual(status, "PARTIAL_RESPONSE")
+
+    def test_only_one_configured_rpc_is_single_endpoint(self):
+        status = live_rpc_smoke.classify_probe_status(
+            [{"ok": True, "height": "24692814"}],
             {"status": "single", "responding": 1, "agreeing": 1},
         )
         self.assertEqual(status, "SINGLE_ENDPOINT")
