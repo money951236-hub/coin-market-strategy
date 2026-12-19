@@ -49,6 +49,20 @@ class ExchangeCoverageAuditTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 export_unmapped_network_csv([("업비트", "ETH")], Path(directory) / "bad.csv")
 
+    def test_unmapped_network_csv_export_quotes_delimiters_and_line_breaks(self):
+        import csv
+        import tempfile
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "quoted.csv"
+            export_unmapped_network_csv(
+                [("업비트", "ASSET, Network\\nsecond line", "미연결 · 감시 제외")],
+                path,
+            )
+            with path.open("r", encoding="utf-8-sig", newline="") as handle:
+                parsed = list(csv.reader(handle))
+        self.assertEqual(len(parsed), 2)
+        self.assertEqual(parsed[1][1], "ASSET, Network\\nsecond line")
+
     def test_extracts_unique_base_assets_from_market_pairs(self):
         markets = [
             {"market": "KRW-BTC"},
