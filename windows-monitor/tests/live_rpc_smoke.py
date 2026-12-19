@@ -184,6 +184,22 @@ def is_progression_target(chain_id):
     """Networks receiving repeated live progression samples in CI."""
     return chain_id in ("ecash", "initia") or chain_id.startswith(("initia_", "qkc_", "worldchain_"))
 
+def select_probe_chains(all_chains, audit_mode=None, targeted_only=None, github_actions=None):
+    """Select the diagnostic scope explicitly; full mode overrides CI's safe default."""
+    mode = str(audit_mode or "").strip().lower()
+    if mode == "full":
+        return list(all_chains), "full_catalogue"
+    in_ci = (os.getenv("GITHUB_ACTIONS") == "true") if github_actions is None else bool(github_actions)
+    targeted = (os.getenv("CHAINPULSE_TARGETED_ONLY") == "1") if targeted_only is None else bool(targeted_only)
+    if targeted or in_ci:
+        selected = [
+            chain for chain in all_chains
+            if chain.get("chain_id") in ("ecash", "initia")
+            or str(chain.get("chain_id", "")).startswith("qkc_")
+        ]
+        return selected, "targeted_progression_subset"
+    return list(all_chains), "full_catalogue"
+
 
 def initia_rpc_candidates():
     """Unconfigured public Initia RPC candidates; never count them as production quorum."""
@@ -273,15 +289,13 @@ def qkc_rpc_candidates():
 def main():
     config = json.loads((ROOT / "chains.json").read_text(encoding="utf-8"))
     all_chains = config["chains"]
-    chains = all_chains
-    # CI focuses live progression diagnostics on the two chains currently under
-    # investigation. Exchange network identifiers must still be resolved against
-    # the full configured catalogue, never the targeted RPC subset.
-    if os.getenv("CHAINPULSE_TARGETED_ONLY") == "1" or os.getenv("GITHUB_ACTIONS") == "true":
-        chains = [c for c in all_chains if c.get("chain_id") in ("ecash", "initia") or c.get("chain_id", "").startswith("qkc_")]
-    # CI deliberately probes a focused subset (eCash, Initia, and QKC) to
-    # keep runtime and public-provider load bounded. This is not a full-catalogue
-    # health check; the report records both subset and total configured counts.
+    chains, probe_scope = select_probe_chains(
+        all_chains,
+        audit_mode=os.getenv("CHAINPULSE_RPC_AUDIT_MODE"),
+    )
+    # Full-catalogue mode is an explicit, read-only audit override. Normal CI
+    # remains focused unless the workflow opts in; exchange mapping always uses
+    # the complete catalogue regardless of probe scope.
     with concurrent.futures.ThreadPoolExecutor(max_workers=16) as pool:
         results = list(pool.map(probe, chains))
 
@@ -355,6 +369,8 @@ def main():
         "meaning": "Endpoint reachability snapshot only; not proof of chain health or halt.",
         "network_count": len(chains),
         "configured_chain_count": len(all_chains),
+        "probe_scope": probe_scope,
+        "configured_endpoint_count": sum(len(c.get("rpc_endpoints", [])) for c in chains),
         "networks": [],
         "targeted_progression_observations": {
             "observation_window_seconds": round(actual_observation_window, 1),
@@ -408,20 +424,34 @@ def main():
         details += f"; height agreement {height_consensus['status']} ({height_consensus['agreeing']}/{height_consensus['responding']}, spread {height_consensus['height_spread']})"
         lines.append(f"| {chain['name']} | {chain['ticker']} | {status} | {details.replace('|', '/')} |")
         height_consensus = app.summarize_rpc_endpoint_heights(endpoints)
+        provider_audit = app.rpc_provider_audit(chain, responding=len(good))
         report["networks"].append({
             "chain_id": chain["chain_id"], "name": chain["name"],
             "ticker": chain["ticker"], "rpc_type": chain["rpc_type"],
             "status": status, "height_consensus": height_consensus,
+            "provider_audit": provider_audit,
             "endpoints": endpoints,
         })
 
+    endpoint_results = [endpoint for _, endpoint_list in results for endpoint in endpoint_list]
     report["responding_networks"] = int(passed)
     report["unavailable_networks"] = int(failed)
-    report["credential_skipped_endpoints"] = sum(1 for _, endpoints in results for endpoint in endpoints if endpoint.get("skipped"))
+    report["responding_endpoint_count"] = sum(1 for endpoint in endpoint_results if endpoint.get("ok"))
+    report["failed_endpoint_count"] = sum(1 for endpoint in endpoint_results if not endpoint.get("ok") and not endpoint.get("skipped"))
+    report["credential_skipped_endpoints"] = sum(1 for endpoint in endpoint_results if endpoint.get("skipped"))
+    report["independent_provider_verified_networks"] = sum(
+        1 for item in report["networks"] if item["provider_audit"]["independence_verified"]
+    )
+    report["networks_without_verified_provider_independence"] = sum(
+        1 for item in report["networks"] if not item["provider_audit"]["independence_verified"]
+    )
     report_path = ROOT / "live_rpc_report.json"
     report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
-    lines += ["", f"Summary: {passed}/{len(chains)} networks had at least one responding endpoint; "
-              f"{failed} unavailable at test time.", "",
+    lines += ["", f"Probe scope: {probe_scope} · {len(chains)}/{len(all_chains)} configured networks · "
+              f"{report['responding_endpoint_count']}/{report['configured_endpoint_count']} responding RPC endpoints.", "",
+              f"Summary: {passed}/{len(chains)} networks had at least one responding endpoint; "
+              f"{failed} unavailable at test time · "
+              f"{report['independent_provider_verified_networks']} networks have verified independent RPC operators.", "",
               f"Bithumb public network-info endpoint: {'PASS' if bithumb_network_info.get('ok') else 'CHECK'} · "
               f"HTTP {bithumb_network_info.get('http_status', 'n/a')} · data type {bithumb_network_info.get('data_type', 'n/a')} · "
               f"records {bithumb_network_info.get('data_count', 'n/a')}", "",
