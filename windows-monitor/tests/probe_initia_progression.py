@@ -100,9 +100,10 @@ def main() -> int:
     for sample_number in range(sample_count):
         sample_started = time.monotonic()
         try:
-            # probe() uses an 8-second HTTPX timeout per request and captures
-            # configured RPC height + tip timestamp. One configured chain only.
-            results = [probe(configured)]
+            # Each HTTP request is capped at 3 seconds. Height and tip
+            # timestamp are captured for every responding configured endpoint.
+            # This is a read-only diagnostic, not a change to app RPC settings.
+            results = [probe(configured, timeout_seconds=3.0)]
             for chain, endpoints in results:
                 sampled_at = max(
                     (item.get("sampled_at_utc") for item in endpoints if item.get("sampled_at_utc")),
