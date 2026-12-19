@@ -449,16 +449,16 @@ class VerifiedConfiguredRpcOperatorTests(unittest.TestCase):
             )["independence_verified"]
         )
 
-        # QubeLabs and the extra Hippo labels are not yet in the evidence
-        # allowlist, so neither chain may be used to confirm a halt.
-        for chain_id in ("axelar", "hippo"):
+        # Axelar's QubeLabs and PublicNode endpoints, and Hippo's four
+        # separately documented operators, can be counted independently.
+        for chain_id, expected_providers in (("axelar", 2), ("hippo", 4)):
             with self.subTest(chain_id=chain_id):
                 chain = by_id[chain_id]
-                self.assertFalse(
-                    app.rpc_provider_audit(
-                        chain, responding=len(chain["rpc_endpoints"])
-                    )["independence_verified"]
+                audit = app.rpc_provider_audit(
+                    chain, responding=len(chain["rpc_endpoints"])
                 )
+                self.assertTrue(audit["independence_verified"])
+                self.assertEqual(audit["unique_provider_count"], expected_providers)
 
     def test_provider_registry_never_labels_an_endpoint_outside_chain_config(self):
         config_path = Path(__file__).resolve().parents[1] / "chains.json"
