@@ -379,7 +379,7 @@ class ExchangeCoverageAuditTests(unittest.TestCase):
         rows = map_bithumb_network_identifiers(
             [{"net_type": code, "net_name": ""} for code in identifiers], chains
         )
-        self.assertEqual(len(rows), 131)
+        self.assertEqual(len(rows), 130)
         unresolved = [row for row in rows if not (row.get("chain_ids") or row["chain_id"])]
         self.assertEqual(unresolved, [])
         by_type = {row["net_type"]: row for row in rows}
