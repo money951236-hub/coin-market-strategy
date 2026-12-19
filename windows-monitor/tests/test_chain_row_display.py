@@ -37,6 +37,30 @@ class ChainRowDisplayTests(unittest.TestCase):
             ["Delta", "Beta", "Zulu", "Alpha"],
         )
 
+    def test_stage_two_unconfirmed_popup_title_keeps_full_status(self):
+        self.assertEqual(
+            app.halt_alert_window_title(
+                "STAGE2|블록 생성 20분 지연 · 중단 미확정 · 높이 123"
+            ),
+            "블록 생성 20분 지연 · 중단 미확정",
+        )
+
+    def test_stage_two_confirmed_popup_title_is_explicit(self):
+        self.assertEqual(
+            app.halt_alert_window_title(
+                "STAGE2|블록 생성 중단 확정 · 20분 이상 블록 없음"
+            ),
+            "블록 생성 중단 확정",
+        )
+
+    def test_stage_one_popup_title_is_suspicion(self):
+        self.assertEqual(
+            app.halt_alert_window_title(
+                "STAGE1|블록 생성 중단 의심 · 10분 이상 블록 없음"
+            ),
+            "블록 생성 중단 의심",
+        )
+
     def test_halt_colors_only_apply_to_suspicion_and_confirmation(self):
         self.assertEqual(app.halt_row_tag("블록 생성 중단 의심"), "halt_suspected")
         self.assertEqual(app.halt_row_tag("블록 생성 중단 확정"), "halt_confirmed")
