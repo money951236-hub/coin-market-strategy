@@ -298,6 +298,39 @@ class CurrentMarketPruningTests(unittest.TestCase):
         self.assertEqual(chains[0]["bithumb_assets"], {"LIVE"})
         self.assertNotIn("bithumb_assets", chains[1])
 
+    def test_upbit_pruning_preserves_bithumb_assets_and_bithumb_only_status(self):
+        chains = [{
+            "chain_id": "ethereum",
+            "upbit_assets": {"UPBIT_OLD", "UPBIT_LIVE"},
+            "upbit_public_status": {"currencies": ["UPBIT_OLD"]},
+            "bithumb_assets": {"BITHUMB_LIVE", "BITHUMB_OLD"},
+        }]
+        removed = app.prune_exchange_assets_to_current_markets(
+            chains, "Upbit", {"UPBIT_LIVE"}
+        )
+        self.assertEqual(removed, 1)
+        self.assertEqual(chains[0]["upbit_assets"], {"UPBIT_LIVE"})
+        self.assertNotIn("upbit_public_status", chains[0])
+        self.assertEqual(chains[0]["bithumb_assets"], {"BITHUMB_LIVE", "BITHUMB_OLD"})
+
+    def test_bithumb_pruning_preserves_upbit_assets_and_public_status(self):
+        chains = [{
+            "chain_id": "ethereum",
+            "upbit_assets": {"UPBIT_LIVE", "UPBIT_OLD"},
+            "upbit_public_status": {"currencies": ["UPBIT_LIVE"], "status": "normal"},
+            "bithumb_assets": {"BITHUMB_OLD", "BITHUMB_LIVE"},
+        }]
+        removed = app.prune_exchange_assets_to_current_markets(
+            chains, "Bithumb", {"BITHUMB_LIVE"}
+        )
+        self.assertEqual(removed, 1)
+        self.assertEqual(chains[0]["bithumb_assets"], {"BITHUMB_LIVE"})
+        self.assertEqual(chains[0]["upbit_assets"], {"UPBIT_LIVE", "UPBIT_OLD"})
+        self.assertEqual(
+            chains[0]["upbit_public_status"],
+            {"currencies": ["UPBIT_LIVE"], "status": "normal"},
+        )
+
     def test_empty_market_snapshot_does_not_prune_last_known_assets(self):
         chains = [{"chain_id": "ethereum", "upbit_assets": {"LIVE"}}]
         with self.assertRaises(ValueError):
