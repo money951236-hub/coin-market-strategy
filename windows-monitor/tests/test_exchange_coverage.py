@@ -20,9 +20,9 @@ from audit_exchange_coverage import (
     build_manual_review_csv_rows,
     build_exchange_network_review_queue,
     build_exchange_network_review_csv_rows,
-    export_unmapped_network_csv,
-    build_unmapped_network_rows,
 )
+
+from app import export_unmapped_network_csv, build_unmapped_network_rows
 
 
 class ExchangeCoverageAuditTests(unittest.TestCase):
