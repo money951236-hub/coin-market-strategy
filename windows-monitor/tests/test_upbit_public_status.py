@@ -313,6 +313,22 @@ class UpbitWithdrawalScopeTransitionTests(unittest.TestCase):
         self.assertEqual(chains[0]["bithumb_assets"], {"OTHER"})
 
 
+
+    def test_apply_status_rejects_fractional_and_malformed_height_values(self):
+        chains = [{"chain_id": "ethereum", "ticker": "ETH"}]
+        rows = [
+            {"currency": "AAA", "network_name": "Ethereum", "block_state": "normal",
+             "block_height": 1234, "block_elapsed_minutes": 1},
+            {"currency": "BBB", "network_name": "Ethereum", "block_state": "normal",
+             "block_height": 123.9, "block_elapsed_minutes": 1.9},
+            {"currency": "CCC", "network_name": "Ethereum", "block_state": "normal",
+             "block_height": "height 123", "block_elapsed_minutes": "3 min"},
+        ]
+        app.apply_upbit_public_wallet_status(rows, {"AAA", "BBB", "CCC"}, chains)
+        status = chains[0]["upbit_public_status"]
+        self.assertEqual(status["heights"], [1234])
+        self.assertEqual(status["elapsed_minutes_max"], 1)
+
 if __name__ == "__main__":
     unittest.main()
 
