@@ -7,6 +7,30 @@ import app
 
 
 class ChainRowDisplayTests(unittest.TestCase):
+    def test_same_exchange_network_ticker_is_shown_once_without_exchange_name(self):
+        chain = {"chain_id": "ethereum", "ticker": "USDT",
+                 "upbit_assets": {"USDT"}, "bithumb_assets": {"USDT"}}
+        self.assertEqual(app.format_exchange_ticker_display(chain, [chain]), "USDT")
+
+    def test_exchange_names_are_shown_only_for_same_ticker_on_different_networks(self):
+        upbit_iost = {"chain_id": "iost", "ticker": "IOST",
+                      "upbit_assets": {"IOST"}, "bithumb_assets": set()}
+        bithumb_iost = {"chain_id": "bsc", "ticker": "BNB Smart Chain",
+                        "upbit_assets": set(), "bithumb_assets": {"IOST"}}
+        self.assertEqual(
+            app.format_exchange_ticker_display(upbit_iost, [upbit_iost, bithumb_iost]),
+            "IOST · 업비트",
+        )
+        self.assertEqual(
+            app.format_exchange_ticker_display(bithumb_iost, [upbit_iost, bithumb_iost]),
+            "IOST · 빗썸",
+        )
+
+    def test_exchange_name_is_omitted_when_ticker_exists_on_only_one_exchange(self):
+        chain = {"chain_id": "bitcoin", "ticker": "BTC",
+                 "upbit_assets": {"BTC"}, "bithumb_assets": set()}
+        self.assertEqual(app.format_exchange_ticker_display(chain, [chain]), "BTC")
+
     def test_dismissing_halt_popup_only_hides_it(self):
         class FakeWindow:
             def __init__(self):

@@ -261,6 +261,39 @@ def halt_row_tag(status):
     return ""
 
 
+def format_exchange_ticker_display(chain, all_chains):
+    """Show exchange labels only when the same ticker is mapped to different networks."""
+    upbit_assets = set(chain.get("upbit_assets", set()) or [])
+    bithumb_assets = set(chain.get("bithumb_assets", set()) or [])
+    chain_id = chain.get("chain_id")
+
+    upbit_networks = {}
+    bithumb_networks = {}
+    for item in all_chains:
+        item_id = item.get("chain_id")
+        for ticker in set(item.get("upbit_assets", set()) or []):
+            upbit_networks.setdefault(ticker, set()).add(item_id)
+        for ticker in set(item.get("bithumb_assets", set()) or []):
+            bithumb_networks.setdefault(ticker, set()).add(item_id)
+
+    labels = []
+    for ticker in sorted(upbit_assets | bithumb_assets):
+        on_upbit_here = ticker in upbit_assets
+        on_bithumb_here = ticker in bithumb_assets
+        upbit_elsewhere = any(value != chain_id for value in upbit_networks.get(ticker, set()))
+        bithumb_elsewhere = any(value != chain_id for value in bithumb_networks.get(ticker, set()))
+
+        if on_upbit_here and on_bithumb_here:
+            labels.append(ticker)
+        elif on_upbit_here and bithumb_elsewhere:
+            labels.append(f"{ticker} · 업비트")
+        elif on_bithumb_here and upbit_elsewhere:
+            labels.append(f"{ticker} · 빗썸")
+        else:
+            labels.append(ticker)
+    return ", ".join(labels)
+
+
 def chain_row_sort_key(name, status):
     """Prioritize official incidents, then confirmed, suspected, and unconfirmed stalls."""
     label = str(status or "")
@@ -3018,13 +3051,9 @@ class App:
                             f"공식 출처: {incident['source_url']}\n"
                             f"RPC 관측: {rpc_detail or '아직 진단 결과 없음'}"
                         )
-                    ticker_display = c["ticker"]
-                    bithumb_assets = sorted(c.get("bithumb_assets", set()))
-                    upbit_assets = sorted(c.get("upbit_assets", set()))
-                    if bithumb_assets:
-                        ticker_display += " · 빗썸: " + ", ".join(bithumb_assets)
-                    if upbit_assets:
-                        ticker_display += " · 업비트: " + ", ".join(upbit_assets)
+                    ticker_display = format_exchange_ticker_display(
+                        c, self.monitor.chains if self.monitor else [c]
+                    ) or c["ticker"]
                     upbit_page_status = c.get("upbit_public_status")
                     if upbit_page_status:
                         page_state = upbit_page_status.get("status")
