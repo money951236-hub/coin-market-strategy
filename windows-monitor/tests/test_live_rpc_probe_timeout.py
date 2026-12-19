@@ -1,7 +1,7 @@
 import sys
 import unittest
 from pathlib import Path
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -10,9 +10,7 @@ import live_rpc_smoke
 
 class LiveRpcProbeTimeoutTests(unittest.TestCase):
     def test_probe_uses_the_requested_bounded_http_timeout(self):
-        fake_client = Mock()
-        fake_client.__enter__ = Mock(return_value=fake_client)
-        fake_client.__exit__ = Mock(return_value=False)
+        fake_client = MagicMock()
 
         chain = {
             "chain_id": "test-chain",
