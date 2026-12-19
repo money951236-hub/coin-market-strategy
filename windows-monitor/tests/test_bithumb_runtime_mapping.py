@@ -530,3 +530,33 @@ class BithumbWithdrawalScopeTransitionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BithumbUnknownWalletFlagSafetyTests(unittest.TestCase):
+    def test_unknown_or_missing_wallet_flags_are_not_misclassified_as_withdrawal_only(self):
+        chains = [{"chain_id": "ethereum", "ticker": "ETH"}]
+        payload = {
+            "status": "0000",
+            "data": [
+                {"currency": "UNKNOWN", "net_type": "ETH",
+                 "deposit_status": "maintenance", "withdrawal_status": "1"},
+                {"currency": "MISSING", "net_type": "ETH"},
+            ],
+        }
+        result = app.apply_bithumb_asset_networks(
+            payload, chains, {"UNKNOWN", "MISSING"}
+        )
+        self.assertEqual(result["withdrawal_only_asset_count"], 0)
+        self.assertEqual(result["asset_count"], 2)
+        self.assertEqual(chains[0]["bithumb_assets"], {"UNKNOWN", "MISSING"})
+
+    def test_both_wallet_directions_disabled_is_not_withdrawal_only(self):
+        chains = [{"chain_id": "ethereum", "ticker": "ETH"}]
+        result = app.apply_bithumb_asset_networks({
+            "status": "0000",
+            "data": [{"currency": "PAUSED", "net_type": "ETH",
+                      "deposit_status": "0", "withdrawal_status": "0"}],
+        }, chains, {"PAUSED"})
+        self.assertEqual(result["withdrawal_only_asset_count"], 0)
+        self.assertEqual(result["asset_count"], 1)
+        self.assertEqual(chains[0]["bithumb_assets"], {"PAUSED"})
