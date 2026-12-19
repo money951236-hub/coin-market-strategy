@@ -532,6 +532,21 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class BithumbFractionalWalletFlagSafetyTests(unittest.TestCase):
+    def test_fractional_and_boolean_wallet_flags_are_unknown_not_withdrawal_only(self):
+        chains = [{"chain_id": "ethereum", "name": "Ethereum", "rpc_type": "evm"}]
+        invalid_flags = [1.2, 0.8, True, False]
+        for invalid in invalid_flags:
+            with self.subTest(invalid=invalid):
+                payload = {"status": "0000", "data": [{
+                    "currency": "AAA", "net_type": "ETH",
+                    "deposit_status": 0, "withdrawal_status": invalid,
+                }]}
+                result = app.apply_bithumb_asset_networks(payload, {"AAA"}, chains)
+                self.assertEqual(result["withdrawal_only_asset_count"], 0)
+                self.assertIn("AAA", chains[0]["bithumb_assets"])
+
+
 class BithumbUnknownWalletFlagSafetyTests(unittest.TestCase):
     def test_unknown_or_missing_wallet_flags_are_not_misclassified_as_withdrawal_only(self):
         chains = [{"chain_id": "ethereum", "ticker": "ETH"}]
