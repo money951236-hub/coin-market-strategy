@@ -52,6 +52,30 @@ class CantonGroftyStatusTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "ranges"):
             app.canton_grofty_status(client)
 
+    def test_rejects_fractional_boolean_negative_and_malformed_counters(self):
+        invalid_values = [1.5, True, -1, "1.5", "3 sources"]
+        for invalid in invalid_values:
+            with self.subTest(invalid=invalid):
+                client = Mock()
+                client.get.return_value = FakeResponse({
+                    "sourcesHealthy": invalid,
+                    "sourcesTotal": 3,
+                    "coverage": {"complete": True, "lagSeconds": 10},
+                })
+                with self.assertRaisesRegex(ValueError, "exact non-negative integer"):
+                    app.canton_grofty_status(client)
+
+        for invalid in invalid_values:
+            with self.subTest(lag=invalid):
+                client = Mock()
+                client.get.return_value = FakeResponse({
+                    "sourcesHealthy": 3,
+                    "sourcesTotal": 3,
+                    "coverage": {"complete": True, "lagSeconds": invalid},
+                })
+                with self.assertRaisesRegex(ValueError, "exact non-negative integer"):
+                    app.canton_grofty_status(client)
+
 
 if __name__ == "__main__":
     unittest.main()
