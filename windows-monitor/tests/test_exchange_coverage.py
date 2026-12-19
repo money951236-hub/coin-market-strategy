@@ -22,10 +22,32 @@ from audit_exchange_coverage import (
     build_exchange_network_review_csv_rows,
 )
 
-from app import export_unmapped_network_csv, build_unmapped_network_rows
+from app import export_unmapped_network_csv, build_unmapped_network_rows, filter_unmapped_network_rows
 
 
 class ExchangeCoverageAuditTests(unittest.TestCase):
+    def test_unmapped_network_filter_selects_exchange_and_search_together(self):
+        rows = build_unmapped_network_rows(
+            ["USDT · ETH", "USDC · ETH", "BTC · BTC"],
+            ["USDT · TRC20", "XRP · XRP"],
+        )
+        filtered = filter_unmapped_network_rows(rows, "업비트", "usdt")
+        self.assertEqual(filtered, [("업비트", "USDT · ETH", "미연결 · 감시 제외")])
+
+    def test_unmapped_network_filter_is_case_insensitive_and_all_exchange(self):
+        rows = [
+            ("업비트", "NewCoin · Ethereum", "미연결 · 감시 제외"),
+            ("빗썸", "NEWCOIN · ETH", "미연결 · 감시 제외"),
+        ]
+        self.assertEqual(len(filter_unmapped_network_rows(rows, "전체", "newcoin")), 2)
+        self.assertEqual(len(filter_unmapped_network_rows(rows, "빗썸", "")), 1)
+
+    def test_unmapped_network_filter_ignores_malformed_rows(self):
+        rows = [("업비트", "ETH"), ("빗썸", "BTC", "미연결 · 감시 제외")]
+        self.assertEqual(len(filter_unmapped_network_rows(rows)), 1)
+
+
+
     def test_unmapped_network_csv_export_keeps_unverified_status_and_utf8_bom(self):
         import tempfile
         rows = build_unmapped_network_rows(
