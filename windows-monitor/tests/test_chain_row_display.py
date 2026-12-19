@@ -7,6 +7,22 @@ import app
 
 
 class ChainRowDisplayTests(unittest.TestCase):
+    def test_bithumb_bsc_identifier_resolves_to_bnb_smart_chain_not_iost(self):
+        catalog = [
+            {"chain_id": "iost", "name": "IOST Mainnet"},
+            {"chain_id": "bnb_smart_chain", "name": "BNB Smart Chain"},
+        ]
+        targets = app.resolve_exchange_networks({"net_type": "BSC"}, catalog)
+        self.assertEqual([chain["chain_id"] for chain in targets], ["bnb_smart_chain"])
+
+    def test_iost_network_identifier_resolves_to_native_iost_chain(self):
+        catalog = [
+            {"chain_id": "iost", "name": "IOST Mainnet"},
+            {"chain_id": "bnb_smart_chain", "name": "BNB Smart Chain"},
+        ]
+        targets = app.resolve_exchange_networks({"net_type": "IOST"}, catalog)
+        self.assertEqual([chain["chain_id"] for chain in targets], ["iost"])
+
     def test_same_exchange_network_ticker_is_shown_once_without_exchange_name(self):
         chain = {"chain_id": "ethereum", "ticker": "USDT",
                  "upbit_assets": {"USDT"}, "bithumb_assets": {"USDT"}}
