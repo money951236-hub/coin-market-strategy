@@ -12,6 +12,43 @@ import probe_initia_progression
 
 
 
+class ProbeStatusClassificationTests(unittest.TestCase):
+    def test_single_initia_rpc_is_not_labeled_pass(self):
+        status = live_rpc_smoke.classify_probe_status(
+            [{"ok": True, "height": "24692814"}, {"ok": False}, {"ok": False}],
+            {"status": "single", "responding": 1, "agreeing": 1},
+        )
+        self.assertEqual(status, "SINGLE_ENDPOINT")
+
+    def test_two_matching_endpoints_are_described_as_height_agreement(self):
+        status = live_rpc_smoke.classify_probe_status(
+            [{"ok": True, "height": "100"}, {"ok": True, "height": "100"}],
+            {"status": "quorum", "responding": 2, "agreeing": 2},
+        )
+        self.assertEqual(status, "HEIGHTS_AGREE")
+
+    def test_partial_rpc_availability_is_not_labeled_pass(self):
+        status = live_rpc_smoke.classify_probe_status(
+            [{"ok": True, "height": "100"}, {"ok": False, "error": "502"}],
+            {"status": "single", "responding": 1, "agreeing": 1},
+        )
+        self.assertEqual(status, "PARTIAL_RESPONSE")
+
+    def test_disagreeing_rpc_heights_are_explicit(self):
+        status = live_rpc_smoke.classify_probe_status(
+            [{"ok": True, "height": "100"}, {"ok": True, "height": "200"}],
+            {"status": "divergent", "responding": 2, "agreeing": 1},
+        )
+        self.assertEqual(status, "DIVERGENT_HEIGHTS")
+
+    def test_all_rpc_failures_remain_unavailable(self):
+        status = live_rpc_smoke.classify_probe_status(
+            [{"ok": False, "error": "timeout"}],
+            {"status": "no_response", "responding": 0, "agreeing": 0},
+        )
+        self.assertEqual(status, "UNAVAILABLE")
+
+
 class ConfiguredRpcIdentityProbeTests(unittest.TestCase):
     def test_live_probe_passes_expected_initia_network_id_to_tendermint_adapter(self):
         class FakeResponse:

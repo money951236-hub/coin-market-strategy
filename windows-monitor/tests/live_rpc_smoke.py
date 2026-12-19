@@ -13,6 +13,24 @@ sys.path.insert(0, str(ROOT))
 import app
 
 
+def classify_probe_status(endpoints, height_consensus):
+    """Describe RPC reachability without presenting one responding URL as healthy quorum."""
+    good = [item for item in endpoints if item.get("ok")]
+    failed = [item for item in endpoints if not item.get("ok") and not item.get("skipped")]
+    skipped = [item for item in endpoints if item.get("skipped")]
+    if not good:
+        return "NEEDS_CREDENTIALS" if skipped and not failed else "UNAVAILABLE"
+    if height_consensus.get("status") == "divergent":
+        return "DIVERGENT_HEIGHTS"
+    if height_consensus.get("status") == "single":
+        return "SINGLE_ENDPOINT"
+    if failed or skipped or len(good) != len(endpoints):
+        return "PARTIAL_RESPONSE"
+    if height_consensus.get("status") == "quorum":
+        return "HEIGHTS_AGREE"
+    return "RESPONDING_UNCONFIRMED"
+
+
 def probe(chain, timeout_seconds=3.0):
     results = []
     with httpx.Client(timeout=timeout_seconds, headers={"User-Agent": "ChainPulse-Live-Smoke/1.0"}) as client:
@@ -364,8 +382,9 @@ def main():
     }
     lines = [
         "## ChainPulse live RPC smoke test", "",
-        "A successful result means the configured endpoint returned a parseable height. "
-        "It does not prove chain liveness; a failure does not prove a chain halt.", "",
+        "Statuses distinguish endpoint reachability, partial responses, and height agreement. "
+        "HEIGHTS_AGREE is not proof of chain liveness or independent-provider quorum; "
+        "a failure does not prove a chain halt.", "",
         "| Network | Ticker | RPC result | Details |",
         "|---|---:|---:|---|",
     ]
@@ -374,10 +393,10 @@ def main():
         good = [r for r in endpoints if r["ok"]]
         bad = [r for r in endpoints if not r["ok"] and not r.get("skipped")]
         skipped = [r for r in endpoints if r.get("skipped")]
-        status = "PASS" if good else ("NEEDS_CREDENTIALS" if skipped and not bad else "UNAVAILABLE")
+        height_consensus = app.summarize_rpc_endpoint_heights(endpoints)
+        status = classify_probe_status(endpoints, height_consensus)
         passed += bool(good)
         failed += not bool(good)
-        height_consensus = app.summarize_rpc_endpoint_heights(endpoints)
         details = "; ".join(
             f"height {r['height']} ({r['latency_ms']} ms)" if r["ok"] else
             f"{('SKIPPED' if r.get('skipped') else r['error'])} ({r['latency_ms']} ms)" for r in endpoints
