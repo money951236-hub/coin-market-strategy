@@ -156,6 +156,31 @@ def render_public_page_with_edge(url):
             }
 
 
+
+def summarize_upbit_advisories(chains):
+    """Return compact exchange-page advisory rows without treating them as RPC halt proof."""
+    advisories = []
+    for chain in chains:
+        status = chain.get("upbit_public_status")
+        if not isinstance(status, dict) or status.get("status") in {"normal", "unknown"}:
+            continue
+        advisories.append({
+            "chain_id": chain.get("chain_id"),
+            "name": chain.get("name"),
+            "status": status.get("status"),
+            "network_names": status.get("network_names", []),
+            "currencies": status.get("currencies", []),
+            "inactive_currencies": status.get("inactive_currencies", []),
+            "delayed_currencies": status.get("delayed_currencies", []),
+            "heights": status.get("heights", []),
+            "elapsed_minutes_max": status.get("elapsed_minutes_max"),
+            "wallet_states": status.get("wallet_states", []),
+            "source": status.get("source", "Upbit official public wallet-status page"),
+            "meaning": "Exchange-page advisory only; not independent proof of blockchain halt.",
+        })
+    return sorted(advisories, key=lambda item: (str(item.get("name") or "").casefold(), str(item.get("chain_id") or "")))
+
+
 def main() -> int:
     report = {
         "checked_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -378,6 +403,7 @@ def main() -> int:
                 report["runtime_network_mapping"] = app.apply_upbit_public_wallet_status(
                     page_rows, market_tickers, chains
                 )
+                report["runtime_network_advisories"] = summarize_upbit_advisories(chains)
             except Exception as exc:
                 report["runtime_network_mapping_error"] = (
                     f"{type(exc).__name__}: {str(exc)[:240]}"
