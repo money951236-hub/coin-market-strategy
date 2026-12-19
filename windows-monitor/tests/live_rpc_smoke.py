@@ -257,8 +257,9 @@ def main():
     # the full configured catalogue, never the targeted RPC subset.
     if os.getenv("CHAINPULSE_TARGETED_ONLY") == "1" or os.getenv("GITHUB_ACTIONS") == "true":
         chains = [c for c in all_chains if c.get("chain_id") in ("ecash", "initia") or c.get("chain_id", "").startswith("qkc_")]
-    # Probe every configured chain in CI, but keep concurrency bounded so public
-    # RPC providers are not flooded by the diagnostic run.
+    # CI deliberately probes a focused subset (eCash, Initia, and QKC) to
+    # keep runtime and public-provider load bounded. This is not a full-catalogue
+    # health check; the report records both subset and total configured counts.
     with concurrent.futures.ThreadPoolExecutor(max_workers=16) as pool:
         results = list(pool.map(probe, chains))
 
