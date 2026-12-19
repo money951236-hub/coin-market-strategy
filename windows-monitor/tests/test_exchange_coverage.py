@@ -22,7 +22,7 @@ from audit_exchange_coverage import (
     build_exchange_network_review_csv_rows,
 )
 
-from app import export_unmapped_network_csv, build_unmapped_network_rows, filter_unmapped_network_rows, save_manual_network_review, load_manual_network_reviews
+from app import export_unmapped_network_csv, build_unmapped_network_rows, filter_unmapped_network_rows, save_manual_network_review, load_manual_network_reviews, delete_manual_network_review
 
 
 class ExchangeCoverageAuditTests(unittest.TestCase):
@@ -54,6 +54,28 @@ class ExchangeCoverageAuditTests(unittest.TestCase):
             base["evidence_url"] = "javascript:alert(1)"
             with self.assertRaises(ValueError):
                 save_manual_network_review(base, path, chains)
+
+    def test_delete_manual_review_removes_only_selected_pair(self):
+        import tempfile
+        chains = [{"chain_id": "osmosis-1", "name": "Osmosis"}]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "reviews.json"
+            for pair in ("OSMO · OSMO", "ATOM · ATOM"):
+                save_manual_network_review({
+                    "exchange": "업비트", "pair": pair, "chain_id": "osmosis-1",
+                    "notes": "official documentation checked",
+                }, path, chains)
+            removed = delete_manual_network_review(path, "업비트", "OSMO · OSMO")
+            remaining = load_manual_network_reviews(path)
+        self.assertEqual(removed, 1)
+        self.assertEqual([item["pair"] for item in remaining], ["ATOM · ATOM"])
+
+    def test_delete_missing_manual_review_is_noop(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "reviews.json"
+            self.assertEqual(delete_manual_network_review(path, "빗썸", "MISSING"), 0)
+            self.assertFalse(path.exists())
 
     def test_manual_network_review_requires_evidence_or_note_and_replaces_same_pair(self):
         import tempfile
