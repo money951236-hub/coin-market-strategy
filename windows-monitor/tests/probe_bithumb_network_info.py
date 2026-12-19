@@ -119,6 +119,28 @@ def main() -> int:
                 report["usable_asset_network_mapping"] = (
                     summary["market_coverage_ratio"] >= 0.95 and summary["mapped_pair_count"] > 0
                 )
+                # Preserve a small, focused sample for tickers whose exchange
+                # network can differ from the other exchange (IOST is one such
+                # case). The aggregate coverage counts alone cannot validate
+                # which chain a ticker was attached to.
+                raw_data = mapping_result["payload"].get("data", {})
+                iost_rows = []
+                if isinstance(raw_data, dict):
+                    raw_iost = raw_data.get("IOST", [])
+                    if isinstance(raw_iost, dict):
+                        raw_iost = [raw_iost] if raw_iost.get("net_type") else list(raw_iost.values())
+                    if isinstance(raw_iost, list):
+                        for row in raw_iost:
+                            if not isinstance(row, dict):
+                                continue
+                            net_type = str(row.get("net_type") or "").strip()
+                            targets = app.resolve_exchange_networks({"net_type": net_type}, chains) if net_type else []
+                            iost_rows.append({
+                                "currency": "IOST",
+                                "net_type": net_type,
+                                "resolved_chain_ids": [chain["chain_id"] for chain in targets],
+                            })
+                report["ticker_network_checks"] = {"IOST": iost_rows}
     except Exception as exc:
         report["probe_error"] = f"{type(exc).__name__}: {str(exc)[:300]}"
         report.setdefault("usable_asset_network_mapping", False)
