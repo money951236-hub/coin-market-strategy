@@ -1480,7 +1480,7 @@ def apply_upbit_public_wallet_status(rows, market_tickers, chains):
         preview = ", ".join(missing[:12])
         raise ValueError(
             "업비트 공개 현황 페이지가 현재 상장 종목을 충분히 포함하지 않아 "
-            f"기존 감시 연결을 보존합니다. 확인 {len(by_currency)}/{len(market)} "
+            f"기존 감시 연결을 보존합니다. 확인 {len(by_currency)}/{len(active_market)} "
             f"({market_coverage:.1%}), 누락 예시: {preview}"
         )
     # Commit the new snapshot only after the source has passed validation.
@@ -1576,17 +1576,43 @@ def apply_bithumb_asset_networks(payload, chains, market_tickers):
     else:
         raise ValueError("빗썸 공개 네트워크 조회 결과에 자산 목록이 없습니다.")
     # Rebuild this exchange's live asset sets on every refresh so delisted
-    # tickers cannot remain attached from an earlier snapshot.
+    # tickers cannot remain attached from an earlier snapshot. A Bithumb row
+    # with deposits disabled and withdrawals enabled is withdrawal-only and
+    # must not keep its chain in the active monitoring scope.
+    def is_withdrawal_only(item):
+        try:
+            deposit_status = int(item.get("deposit_status"))
+            withdrawal_status = int(item.get("withdrawal_status"))
+        except (TypeError, ValueError):
+            return False
+        return deposit_status == 0 and withdrawal_status == 1
+
+    by_currency = {
+        str(item.get("currency") or "").strip().upper()
+        for item in rows
+        if isinstance(item, dict)
+        and str(item.get("currency") or "").strip().upper() in market
+        and not is_withdrawal_only(item)
+    }
+    withdrawal_only_assets = {
+        str(item.get("currency") or "").strip().upper()
+        for item in rows
+        if isinstance(item, dict)
+        and str(item.get("currency") or "").strip().upper() in market
+        and is_withdrawal_only(item)
+    } - by_currency
+    active_market = market - withdrawal_only_assets
     pending_assets = {}
-    by_currency = set()
     observed_pairs = set()
     mapped_pairs = set()
     for item in rows:
+        if not isinstance(item, dict):
+            continue
         currency = str(item.get("currency") or "").strip().upper()
         net_type = str(item.get("net_type") or "").strip()
-        if not currency or not net_type or currency not in market:
+        if (not currency or not net_type or currency not in active_market
+                or is_withdrawal_only(item)):
             continue
-        by_currency.add(currency)
         observed_pairs.add((currency, net_type))
         chain_targets = resolve_exchange_networks({"net_type": net_type}, chains)
         # Do not infer a chain from a catalog ticker or asset symbol.
@@ -1596,13 +1622,13 @@ def apply_bithumb_asset_networks(payload, chains, market_tickers):
             for chain in chain_targets:
                 pending_assets.setdefault(chain["chain_id"], set()).add(currency)
             mapped_pairs.add((currency, net_type))
-    if not observed_pairs:
+    if active_market and not observed_pairs:
         raise ValueError("현재 거래지원 종목과 일치하는 빗썸 네트워크 정보가 없습니다.")
     # A successful but truncated API response must not silently replace a
     # complete last-known-good mapping with a small subset of current assets.
-    market_coverage = len(by_currency) / len(market)
+    market_coverage = (len(by_currency) / len(active_market)) if active_market else 1.0
     if market_coverage < 0.95:
-        missing = sorted(market - by_currency)
+        missing = sorted(active_market - by_currency)
         preview = ", ".join(missing[:12])
         raise ValueError(
             "빗썸 공개 네트워크 응답이 현재 상장 종목을 충분히 포함하지 않아 "
@@ -1617,7 +1643,8 @@ def apply_bithumb_asset_networks(payload, chains, market_tickers):
         if assets:
             chain["bithumb_assets"] = assets
     unmapped_pairs = sorted(observed_pairs - mapped_pairs)
-    return {"asset_count": len(by_currency), "market_asset_count": len(market),
+    return {"asset_count": len(by_currency), "market_asset_count": len(active_market),
+            "withdrawal_only_asset_count": len(withdrawal_only_assets),
             "market_coverage_ratio": round(market_coverage, 4),
             "mapped_pair_count": len(mapped_pairs),
             "unmapped_pair_count": len(unmapped_pairs),
