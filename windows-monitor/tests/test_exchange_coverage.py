@@ -18,6 +18,8 @@ from audit_exchange_coverage import (
     build_coingecko_metadata_candidates,
     build_coingecko_manual_review_queue,
     build_manual_review_csv_rows,
+    build_exchange_network_review_queue,
+    build_exchange_network_review_csv_rows,
 )
 
 
@@ -308,6 +310,74 @@ class ExchangeCoverageAuditTests(unittest.TestCase):
     def test_bithumb_public_asset_network_parser_rejects_error_payload(self):
         with self.assertRaises(ValueError):
             parse_bithumb_asset_networks({"status": "5600", "data": []})
+
+
+    def test_exchange_network_review_queue_collects_only_unresolved_or_ambiguous_assets(self):
+        report = {
+            "exchanges": {
+                "Upbit": {
+                    "assets": [
+                        {"ticker": "ETH", "status": "candidate", "candidate_chain_ids": ["ethereum"],
+                         "metadata_candidate_chain_ids": [], "metadata_coin_ids": []},
+                        {"ticker": "NEW", "status": "unmapped", "candidate_chain_ids": [],
+                         "metadata_candidate_chain_ids": [], "metadata_coin_ids": []},
+                        {"ticker": "USDT", "status": "ambiguous",
+                         "candidate_chain_ids": ["ethereum", "tron"],
+                         "metadata_candidate_chain_ids": ["ethereum"], "metadata_coin_ids": ["tether"]},
+                        {"ticker": "DUP", "status": "requires_manual_review_due_to_ticker_name_conflict",
+                         "exchange_asset_names": ["Duplicate One", "Duplicate Two"],
+                         "candidate_chain_ids": ["ethereum"], "metadata_candidate_chain_ids": [],
+                         "metadata_coin_ids": []},
+                    ]
+                }
+            }
+        }
+        queue = build_exchange_network_review_queue(report)["Upbit"]
+        self.assertEqual(queue["review_required_count"], 3)
+        self.assertEqual(queue["unmapped_count"], 1)
+        self.assertEqual(queue["ambiguous_count"], 1)
+        self.assertEqual(queue["name_conflict_count"], 1)
+        self.assertEqual(
+            {row["ticker"] for row in queue["items"]},
+            {"NEW", "USDT", "DUP"},
+        )
+        self.assertTrue(all(row["verified_chain_id"] is None for row in queue["items"]))
+        self.assertTrue(all(
+            row["review_status"] == "unverified_manual_review_required"
+            for row in queue["items"]
+        ))
+
+    def test_exchange_network_review_queue_can_surface_metadata_only_candidates(self):
+        report = {
+            "exchanges": {
+                "Bithumb": {
+                    "assets": [{
+                        "ticker": "AAA", "status": "candidate",
+                        "candidate_chain_ids": ["ethereum"],
+                        "metadata_candidate_chain_ids": ["base"],
+                        "metadata_coin_ids": ["aaa-coin"],
+                    }]
+                }
+            }
+        }
+        queue = build_exchange_network_review_queue(report)["Bithumb"]
+        self.assertEqual(queue["metadata_only_count"], 1)
+        self.assertEqual(queue["items"][0]["review_reason"],
+                         "third_party_metadata_candidate_requires_exchange_confirmation")
+        self.assertIsNone(queue["items"][0]["verified_chain_id"])
+
+    def test_exchange_network_review_csv_is_excel_friendly_and_never_preconfirms(self):
+        queue = build_exchange_network_review_queue({
+            "exchanges": {"Upbit": {"assets": [{
+                "ticker": "NEW", "status": "unmapped", "candidate_chain_ids": [],
+                "metadata_candidate_chain_ids": [], "metadata_coin_ids": [],
+            }]}}
+        })
+        rows = build_exchange_network_review_csv_rows(queue)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["ticker"], "NEW")
+        self.assertEqual(rows[0]["verified_chain_id"], "")
+        self.assertEqual(rows[0]["review_status"], "unverified_manual_review_required")
 
 
 if __name__ == "__main__":
