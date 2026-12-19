@@ -37,7 +37,8 @@
       "stall_multiplier": 3,
       "minimum_stall_seconds": 60,
       "rpc_endpoint_providers": {
-        "https://sei-rpc.publicnode.com": "publicnode_allnodes"
+        "https://sei-rpc.publicnode.com": "publicnode_allnodes",
+        "https://rpc.sei-apis.com": "sei_foundation"
       },
       "explorer_url": "https://seistream.app"
     },
