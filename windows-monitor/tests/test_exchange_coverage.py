@@ -36,7 +36,7 @@ class ExchangeCoverageAuditTests(unittest.TestCase):
             path = Path(directory) / "unmapped.csv"
             result = export_unmapped_network_csv(rows, path)
             raw = result.read_bytes()
-            self.assertTrue(raw.startswith(b"\\xef\\xbb\\xbf"))
+            self.assertTrue(raw.startswith(b"\xef\xbb\xbf"))
             content = raw.decode("utf-8-sig")
             self.assertIn("거래소,자산 / 네트워크,확인 상태", content)
             self.assertIn("미연결 · 감시 제외", content)
