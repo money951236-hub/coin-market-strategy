@@ -428,5 +428,50 @@ class BithumbCoverageValidationTests(unittest.TestCase):
         self.assertEqual(chains[1]["bithumb_assets"], {"COTI"})
 
 
+
+class LiveBithumbWithdrawalFlagRegressionTests(unittest.TestCase):
+    def test_realistic_public_api_string_flags_exclude_withdrawal_only_asset(self):
+        chains = [
+            {"chain_id": "zero_g", "ticker": "0G"},
+            {"chain_id": "ethereum", "ticker": "ETH"},
+        ]
+        result = app.apply_bithumb_asset_networks({
+            "status": "0000",
+            "data": [
+                {"currency": "0G", "net_type": "0G",
+                 "deposit_status": "0", "withdrawal_status": "1"},
+                {"currency": "1INCH", "net_type": "ETH",
+                 "deposit_status": "1", "withdrawal_status": "1"},
+            ],
+        }, chains, {"0G", "1INCH"})
+
+        self.assertEqual(result["withdrawal_only_asset_count"], 1)
+        self.assertEqual(result["asset_count"], 1)
+        self.assertEqual(result["market_asset_count"], 1)
+        self.assertNotIn("bithumb_assets", chains[0])
+        self.assertEqual(chains[1]["bithumb_assets"], {"1INCH"})
+
+    def test_mixed_network_asset_keeps_only_network_with_deposits_enabled(self):
+        chains = [
+            {"chain_id": "ethereum", "ticker": "ETH"},
+            {"chain_id": "tron", "ticker": "TRX"},
+        ]
+        result = app.apply_bithumb_asset_networks({
+            "status": "0000",
+            "data": [
+                {"currency": "USDT", "net_type": "ETH",
+                 "deposit_status": 1, "withdrawal_status": 1},
+                {"currency": "USDT", "net_type": "TRX",
+                 "deposit_status": 0, "withdrawal_status": 1},
+            ],
+        }, chains, {"USDT"})
+
+        self.assertEqual(result["withdrawal_only_asset_count"], 0)
+        self.assertEqual(result["asset_count"], 1)
+        self.assertEqual(result["mapped_pair_count"], 1)
+        self.assertEqual(chains[0]["bithumb_assets"], {"USDT"})
+        self.assertNotIn("bithumb_assets", chains[1])
+
+
 if __name__ == "__main__":
     unittest.main()
