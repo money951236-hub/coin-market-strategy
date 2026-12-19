@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from app import summarize_rpc_endpoint_heights
+from app import halt_confirmation_verified, summarize_rpc_endpoint_heights
 from live_rpc_smoke import probe
 
 
@@ -57,6 +57,14 @@ def probe_initia_rest_endpoint(provider: str, endpoint: str) -> dict:
             "meaning": "REST diagnostic only; not production RPC quorum.",
             "error": f"{type(exc).__name__}: {str(exc)[:200]}",
         }
+
+
+def production_quorum_for_observation(chain: dict, endpoints: list[dict]) -> bool:
+    """Report quorum only when every configured endpoint responds via independent providers."""
+    consensus = summarize_rpc_endpoint_heights(endpoints)
+    return halt_confirmation_verified(
+        chain, consensus.get("responding", 0), consensus.get("agreeing", 0)
+    )
 
 
 def main() -> int:
@@ -114,7 +122,7 @@ def main() -> int:
                     "sampled_at_utc": sampled_at,
                     "provider": chain.get("provider", chain.get("provider_label", "Configured providers")),
                     "configured_for_monitoring": True,
-                    "production_quorum": True,
+                    "production_quorum": production_quorum_for_observation(chain, endpoints),
                     "height_consensus": summarize_rpc_endpoint_heights(endpoints),
                     "endpoints": endpoints,
                 })
@@ -124,8 +132,8 @@ def main() -> int:
                 "sampled_at_utc": datetime.now(timezone.utc).isoformat(),
                 "provider": "Configured providers",
                 "configured_for_monitoring": True,
-                "production_quorum": True,
-                "height_consensus": {"status": "probe_error", "latest_height": None},
+                "production_quorum": False,
+                "height_consensus": {"status": "probe_error", "responding": 0, "agreeing": 0, "latest_height": None},
                 "endpoints": [],
                 "error": f"{type(exc).__name__}: {str(exc)[:200]}",
             })
