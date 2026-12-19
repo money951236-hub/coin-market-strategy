@@ -108,7 +108,7 @@ def parse_wallet_status_dom(html: str) -> list[dict]:
         height_text = cells[4].strip()
         # Accept either plain digits or correctly comma-grouped thousands.
         # Do not remove arbitrary separators: "1 2" and "1,23" are malformed.
-        valid_height = bool(re.fullmatch(r"(?:\\d+|[1-9]\\d{0,2}(?:,\\d{3})+)", height_text))
+        valid_height = bool(re.fullmatch(r"(?:\d+|[1-9]\d{0,2}(?:,\d{3})+)", height_text))
         block_height = int(height_text.replace(",", "")) if valid_height else None
         elapsed_minutes = parse_elapsed_minutes(cells[5])
         wallet_label = cells[0].strip()
