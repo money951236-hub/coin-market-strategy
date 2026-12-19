@@ -16,13 +16,43 @@ MARKET_LIST_URL = "https://api.bithumb.com/v1/market/all"
 ASSET_NETWORK_URL = "https://api.bithumb.com/public/assetsstatus/multichain/ALL"
 
 
+def request_json(client, url, params=None):
+    """Return one endpoint's result without preventing independent probes."""
+    try:
+        response = client.get(url, params=params) if params is not None else client.get(url)
+        response.raise_for_status()
+        return {
+            "http_status": response.status_code,
+            "payload": response.json(),
+            "error": None,
+        }
+    except Exception as exc:
+        return {
+            "http_status": getattr(locals().get("response"), "status_code", None),
+            "payload": None,
+            "error": f"{type(exc).__name__}: {str(exc)[:240]}",
+        }
+
+
+def parse_network_identifiers(payload):
+    data = payload.get("data") if isinstance(payload, dict) else payload
+    identifiers = []
+    if isinstance(data, list):
+        for item in data:
+            if isinstance(item, dict):
+                net_type, net_name = item.get("net_type"), item.get("net_name")
+                if isinstance(net_type, str) and isinstance(net_name, str):
+                    identifiers.append({"net_type": net_type[:80], "net_name": net_name[:180]})
+    return identifiers
+
+
 def main() -> int:
     report = {
         "checked_at_utc": datetime.now(timezone.utc).isoformat(),
         "purpose": (
-            "Read-only verification of public network identifiers and current "
-            "asset-to-network mapping. Deposit/withdrawal flags are ignored; "
-            "this report is not evidence of blockchain block production."
+            "Read-only verification of public network identifiers and current asset-to-network "
+            "mapping. Each public endpoint is tested independently. Deposit/withdrawal flags "
+            "are ignored; this report is not evidence of blockchain block production."
         ),
         "endpoints": {
             "network_identifiers": NETWORK_INFO_URL,
@@ -35,68 +65,63 @@ def main() -> int:
     try:
         with httpx.Client(
             timeout=timeout,
-            headers={"Accept": "application/json", "User-Agent": "ChainPulse-Bithumb-ReadOnly-Probe/1.0"},
+            headers={"Accept": "application/json", "User-Agent": "ChainPulse-Bithumb-ReadOnly-Probe/1.1"},
         ) as client:
-            network_response = client.get(NETWORK_INFO_URL)
-            report["network_info_http_status"] = network_response.status_code
-            network_response.raise_for_status()
-            network_payload = network_response.json()
-            network_data = network_payload.get("data") if isinstance(network_payload, dict) else network_payload
-            identifiers = []
-            if isinstance(network_data, list):
-                for item in network_data:
-                    if isinstance(item, dict):
-                        net_type = item.get("net_type")
-                        net_name = item.get("net_name")
-                        if isinstance(net_type, str) and isinstance(net_name, str):
-                            identifiers.append({
-                                "net_type": net_type[:80],
-                                "net_name": net_name[:180],
-                            })
-            report["network_identifiers"] = identifiers
-            report["network_identifier_count"] = len(identifiers)
+            network = request_json(client, NETWORK_INFO_URL)
+            report["network_info_http_status"] = network["http_status"]
+            if network["error"]:
+                report["network_info_error"] = network["error"]
+                report["network_identifiers"] = []
+                report["network_identifier_count"] = 0
+            else:
+                identifiers = parse_network_identifiers(network["payload"])
+                report["network_identifiers"] = identifiers
+                report["network_identifier_count"] = len(identifiers)
 
-            market_response = client.get(
-                MARKET_LIST_URL,
-                params={"isDetails": "false"},
-            )
-            report["market_list_http_status"] = market_response.status_code
-            market_response.raise_for_status()
-            markets = market_response.json()
+            markets_result = request_json(client, MARKET_LIST_URL, {"isDetails": "false"})
+            report["market_list_http_status"] = markets_result["http_status"]
+            if markets_result["error"]:
+                report["market_list_error"] = markets_result["error"]
+                markets = None
+            else:
+                markets = markets_result["payload"]
+
+            mapping_result = request_json(client, ASSET_NETWORK_URL)
+            report["asset_network_http_status"] = mapping_result["http_status"]
+            if mapping_result["error"]:
+                report["asset_network_error"] = mapping_result["error"]
+
             if not isinstance(markets, list):
-                raise ValueError("Bithumb current market response is not a list")
-            tickers = {
-                str(item.get("market", "")).split("-", 1)[-1].upper()
-                for item in markets
-                if isinstance(item, dict) and item.get("market")
-            }
-            tickers = app.validate_market_ticker_snapshot("빗썸", None, tickers)
-            report["current_market_asset_count"] = len(tickers)
-
-            mapping_response = client.get(ASSET_NETWORK_URL)
-            report["asset_network_http_status"] = mapping_response.status_code
-            mapping_response.raise_for_status()
-            mapping_payload = mapping_response.json()
-            chains = json.loads((ROOT / "chains.json").read_text(encoding="utf-8"))["chains"]
-            summary = app.apply_bithumb_asset_networks(
-                mapping_payload, chains, tickers
-            )
-            report["asset_network_mapping"] = {
-                **summary,
-                "meaning": (
-                    "Only exact exchange net_type aliases and explicit network-family "
-                    "aliases are mapped. Unmapped pairs remain excluded from monitoring."
-                ),
-                "deposit_withdrawal_flags_used": False,
-                "block_production_health_inferred": False,
-            }
-            report["usable_asset_network_mapping"] = (
-                summary["market_coverage_ratio"] >= 0.95
-                and summary["mapped_pair_count"] > 0
-            )
+                if markets is not None:
+                    report["market_list_error"] = "Bithumb current market response is not a list"
+                report["usable_asset_network_mapping"] = False
+            elif mapping_result["error"]:
+                report["usable_asset_network_mapping"] = False
+            else:
+                tickers = {
+                    str(item.get("market", "")).split("-", 1)[-1].upper()
+                    for item in markets
+                    if isinstance(item, dict) and item.get("market")
+                }
+                tickers = app.validate_market_ticker_snapshot("빗썸", None, tickers)
+                report["current_market_asset_count"] = len(tickers)
+                chains = json.loads((ROOT / "chains.json").read_text(encoding="utf-8"))["chains"]
+                summary = app.apply_bithumb_asset_networks(mapping_result["payload"], chains, tickers)
+                report["asset_network_mapping"] = {
+                    **summary,
+                    "meaning": (
+                        "Only exact exchange net_type aliases and explicit network-family aliases "
+                        "are mapped. Unmapped pairs remain excluded from monitoring."
+                    ),
+                    "deposit_withdrawal_flags_used": False,
+                    "block_production_health_inferred": False,
+                }
+                report["usable_asset_network_mapping"] = (
+                    summary["market_coverage_ratio"] >= 0.95 and summary["mapped_pair_count"] > 0
+                )
     except Exception as exc:
-        report["error"] = f"{type(exc).__name__}: {str(exc)[:300]}"
-        report["usable_asset_network_mapping"] = False
+        report["probe_error"] = f"{type(exc).__name__}: {str(exc)[:300]}"
+        report.setdefault("usable_asset_network_mapping", False)
 
     output = ROOT / "bithumb_network_info_probe.json"
     output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
