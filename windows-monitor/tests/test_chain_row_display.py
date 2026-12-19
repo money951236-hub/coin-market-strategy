@@ -93,5 +93,35 @@ class ChainRowDisplayTests(unittest.TestCase):
         )
 
 
+    def test_alert_stage_is_claimed_once_per_recovery_cycle(self):
+        displayed = {}
+        self.assertTrue(app.claim_halt_alert_stage(displayed, "initia", 1))
+        self.assertFalse(app.claim_halt_alert_stage(displayed, "initia", 1))
+        self.assertTrue(app.claim_halt_alert_stage(displayed, "initia", 2))
+        self.assertFalse(app.claim_halt_alert_stage(displayed, "initia", 2))
+        displayed.pop("initia", None)
+        self.assertTrue(app.claim_halt_alert_stage(displayed, "initia", 1))
+
+    def test_active_halt_status_survives_errors_and_pending_events(self):
+        active = {}
+        app.update_active_halt_status(active, "initia", "halt", "STAGE1|블록 생성 중단 의심")
+        self.assertEqual(active["initia"], "블록 생성 중단 의심")
+        self.assertEqual(app.update_active_halt_status(active, "initia", "error", "RPC 오류"), "블록 생성 중단 의심")
+        self.assertEqual(app.update_active_halt_status(active, "initia", "pending", "재확인"), "블록 생성 중단 의심")
+
+    def test_active_halt_status_clears_only_on_recovery_or_ok(self):
+        for recovery_kind in ("복구", "ok"):
+            active = {"initia": "블록 생성 중단 의심"}
+            self.assertIsNone(app.update_active_halt_status(active, "initia", recovery_kind, "새 블록 확인"))
+            self.assertNotIn("initia", active)
+
+    def test_second_alert_waits_for_twice_threshold_and_three_stalls(self):
+        threshold = 900
+        self.assertIsNone(app.next_stall_alert_stage(1800, 2, 0, threshold))
+        self.assertEqual(app.next_stall_alert_stage(900, 3, 0, threshold), 1)
+        self.assertEqual(app.next_stall_alert_stage(1800, 3, 1, threshold), 2)
+        self.assertIsNone(app.next_stall_alert_stage(1800, 3, 2, threshold))
+
+
 if __name__ == "__main__":
     unittest.main()
