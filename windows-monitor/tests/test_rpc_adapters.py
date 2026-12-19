@@ -306,7 +306,12 @@ class RpcAdapterTests(unittest.TestCase):
     def test_monitor_preserves_stall_timer_during_rpc_outage(self):
         source = (Path(__file__).resolve().parents[1] / "app.py").read_text(encoding="utf-8")
         outage = source.split("# RPC unavailability is not proof of a chain halt.", 1)[1].split("continue", 1)[0]
-        self.assertIn('previous["rpc_lost"]=True', outage)
+        self.assertIn("mark_rpc_gap_state(previous)", outage)
+        helper = source.split("def mark_rpc_gap_state(state):", 1)[1].split("def recover_rpc_gap_state", 1)[0]
+        self.assertIn('state["rpc_lost"] = True', helper)
+        self.assertIn("reset_rpc_height_rollback_candidate(state)", helper)
+        self.assertNotIn('state["changed"] =', helper)
+        self.assertNotIn('state["halt"] = False', helper)
         self.assertNotIn('previous["changed"]=', outage)
         self.assertNotIn('previous["halt"]=False', outage)
 
