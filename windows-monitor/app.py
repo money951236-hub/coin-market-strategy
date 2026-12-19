@@ -165,9 +165,16 @@ def configured_block_explorer_url(chain):
     return raw
 
 def is_expected_terminal_state(chain, height):
-    """True when a chain has reached its documented final block height."""
+    """True only when exact, valid heights reach the documented final block height."""
     terminal_height = chain.get("terminal_height")
-    return terminal_height is not None and int(height) >= int(terminal_height)
+    if terminal_height is None:
+        return False
+    try:
+        observed = require_rpc_integer(height, field="observed block height")
+        terminal = require_rpc_integer(terminal_height, field="configured terminal height")
+    except (TypeError, ValueError):
+        return False
+    return observed >= terminal
 
 
 def parse_retry_after_seconds(value, now=None):
