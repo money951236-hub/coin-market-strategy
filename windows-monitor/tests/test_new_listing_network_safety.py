@@ -68,5 +68,20 @@ class NewlyListedAssetCoverageTests(unittest.TestCase):
         self.assertTrue(all("bithumb_assets" not in chain for chain in chains))
 
 
+    def test_new_unmapped_notice_does_not_refer_to_removed_list_button(self):
+        notice = app.describe_new_unmapped_networks(
+            "업비트", set(), {f"COIN{i:02d} / UNKNOWN" for i in range(35)}
+        )
+        self.assertIn("새 미연결 자산·네트워크 조합 35개 발견", notice)
+        self.assertIn("그 외 5개도 미연결 상태", notice)
+        self.assertNotIn("목록 버튼", notice)
+        self.assertIn("감시 대상에 포함되지 않았습니다", notice)
+
+    def test_first_unmapped_snapshot_does_not_trigger_new_item_popup(self):
+        self.assertIsNone(
+            app.describe_new_unmapped_networks("빗썸", None, {"IOST / BSC"})
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
