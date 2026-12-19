@@ -233,14 +233,15 @@ def halt_row_tag(status):
 
 
 def chain_row_sort_key(name, status):
-    """Prioritize official incidents, confirmed halts, then active suspected stalls."""
+    """Prioritize official incidents, then confirmed, suspected, and unconfirmed stalls."""
     label = str(status or "")
     priority = (
         0 if "공식 메인넷 중단" in label
         else 1 if "중단 확정" in label
-        else 2 if ("중단 의심" in label or "중단 미확정" in label)
-        else 3 if "공식 보안 사고 · 블록 재개 관측" in label
-        else 4
+        else 2 if "중단 의심" in label
+        else 3 if "중단 미확정" in label
+        else 4 if "공식 보안 사고 · 블록 재개 관측" in label
+        else 5
     )
     return (priority, str(name or "").casefold())
 
