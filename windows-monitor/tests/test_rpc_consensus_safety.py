@@ -30,11 +30,28 @@ class RpcConsensusSummaryTests(unittest.TestCase):
         self.assertEqual(state["changed"], 456.0)
         self.assertEqual(state["stalls"], 3)
 
-    def test_sustained_multi_rpc_lower_tip_is_accepted_as_reorg_baseline(self):
+    def test_exact_half_of_four_independent_rpcs_cannot_accept_reorg(self):
+        state = {"height": 2000, "changed": 456.0, "stalls": 8}
+        for height in (1990, 1991, 1992, 1993):
+            result = app.record_rpc_height_rollback(
+                state, height, agreeing=2, responding=4, independent_quorum=True
+            )
+            self.assertFalse(result["accepted"])
+            self.assertFalse(result["strict_majority"])
+        self.assertEqual(state["height"], 2000)
+        self.assertEqual(state["rollback_candidate_observations"], 0)
+
+    def test_three_of_four_independent_rpcs_can_form_reorg_majority(self):
         state = {"height": 2000, "changed": 456.0, "stalls": 8, "halt": True}
-        first = app.record_rpc_height_rollback(state, 1990, agreeing=2, independent_quorum=True)
-        second = app.record_rpc_height_rollback(state, 1991, agreeing=2, independent_quorum=True)
-        third = app.record_rpc_height_rollback(state, 1992, agreeing=2, independent_quorum=True)
+        first = app.record_rpc_height_rollback(
+            state, 1990, agreeing=3, responding=4, independent_quorum=True
+        )
+        second = app.record_rpc_height_rollback(
+            state, 1991, agreeing=3, responding=4, independent_quorum=True
+        )
+        third = app.record_rpc_height_rollback(
+            state, 1992, agreeing=3, responding=4, independent_quorum=True
+        )
         self.assertFalse(first["accepted"])
         self.assertFalse(second["accepted"])
         self.assertTrue(third["accepted"])
