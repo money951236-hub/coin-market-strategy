@@ -1089,10 +1089,10 @@ def summarize_rpc_endpoint_heights(endpoint_results):
     for endpoint in endpoint_results:
         if not endpoint.get("ok") or endpoint.get("height") is None:
             continue
-        try:
-            heights.append(int(endpoint["height"]))
-        except (TypeError, ValueError):
+        height = parse_nonnegative_integer(endpoint.get("height"))
+        if height is None:
             continue
+        heights.append(height)
     if not heights:
         return {"status": "no_response", "responding": 0, "agreeing": 0,
                 "latest_height": None, "height_spread": None}
