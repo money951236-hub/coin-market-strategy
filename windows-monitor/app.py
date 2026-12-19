@@ -783,6 +783,7 @@ def rpc_height(client, kind, url, headers=None, expected_chain_id=None, expected
     raise ValueError("지원하지 않는 RPC 방식: " + kind)
 
 
+# Timestamp parsing is deliberately finite-only; malformed RPC values never seed timers.
 def parse_block_timestamp(value):
     """Convert a chain's own block timestamp to finite Unix seconds; reject invalid values."""
     if isinstance(value, bool):
