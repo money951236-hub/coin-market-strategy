@@ -82,8 +82,11 @@ def endpoint_provider_metadata(chain):
     for endpoint in chain.get("rpc_endpoints", []):
         host = urlparse(endpoint).hostname or "invalid-or-local-endpoint"
         label = configured.get(endpoint)
+        operator_identity = app.rpc_endpoint_provider_identity(endpoint, label)
         if label == "drpc_gateway":
             identity_status = "gateway_excluded"
+        elif operator_identity:
+            identity_status = "verified_operator_domain"
         elif label:
             identity_status = "configured_label_unverified"
         else:
@@ -91,6 +94,7 @@ def endpoint_provider_metadata(chain):
         rows.append({
             "endpoint_host": host,
             "provider_label": label,
+            "operator_identity": operator_identity,
             "identity_status": identity_status,
         })
     return rows
