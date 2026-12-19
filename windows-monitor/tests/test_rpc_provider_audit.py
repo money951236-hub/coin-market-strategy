@@ -141,5 +141,28 @@ class RpcProviderAuditTests(unittest.TestCase):
         self.assertFalse(rpc_provider_audit(chain, responding=1)["independence_verified"])
 
 
+    def test_sei_foundation_native_rpc_domain_is_recognized_exactly(self):
+        self.assertEqual(
+            rpc_endpoint_provider_identity("https://rpc.sei-apis.com", "sei_foundation"),
+            "sei_foundation",
+        )
+        self.assertIsNone(
+            rpc_endpoint_provider_identity("https://rpc.sei-apis.com.attacker.example", "sei_foundation")
+        )
+        self.assertIsNone(
+            rpc_endpoint_provider_identity("https://evm-rpc.sei-apis.com", "sei_foundation")
+        )
+
+    def test_configured_sei_endpoints_are_independent_when_both_respond(self):
+        import json
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        sei = next(chain for chain in chains if chain["chain_id"] == "sei")
+        audit = rpc_provider_audit(sei, responding=len(sei["rpc_endpoints"]))
+        self.assertTrue(audit["independence_verified"])
+        self.assertEqual(audit["unique_provider_count"], 2)
+        self.assertTrue(halt_confirmation_verified(sei, responding=2, agreeing=2))
+
+
 if __name__ == "__main__":
     unittest.main()
