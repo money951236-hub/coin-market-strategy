@@ -13,6 +13,12 @@ the endpoint hostname must also match the documented provider domain.
 | `ankr` | `rpc.ankr.com` | Ankr documents its RPC endpoint family at rpc.ankr.com: https://www.ankr.com/docs/api-reference/ |
 | `onfinality` | `*.api.onfinality.io` | OnFinality publishes its supported RPC network endpoints: https://onfinality.io/en/networks |
 | `lavenderfive` | `rpc.lavenderfive.com` | Lavender.Five publishes its RPC host and chain paths in its infrastructure docs: https://www.lavenderfive.com/tools/terra2/rpc |
+| `qubelabs` | `axelar-rpc.qubelabs.io` | Axelar's official endpoint directory lists this exact Qubelabs RPC: https://docs.axelar.dev/infrastructure/network/endpoints |
+| `dwellir` | `asset-hub-polkadot-rpc.n.dwellir.com` | Dwellir's public endpoint directory lists this exact Asset Hub endpoint: https://www.dwellir.com/public-rpc-endpoints |
+| `nodestake` | `rpc.hippo.nodestake.org` | NodeStake's Hippo mainnet page lists its RPC endpoint: https://nodestake.org/networks/hippo/mainnet?tab=endpoints |
+| `shazoes` | `hippo-mainnet-rpc.shazoes.xyz` | NodesHub's Hippo RPC monitoring directory attributes this endpoint to Shazoes: https://services.nodeshub.net/mainnet/hippo/rpc |
+| `nodeshub` | `hippo.rpc.nodeshub.online` | NodesHub's Hippo mainnet endpoint page lists this exact RPC: https://services.nodeshub.net/mainnet/hippo |
+| `alchemy` | `gensyn-mainnet.g.alchemy.com` | Alchemy's Gensyn RPC page lists this exact mainnet endpoint: https://www.alchemy.com/rpc/gensyn |
 
 The runtime maps `publicnode_allnodes` to the operator identity `allnodes`.
 It maps each other accepted label to its own operator identity. Two endpoints
@@ -21,9 +27,8 @@ from the same operator never count as two independent providers.
 ## Not accepted for halt-confirmation quorum
 
 - `drpc_gateway`: gateway/aggregator, deliberately excluded.
-- `qubelabs`, `dwellir`, `nodestake`, `shazoes`, `nodeshub`, and
-  `alchemy`: configured labels remain unverified by the production audit
-  until authoritative evidence and an exact host mapping are added.
+- Any other configured label not listed in the accepted table remains
+  unverified until authoritative evidence and an exact host mapping are added.
 - Any unknown label, missing label, or hostname that does not match its
   accepted domain is treated as an unknown provider.
 
