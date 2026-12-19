@@ -785,26 +785,29 @@ def rpc_height(client, kind, url, headers=None, expected_chain_id=None, expected
 
 # Timestamp parsing is deliberately finite-only; malformed RPC values never seed timers.
 def parse_block_timestamp(value):
-    """Convert a chain's own block timestamp to finite Unix seconds; reject invalid values."""
+    """Convert a chain's own block timestamp to finite nonnegative Unix seconds."""
     if isinstance(value, bool):
         return None
     if isinstance(value, (int, float)):
-        timestamp = float(value)
-        return timestamp if isfinite(timestamp) else None
-    if not isinstance(value, str) or not value.strip():
-        return None
-    raw = value.strip()
-    try:
-        parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
-        if parsed.tzinfo is None:
-            parsed = parsed.replace(tzinfo=timezone.utc)
-        timestamp = parsed.timestamp()
-    except (TypeError, ValueError, OverflowError):
         try:
-            timestamp = float(raw)
+            timestamp = float(value)
         except (TypeError, ValueError, OverflowError):
             return None
-    return timestamp if isfinite(timestamp) else None
+    elif isinstance(value, str) and value.strip():
+        raw = value.strip()
+        try:
+            parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=timezone.utc)
+            timestamp = parsed.timestamp()
+        except (TypeError, ValueError, OverflowError):
+            try:
+                timestamp = float(raw)
+            except (TypeError, ValueError, OverflowError):
+                return None
+    else:
+        return None
+    return timestamp if isfinite(timestamp) and timestamp >= 0 else None
 
 
 def rpc_latest_block_timestamp(client, chain, height):
