@@ -72,6 +72,49 @@ class RpcProviderAuditTests(unittest.TestCase):
         self.assertFalse(audit["independence_verified"])
         self.assertEqual(audit["unique_provider_count"], 1)
 
+    def test_exact_documented_provider_hosts_are_recognized(self):
+        cases = [
+            ("https://axelar-rpc.qubelabs.io/rpc", "qubelabs", "qubelabs"),
+            ("https://asset-hub-polkadot-rpc.n.dwellir.com", "dwellir", "dwellir"),
+            ("https://rpc.hippo.nodestake.org", "nodestake", "nodestake"),
+            ("https://hippo-mainnet-rpc.shazoes.xyz", "shazoes", "shazoes"),
+            ("https://hippo.rpc.nodeshub.online", "nodeshub", "nodeshub"),
+            ("https://gensyn-mainnet.g.alchemy.com/v2/REDACTED", "alchemy", "alchemy"),
+        ]
+        for endpoint, label, expected in cases:
+            with self.subTest(label=label):
+                self.assertEqual(rpc_endpoint_provider_identity(endpoint, label), expected)
+
+    def test_provider_label_cannot_be_reused_on_sibling_or_unrelated_host(self):
+        cases = [
+            ("https://fake.qubelabs.io", "qubelabs"),
+            ("https://asset-hub-kusama-rpc.n.dwellir.com", "dwellir"),
+            ("https://rpc.other.nodestake.org", "nodestake"),
+            ("https://fake.shazoes.xyz", "shazoes"),
+            ("https://fake.nodeshub.online", "nodeshub"),
+            ("https://other-mainnet.g.alchemy.com/v2/key", "alchemy"),
+        ]
+        for endpoint, label in cases:
+            with self.subTest(label=label, endpoint=endpoint):
+                self.assertIsNone(rpc_endpoint_provider_identity(endpoint, label))
+
+    def test_hippo_three_documented_operators_form_independent_quorum(self):
+        endpoints = [
+            "https://rpc.hippo.nodestake.org",
+            "https://hippo-mainnet-rpc.shazoes.xyz",
+            "https://hippo.rpc.nodeshub.online",
+        ]
+        chain = {
+            "rpc_endpoints": endpoints,
+            "rpc_endpoint_providers": dict(zip(
+                endpoints, ["nodestake", "shazoes", "nodeshub"]
+            )),
+        }
+        audit = rpc_provider_audit(chain, responding=3)
+        self.assertTrue(audit["independence_verified"])
+        self.assertEqual(audit["unique_provider_count"], 3)
+        self.assertTrue(halt_confirmation_verified(chain, responding=3, agreeing=2))
+
     def test_every_endpoint_must_respond(self):
         chain = {
             "rpc_endpoints": [
