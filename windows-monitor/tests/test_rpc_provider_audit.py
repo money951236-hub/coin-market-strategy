@@ -115,6 +115,18 @@ class RpcProviderAuditTests(unittest.TestCase):
         self.assertEqual(audit["unique_provider_count"], 3)
         self.assertTrue(halt_confirmation_verified(chain, responding=3, agreeing=2))
 
+    def test_configured_hippo_endpoints_are_four_distinct_documented_operators(self):
+        import json
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        hippo = next(chain for chain in chains if chain["chain_id"] == "hippo")
+        audit = rpc_provider_audit(hippo, responding=len(hippo["rpc_endpoints"]))
+        self.assertTrue(audit["independence_verified"])
+        self.assertEqual(audit["endpoint_count"], 4)
+        self.assertEqual(audit["known_provider_count"], 4)
+        self.assertEqual(audit["unique_provider_count"], 4)
+        self.assertEqual(audit["unknown_endpoint_count"], 0)
+
     def test_every_endpoint_must_respond(self):
         chain = {
             "rpc_endpoints": [
