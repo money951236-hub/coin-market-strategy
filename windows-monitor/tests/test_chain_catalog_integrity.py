@@ -49,7 +49,7 @@ class ChainCatalogIntegrityTests(unittest.TestCase):
                     self.assertTrue(parsed.hostname)
                     self.assertIsNone(parsed.username)
                     self.assertIsNone(parsed.password)
-                    self.assertNotRegex(endpoint, r"[\\r\\n\\t ]")
+                    self.assertNotRegex(endpoint, r"[\r\n\t ]")
                     if parsed.scheme == "http":
                         self.assertIn(chain["chain_id"], LEGACY_HTTP_CHAIN_IDS)
 
