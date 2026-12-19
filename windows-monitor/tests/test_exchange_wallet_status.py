@@ -47,6 +47,33 @@ class ExchangeWalletStatusTests(unittest.TestCase):
         self.assertIsNone(rows[0]["block_height"])
         self.assertIsNone(rows[0]["block_elapsed_minutes"])
 
+    def test_fractional_negative_and_malformed_numeric_fields_are_rejected(self):
+        rows = app.validate_exchange_wallet_status([
+            {"currency":"DECIMAL","net_type":"ETH","block_height":"1.2",
+             "block_elapsed_minutes":"2.5"},
+            {"currency":"NEGATIVE","net_type":"ETH","block_height":-1,
+             "block_elapsed_minutes":-2},
+            {"currency":"FLOAT","net_type":"ETH","block_height":123.9,
+             "block_elapsed_minutes":1.9},
+            {"currency":"TEXT","net_type":"ETH","block_height":"height 123",
+             "block_elapsed_minutes":"3 min"},
+            {"currency":"BOOL","net_type":"ETH","block_height":True,
+             "block_elapsed_minutes":False},
+        ])
+        self.assertEqual(len(rows), 5)
+        for row in rows:
+            with self.subTest(currency=row["currency"]):
+                self.assertIsNone(row["block_height"])
+                self.assertIsNone(row["block_elapsed_minutes"])
+
+    def test_grouped_integer_height_is_parsed_without_changing_its_value(self):
+        rows = app.validate_exchange_wallet_status([
+            {"currency":"ABC","net_type":"ETH","block_height":"1,234",
+             "block_elapsed_minutes":"12"}
+        ])
+        self.assertEqual(rows[0]["block_height"], 1234)
+        self.assertEqual(rows[0]["block_elapsed_minutes"], 12)
+
     def test_non_list_response_rejected(self):
         with self.assertRaises(ValueError):
             app.validate_exchange_wallet_status({"error":"bad response"})
