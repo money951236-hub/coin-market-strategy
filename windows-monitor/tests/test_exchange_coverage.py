@@ -22,10 +22,55 @@ from audit_exchange_coverage import (
     build_exchange_network_review_csv_rows,
 )
 
-from app import export_unmapped_network_csv, build_unmapped_network_rows, filter_unmapped_network_rows
+from app import export_unmapped_network_csv, build_unmapped_network_rows, filter_unmapped_network_rows, save_manual_network_review, load_manual_network_reviews
 
 
 class ExchangeCoverageAuditTests(unittest.TestCase):
+    def test_manual_network_review_is_persisted_but_marked_not_enabled(self):
+        import tempfile
+        chains = [{"chain_id": "osmosis-1", "name": "Osmosis", "ticker": "OSMO"}]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "reviews.json"
+            record = save_manual_network_review({
+                "exchange": "업비트", "pair": "OSMO · OSMO",
+                "chain_id": "osmosis-1", "evidence_url": "https://example.org/network",
+                "notes": "Official network page checked",
+            }, path, chains)
+            self.assertEqual(record["review_status"], "manual_review_recorded_not_enabled")
+            loaded = load_manual_network_reviews(path)
+        self.assertEqual(len(loaded), 1)
+        self.assertEqual(loaded[0]["chain_id"], "osmosis-1")
+        self.assertEqual(loaded[0]["review_status"], "manual_review_recorded_not_enabled")
+
+    def test_manual_network_review_rejects_unknown_chain_and_invalid_url(self):
+        import tempfile
+        chains = [{"chain_id": "osmosis-1", "name": "Osmosis"}]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "reviews.json"
+            base = {"exchange": "빗썸", "pair": "OSMO · OSMO", "chain_id": "unknown", "notes": "checked"}
+            with self.assertRaises(ValueError):
+                save_manual_network_review(base, path, chains)
+            base["chain_id"] = "osmosis-1"
+            base["evidence_url"] = "javascript:alert(1)"
+            with self.assertRaises(ValueError):
+                save_manual_network_review(base, path, chains)
+
+    def test_manual_network_review_requires_evidence_or_note_and_replaces_same_pair(self):
+        import tempfile
+        chains = [{"chain_id": "osmosis-1", "name": "Osmosis"}, {"chain_id": "cosmoshub-4", "name": "Cosmos Hub"}]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "reviews.json"
+            base = {"exchange": "업비트", "pair": "OSMO · OSMO", "chain_id": "osmosis-1"}
+            with self.assertRaises(ValueError):
+                save_manual_network_review(base, path, chains)
+            save_manual_network_review({**base, "notes": "initial"}, path, chains)
+            save_manual_network_review({**base, "chain_id": "cosmoshub-4", "notes": "corrected candidate"}, path, chains)
+            loaded = load_manual_network_reviews(path)
+        self.assertEqual(len(loaded), 1)
+        self.assertEqual(loaded[0]["chain_id"], "cosmoshub-4")
+
+
+
     def test_unmapped_network_filter_selects_exchange_and_search_together(self):
         rows = build_unmapped_network_rows(
             ["USDT · ETH", "USDC · ETH", "BTC · BTC"],
