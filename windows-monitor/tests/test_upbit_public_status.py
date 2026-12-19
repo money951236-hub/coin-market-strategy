@@ -369,6 +369,8 @@ class UpbitMalformedHeightSafetyTests(unittest.TestCase):
           <tr><td>입출금</td><td>DECIMAL</td><td>Ethereum</td><td>정상</td><td>1.2</td><td>1분 전</td></tr>
           <tr><td>입출금</td><td>NEGATIVE</td><td>Ethereum</td><td>정상</td><td>-1</td><td>1분 전</td></tr>
           <tr><td>입출금</td><td>TEXT</td><td>Ethereum</td><td>정상</td><td>height 123</td><td>1분 전</td></tr>
+          <tr><td>입출금</td><td>BAD_COMMA</td><td>Ethereum</td><td>정상</td><td>1,23</td><td>1분 전</td></tr>
+          <tr><td>입출금</td><td>BAD_SPACE</td><td>Ethereum</td><td>정상</td><td>1 2</td><td>1분 전</td></tr>
         </tbody></table>
         """
         rows = parse_wallet_status_dom(html)
@@ -378,4 +380,6 @@ class UpbitMalformedHeightSafetyTests(unittest.TestCase):
             "DECIMAL": None,
             "NEGATIVE": None,
             "TEXT": None,
+            "BAD_COMMA": None,
+            "BAD_SPACE": None,
         })
