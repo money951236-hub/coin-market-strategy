@@ -79,6 +79,19 @@ class StallThresholdTests(unittest.TestCase):
     def test_chain_without_terminal_height_is_not_marked_terminal(self):
         self.assertFalse(app.is_expected_terminal_state({}, 999999))
 
+    def test_terminal_detection_rejects_fractional_boolean_and_malformed_heights(self):
+        chain = {"terminal_height": 12345}
+        for invalid in (12345.9, True, -1, "12345.9", "height 12345", None):
+            with self.subTest(height=invalid):
+                self.assertFalse(app.is_expected_terminal_state(chain, invalid))
+
+    def test_terminal_detection_rejects_invalid_configured_terminal_height(self):
+        for invalid_terminal in (12345.9, True, -1, "not-a-height"):
+            with self.subTest(terminal_height=invalid_terminal):
+                self.assertFalse(
+                    app.is_expected_terminal_state({"terminal_height": invalid_terminal}, 999999)
+                )
+
     def test_alert_stage_emits_first_warning_once_at_ten_minutes(self):
         self.assertIsNone(app.next_stall_alert_stage(599, 3, 0))
         self.assertEqual(app.next_stall_alert_stage(600, 3, 0), 1)
