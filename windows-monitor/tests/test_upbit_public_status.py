@@ -313,3 +313,28 @@ class UpbitWithdrawalScopeTransitionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class UpbitWalletLabelSemanticsTests(unittest.TestCase):
+    def test_withdraw_only_label_is_excluded_but_deposit_only_is_retained(self):
+        html = """
+        <table><tbody>
+          <tr><th>입출금 현황</th><th>코인</th><th>네트워크</th><th>블록 상태</th><th>블록높이</th><th>블록 업데이트</th></tr>
+          <tr><td>출금가능</td><td>AAA</td><td>Tron</td><td>정상</td><td>100</td><td>1분 전</td></tr>
+          <tr><td>입금가능</td><td>BBB</td><td>Ethereum</td><td>정상</td><td>200</td><td>1분 전</td></tr>
+        </tbody></table>
+        """
+        rows = parse_wallet_status_dom(html)
+        self.assertEqual(
+            {row["currency"]: row["wallet_state"] for row in rows},
+            {"AAA": "withdraw_only", "BBB": "deposit_only"},
+        )
+
+        chains = [
+            {"chain_id": "ethereum", "ticker": "ETH"},
+            {"chain_id": "tron", "ticker": "TRX"},
+        ]
+        result = app.apply_upbit_public_wallet_status(rows, {"AAA", "BBB"}, chains)
+        self.assertEqual(result["withdrawal_only_asset_count"], 1)
+        self.assertEqual(result["asset_count"], 1)
+        self.assertNotIn("upbit_assets", chains[1])
+        self.assertEqual(chains[0]["upbit_assets"], {"BBB"})
