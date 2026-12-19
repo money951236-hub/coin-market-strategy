@@ -127,12 +127,25 @@ def render_public_page_with_edge(url):
             )
             dom = result.stdout or ""
             rows = parse_wallet_rows(dom)
+            raw_tickers = {
+                str(row.get("currency") or "").strip().upper()
+                for row in rows if str(row.get("currency") or "").strip()
+            }
+            raw_pairs = {
+                (str(row.get("currency") or "").strip().upper(),
+                 str(row.get("network_name") or "").strip())
+                for row in rows
+                if str(row.get("currency") or "").strip()
+                and str(row.get("network_name") or "").strip()
+            }
             return {
                 "edge_browser_found": True,
                 "return_code": result.returncode,
                 "dom_bytes": len(dom.encode("utf-8", errors="replace")),
                 "stderr_preview": (result.stderr or "")[-1200:],
                 "rendered_row_count": len(rows),
+                "raw_unique_ticker_count": len(raw_tickers),
+                "raw_unique_asset_network_pair_count": len(raw_pairs),
                 "rendered_rows": rows[:500],
                 "usable_public_data_found": len(rows) >= 100,
             }
@@ -334,9 +347,36 @@ def main() -> int:
                     str(item.get("market", "")).split("-", 1)[-1].upper()
                     for item in markets if isinstance(item, dict) and item.get("market")
                 }
+                page_rows = edge_probe.get("rendered_rows", [])
+                page_tickers = {
+                    str(row.get("currency") or "").strip().upper()
+                    for row in page_rows if str(row.get("currency") or "").strip()
+                }
+                page_pairs = {
+                    (str(row.get("currency") or "").strip().upper(),
+                     str(row.get("network_name") or "").strip())
+                    for row in page_rows
+                    if str(row.get("currency") or "").strip()
+                    and str(row.get("network_name") or "").strip()
+                }
+                matching_pairs = {
+                    pair for pair in page_pairs if pair[0] in market_tickers
+                }
+                report["upbit_market_intersection"] = {
+                    "current_market_unique_ticker_count": len(market_tickers),
+                    "raw_page_unique_ticker_count": len(page_tickers),
+                    "raw_page_unique_asset_network_pair_count": len(page_pairs),
+                    "raw_page_tickers_not_in_current_market_count": len(page_tickers - market_tickers),
+                    "raw_page_pairs_matching_current_market_count": len(matching_pairs),
+                    "raw_page_pairs_outside_current_market_count": len(page_pairs) - len(matching_pairs),
+                    "meaning": (
+                        "Raw page rows may include assets outside the current market list. "
+                        "Only exact ticker intersections are passed to the desktop app's mapping function."
+                    ),
+                }
                 chains = json.loads((ROOT / "chains.json").read_text(encoding="utf-8"))["chains"]
                 report["runtime_network_mapping"] = app.apply_upbit_public_wallet_status(
-                    edge_probe.get("rendered_rows", []), market_tickers, chains
+                    page_rows, market_tickers, chains
                 )
             except Exception as exc:
                 report["runtime_network_mapping_error"] = (
