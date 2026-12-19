@@ -3,7 +3,7 @@ import csv, json, os, queue, threading, time, logging, uuid, re
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
-from math import ceil
+from math import ceil, isfinite
 from pathlib import Path
 import tkinter as tk
 import webbrowser
@@ -784,9 +784,12 @@ def rpc_height(client, kind, url, headers=None, expected_chain_id=None, expected
 
 
 def parse_block_timestamp(value):
-    """Convert a chain's own block timestamp to Unix seconds; reject unknown formats."""
+    """Convert a chain's own block timestamp to finite Unix seconds; reject invalid values."""
+    if isinstance(value, bool):
+        return None
     if isinstance(value, (int, float)):
-        return float(value)
+        timestamp = float(value)
+        return timestamp if isfinite(timestamp) else None
     if not isinstance(value, str) or not value.strip():
         return None
     raw = value.strip()
@@ -794,12 +797,13 @@ def parse_block_timestamp(value):
         parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
         if parsed.tzinfo is None:
             parsed = parsed.replace(tzinfo=timezone.utc)
-        return parsed.timestamp()
+        timestamp = parsed.timestamp()
     except (TypeError, ValueError, OverflowError):
         try:
-            return float(raw)
-        except (TypeError, ValueError):
+            timestamp = float(raw)
+        except (TypeError, ValueError, OverflowError):
             return None
+    return timestamp if isfinite(timestamp) else None
 
 
 def rpc_latest_block_timestamp(client, chain, height):
