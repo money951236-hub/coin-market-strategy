@@ -393,6 +393,12 @@ class BlockTimestampTests(unittest.TestCase):
     def test_parse_invalid_block_timestamp(self):
         self.assertIsNone(app.parse_block_timestamp("not-a-time"))
 
+    def test_rejects_boolean_and_non_finite_block_timestamps(self):
+        for value in (True, False, float("nan"), float("inf"), float("-inf"),
+                      "nan", "inf", "-inf"):
+            with self.subTest(value=value):
+                self.assertIsNone(app.parse_block_timestamp(value))
+
     def test_initia_tip_timestamp_comes_from_tendermint_block_header(self):
         payload = {"result": {"block": {"header": {
             "height": "123", "time": "2026-12-16T12:00:00Z"
