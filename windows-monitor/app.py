@@ -1385,7 +1385,7 @@ def validate_market_ticker_snapshot(exchange, previous_tickers, current_tickers,
     if previous_tickers:
         previous = {str(ticker).strip().upper() for ticker in previous_tickers if str(ticker).strip()}
         retention = len(current & previous) / max(1, len(previous))
-        if retention < float(minimum_retention_ratio):
+        if retention <= float(minimum_retention_ratio):
             raise ValueError(
                 f"{exchange} 상장 목록 급감 감지 · 기존 종목 유지율 {retention:.1%} "
                 f"(최소 {minimum_retention_ratio:.0%}) · 상장폐지 반영 보류"
