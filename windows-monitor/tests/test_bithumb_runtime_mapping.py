@@ -151,6 +151,45 @@ class BithumbRuntimeMappingTests(unittest.TestCase):
 
 
 
+    def test_withdrawal_only_bithumb_asset_is_excluded_from_active_scope(self):
+        chains = [
+            {"chain_id": "ethereum", "ticker": "ETH"},
+            {"chain_id": "tron", "ticker": "TRX"},
+        ]
+        result = app.apply_bithumb_asset_networks({
+            "status": "0000",
+            "data": [
+                {"currency": "LIVE", "net_type": "ETH",
+                 "deposit_status": 1, "withdrawal_status": 1},
+                {"currency": "OLD", "net_type": "TRX",
+                 "deposit_status": 0, "withdrawal_status": 1},
+            ],
+        }, chains, {"LIVE", "OLD"})
+
+        self.assertEqual(result["market_asset_count"], 1)
+        self.assertEqual(result["asset_count"], 1)
+        self.assertEqual(result["withdrawal_only_asset_count"], 1)
+        self.assertEqual(chains[0]["bithumb_assets"], {"LIVE"})
+        self.assertNotIn("bithumb_assets", chains[1])
+
+    def test_bithumb_all_withdrawal_only_snapshot_clears_old_exchange_scope(self):
+        chains = [
+            {"chain_id": "ethereum", "ticker": "ETH", "bithumb_assets": {"OLD"}},
+        ]
+        result = app.apply_bithumb_asset_networks({
+            "status": "0000",
+            "data": [
+                {"currency": "OLD", "net_type": "ETH",
+                 "deposit_status": 0, "withdrawal_status": 1},
+            ],
+        }, chains, {"OLD"})
+
+        self.assertEqual(result["market_asset_count"], 0)
+        self.assertEqual(result["asset_count"], 0)
+        self.assertEqual(result["withdrawal_only_asset_count"], 1)
+        self.assertNotIn("bithumb_assets", chains[0])
+
+
 class CurrentExchangeListingScopeTests(unittest.TestCase):
     def test_only_chains_with_exact_current_exchange_assets_are_in_scope(self):
         self.assertTrue(app.chain_has_current_exchange_listing({
