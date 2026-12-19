@@ -982,6 +982,15 @@ def adopt_verified_reorg_height(state, observed_height):
     return previous_height
 
 
+def mark_rpc_gap_state(state):
+    """Mark lost RPC visibility without altering the last verified stall or alert state."""
+    if state is None:
+        return False
+    reset_rpc_height_rollback_candidate(state)
+    state["rpc_lost"] = True
+    return True
+
+
 def recover_rpc_gap_state(state, observed_height, now):
     """Do not count an unobserved RPC outage toward a new stall alert."""
     if state is None or not state.get("rpc_lost"):
@@ -2368,9 +2377,7 @@ class Monitor(threading.Thread):
                         # On recovery, compare fresh heights before deciding whether progress
                         # occurred during the blind interval.
                         previous=self.state.get(c["chain_id"])
-                        if previous is not None:
-                            reset_rpc_height_rollback_candidate(previous)
-                            previous["rpc_lost"]=True
+                        mark_rpc_gap_state(previous)
                         if c["chain_id"] == "canton" and any("429" in e or "Too Many Requests" in e for e in errors):
                             # Keep the explicit rate-limit status above; do not overwrite it
                             # with the generic RPC connection message in the same cycle.
