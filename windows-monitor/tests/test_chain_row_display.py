@@ -7,6 +7,32 @@ import app
 
 
 class ChainRowDisplayTests(unittest.TestCase):
+    def test_dismissing_halt_popup_only_hides_it(self):
+        class FakeWindow:
+            def __init__(self):
+                self.visible = True
+                self.destroyed = False
+                self.withdraw_calls = 0
+
+            def winfo_exists(self):
+                return self.visible
+
+            def withdraw(self):
+                self.withdraw_calls += 1
+                self.visible = False
+
+            def destroy(self):
+                self.destroyed = True
+                self.visible = False
+
+        window = FakeWindow()
+        self.assertTrue(app.dismiss_halt_window(window))
+        self.assertFalse(window.visible)
+        self.assertFalse(window.destroyed)
+        self.assertEqual(window.withdraw_calls, 1)
+        self.assertFalse(app.dismiss_halt_window(window))
+        self.assertFalse(app.dismiss_halt_window(None))
+
     def test_normal_rows_sort_alphabetically_case_insensitive(self):
         rows = [("zeta", ""), ("Alpha", ""), ("beta", "")]
         self.assertEqual(
