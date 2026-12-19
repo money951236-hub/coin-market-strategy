@@ -99,7 +99,10 @@ class ChainRowDisplayTests(unittest.TestCase):
         self.assertFalse(app.claim_halt_alert_stage(displayed, "initia", 1))
         self.assertTrue(app.claim_halt_alert_stage(displayed, "initia", 2))
         self.assertFalse(app.claim_halt_alert_stage(displayed, "initia", 2))
-        displayed.pop("initia", None)
+        active = {"initia": "블록 생성 중단 의심"}
+        app.reset_halt_alert_cycle(displayed, active, "initia")
+        self.assertNotIn("initia", active)
+        self.assertNotIn("initia", displayed)
         self.assertTrue(app.claim_halt_alert_stage(displayed, "initia", 1))
 
     def test_active_halt_status_survives_errors_and_pending_events(self):
