@@ -307,10 +307,10 @@ class DgbValMappingSafetyTests(unittest.TestCase):
 class RpcProviderIndependenceTests(unittest.TestCase):
     def test_independence_requires_all_endpoints_and_distinct_named_operators(self):
         chain = {
-            "rpc_endpoints": ["https://rpc-a.example", "https://rpc-b.example"],
+            "rpc_endpoints": ["https://cosmos-rpc.publicnode.com", "https://cosmos-rpc.polkachu.com"],
             "rpc_endpoint_providers": {
-                "https://rpc-a.example": "operator_a",
-                "https://rpc-b.example": "operator_b",
+                "https://cosmos-rpc.publicnode.com": "publicnode_allnodes",
+                "https://cosmos-rpc.polkachu.com": "polkachu",
             },
         }
         audit = app.rpc_provider_audit(chain, responding=2)
@@ -320,10 +320,10 @@ class RpcProviderIndependenceTests(unittest.TestCase):
 
     def test_two_urls_from_same_operator_are_not_independent(self):
         chain = {
-            "rpc_endpoints": ["https://rpc-a.example", "https://rpc-b.example"],
+            "rpc_endpoints": ["https://cosmos-rpc.publicnode.com", "https://sei-rpc.publicnode.com"],
             "rpc_endpoint_providers": {
-                "https://rpc-a.example": "same_operator",
-                "https://rpc-b.example": "same_operator",
+                "https://cosmos-rpc.publicnode.com": "publicnode_allnodes",
+                "https://sei-rpc.publicnode.com": "publicnode_allnodes",
             },
         }
         audit = app.rpc_provider_audit(chain, responding=2)
@@ -332,8 +332,8 @@ class RpcProviderIndependenceTests(unittest.TestCase):
 
     def test_missing_provider_identity_prevents_independence_claim(self):
         chain = {
-            "rpc_endpoints": ["https://rpc-a.example", "https://rpc-b.example"],
-            "rpc_endpoint_providers": {"https://rpc-a.example": "operator_a"},
+            "rpc_endpoints": ["https://cosmos-rpc.publicnode.com", "https://rpc-b.example"],
+            "rpc_endpoint_providers": {"https://cosmos-rpc.publicnode.com": "publicnode_allnodes"},
         }
         audit = app.rpc_provider_audit(chain, responding=2)
         self.assertFalse(audit["independence_verified"])
@@ -341,10 +341,10 @@ class RpcProviderIndependenceTests(unittest.TestCase):
 
     def test_gateway_endpoint_is_not_treated_as_a_named_operator(self):
         chain = {
-            "rpc_endpoints": ["https://rpc-a.example", "https://rpc-b.example"],
+            "rpc_endpoints": ["https://cosmos-rpc.publicnode.com", "https://cosmos.drpc.org"],
             "rpc_endpoint_providers": {
-                "https://rpc-a.example": "operator_a",
-                "https://rpc-b.example": "drpc_gateway",
+                "https://cosmos-rpc.publicnode.com": "publicnode_allnodes",
+                "https://cosmos.drpc.org": "drpc_gateway",
             },
         }
         audit = app.rpc_provider_audit(chain, responding=2)
@@ -353,10 +353,10 @@ class RpcProviderIndependenceTests(unittest.TestCase):
 
     def test_unavailable_endpoint_prevents_full_independence_verification(self):
         chain = {
-            "rpc_endpoints": ["https://rpc-a.example", "https://rpc-b.example"],
+            "rpc_endpoints": ["https://cosmos-rpc.publicnode.com", "https://cosmos-rpc.polkachu.com"],
             "rpc_endpoint_providers": {
-                "https://rpc-a.example": "operator_a",
-                "https://rpc-b.example": "operator_b",
+                "https://cosmos-rpc.publicnode.com": "publicnode_allnodes",
+                "https://cosmos-rpc.polkachu.com": "polkachu",
             },
         }
         audit = app.rpc_provider_audit(chain, responding=1)
@@ -364,8 +364,8 @@ class RpcProviderIndependenceTests(unittest.TestCase):
 
     def test_single_rpc_endpoint_can_never_establish_independent_quorum(self):
         chain = {
-            "rpc_endpoints": ["https://rpc-a.example"],
-            "rpc_endpoint_providers": {"https://rpc-a.example": "operator_a"},
+            "rpc_endpoints": ["https://cosmos-rpc.publicnode.com"],
+            "rpc_endpoint_providers": {"https://cosmos-rpc.publicnode.com": "publicnode_allnodes"},
         }
         audit = app.rpc_provider_audit(chain, responding=1)
         self.assertFalse(audit["independence_verified"])
@@ -401,14 +401,14 @@ class HaltConfirmationEvidenceTests(unittest.TestCase):
     def test_confirmation_rejects_tied_or_non_majority_heights(self):
         four_endpoint_chain = {
             "rpc_endpoints": [
-                "https://rpc-a.example", "https://rpc-b.example",
-                "https://rpc-c.example", "https://rpc-d.example",
+                "https://cosmos-rpc.publicnode.com", "https://cosmos-rpc.polkachu.com",
+                "https://rpc.ankr.com", "https://klaytn.api.onfinality.io",
             ],
             "rpc_endpoint_providers": {
-                "https://rpc-a.example": "operator_a",
-                "https://rpc-b.example": "operator_b",
-                "https://rpc-c.example": "operator_c",
-                "https://rpc-d.example": "operator_d",
+                "https://cosmos-rpc.publicnode.com": "publicnode_allnodes",
+                "https://cosmos-rpc.polkachu.com": "polkachu",
+                "https://rpc.ankr.com": "ankr",
+                "https://klaytn.api.onfinality.io": "onfinality",
             },
         }
         self.assertFalse(app.halt_confirmation_verified(four_endpoint_chain, responding=4, agreeing=2))
@@ -416,32 +416,26 @@ class HaltConfirmationEvidenceTests(unittest.TestCase):
 
 
 class VerifiedConfiguredRpcOperatorTests(unittest.TestCase):
-    def test_documented_operator_labels_enable_only_distinct_provider_quorums(self):
+    def test_only_documented_provider_domains_enable_independent_quorums(self):
         config_path = Path(__file__).resolve().parents[1] / "chains.json"
         chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
-        expected = {
-            "axelar": {
-                "https://axelar-rpc.qubelabs.io": "qubelabs",
-                "https://axelar.publicnode.com": "publicnode_allnodes",
-            },
-            "terra_phoenix": {
-                "https://terra-rpc.publicnode.com": "publicnode_allnodes",
-                "https://terra-rpc.polkachu.com": "polkachu",
-                "https://rpc.lavenderfive.com/terra2": "lavenderfive",
-            },
-            "hippo": {
-                "https://rpc.hippo.nodestake.org": "nodestake",
-                "https://hippo-rpc.polkachu.com": "polkachu",
-                "https://hippo-mainnet-rpc.shazoes.xyz": "shazoes",
-                "https://hippo.rpc.nodeshub.online": "nodeshub",
-            },
-        }
         by_id = {chain["chain_id"]: chain for chain in chains}
-        for chain_id, expected_labels in expected.items():
+
+        # Terra's three configured RPCs have exact provider domains documented
+        # by PublicNode/Allnodes, Polkachu, and Lavender.Five.
+        terra = by_id["terra_phoenix"]
+        self.assertTrue(
+            app.rpc_provider_audit(
+                terra, responding=len(terra["rpc_endpoints"])
+            )["independence_verified"]
+        )
+
+        # QubeLabs and the extra Hippo labels are not yet in the evidence
+        # allowlist, so neither chain may be used to confirm a halt.
+        for chain_id in ("axelar", "hippo"):
             with self.subTest(chain_id=chain_id):
                 chain = by_id[chain_id]
-                self.assertEqual(chain["rpc_endpoint_providers"], expected_labels)
-                self.assertTrue(
+                self.assertFalse(
                     app.rpc_provider_audit(
                         chain, responding=len(chain["rpc_endpoints"])
                     )["independence_verified"]
