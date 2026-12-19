@@ -519,7 +519,7 @@ class RpcAdapterHeightParsingSafetyTests(unittest.TestCase):
 
     def test_evm_adapter_preserves_valid_hex_height(self):
         client = self.FakeClient({"result": "0x4d2"})
-        self.assertEqual(app.rpc_height(client, "evm", "https://rpc.example"), 1230)
+        self.assertEqual(app.rpc_height(client, "evm", "https://rpc.example"), 1234)
 
 
 if __name__ == "__main__":
