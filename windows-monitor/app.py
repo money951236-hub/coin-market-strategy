@@ -1959,9 +1959,9 @@ class Monitor(threading.Thread):
                         upbit_market_ready = True
                         upbit_mapping_ready = False
                         last_upbit_page_refresh = now_mono - UPBIT_PUBLIC_REFRESH_SECONDS
-                        prune_exchange_assets_to_current_markets(
-                            self.chains, "Upbit", upbit_market_tickers
-                        )
+                        # Do not mutate the last-known-good network mapping here.
+                        # apply_upbit_public_wallet_status() atomically replaces it only
+                        # after the official page passes its coverage validation.
                         upbit_assets = len(upbit_market_tickers)
                     except Exception as upbit_market_exc:
                         if not upbit_snapshot_processed:
@@ -2006,9 +2006,9 @@ class Monitor(threading.Thread):
                             save_market_ticker_snapshots(saved_market_snapshots)
                         except OSError:
                             logging.exception("Bithumb market snapshot persistence failed")
-                        prune_exchange_assets_to_current_markets(
-                            self.chains, "Bithumb", bithumb_market_tickers
-                        )
+                        # Bithumb mappings are replaced atomically by
+                        # apply_bithumb_asset_networks() only after its response passes
+                        # the current-market coverage check. Keep old mappings on errors.
                         response = self.client.get("https://api.bithumb.com/public/assetsstatus/multichain/ALL")
                         response.raise_for_status()
                         mapping_summary = apply_bithumb_asset_networks(
