@@ -1049,9 +1049,17 @@ def rpc_endpoint_provider_identity(endpoint, label):
         return "onfinality"
     if label == "lavenderfive" and host == "rpc.lavenderfive.com":
         return "lavenderfive"
-    # Other configured labels remain unverified until their exact host/operator
-    # relationship is supported by authoritative public documentation.
-    return None
+    # Exact hosts below are tied to provider-published endpoint directories.
+    # Keep these narrow: a provider label alone or a sibling domain is not enough.
+    exact_hosts = {
+        ("qubelabs", "axelar-rpc.qubelabs.io"): "qubelabs",
+        ("dwellir", "asset-hub-polkadot-rpc.n.dwellir.com"): "dwellir",
+        ("nodestake", "rpc.hippo.nodestake.org"): "nodestake",
+        ("shazoes", "hippo-mainnet-rpc.shazoes.xyz"): "shazoes",
+        ("nodeshub", "hippo.rpc.nodeshub.online"): "nodeshub",
+        ("alchemy", "gensyn-mainnet.g.alchemy.com"): "alchemy",
+    }
+    return exact_hosts.get((label, host))
 
 
 def rpc_provider_audit(chain, responding=None):
