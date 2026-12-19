@@ -1474,18 +1474,12 @@ def apply_upbit_public_wallet_status(rows, market_tickers, chains):
                 group["block_states"].add(block_state)
                 if block_state in ("inactive", "delayed"):
                     group.setdefault(f"{block_state}_currencies", set()).add(currency)
-                height = item.get("block_height")
-                try:
-                    if height is not None and int(height) >= 0:
-                        group["heights"].add(int(height))
-                except (TypeError, ValueError):
-                    pass
-                elapsed = item.get("block_elapsed_minutes")
-                try:
-                    if elapsed is not None and int(elapsed) >= 0:
-                        group["elapsed_minutes"].append(int(elapsed))
-                except (TypeError, ValueError):
-                    pass
+                height = parse_nonnegative_integer(item.get("block_height"), allow_grouped=True)
+                if height is not None:
+                    group["heights"].add(height)
+                elapsed = parse_nonnegative_integer(item.get("block_elapsed_minutes"))
+                if elapsed is not None:
+                    group["elapsed_minutes"].append(elapsed)
                 wallet_state = item.get("wallet_state") or item.get("wallet_state_label")
                 if wallet_state:
                     group["wallet_states"].add(str(wallet_state).lower())
@@ -1868,13 +1862,10 @@ def load_chain_height_baselines(path=CHAIN_HEIGHTS_FILE):
         return {}
     restored = {}
     for chain_id, value in heights.items():
-        if not isinstance(chain_id, str) or not chain_id.strip() or isinstance(value, bool):
+        if not isinstance(chain_id, str) or not chain_id.strip():
             continue
-        try:
-            height = int(value)
-        except (TypeError, ValueError, OverflowError):
-            continue
-        if height >= 0:
+        height = parse_nonnegative_integer(value)
+        if height is not None:
             restored[chain_id.strip()] = height
     if not restored:
         backup_path = Path(path).with_name(Path(path).name + ".bak")
@@ -1882,13 +1873,10 @@ def load_chain_height_baselines(path=CHAIN_HEIGHTS_FILE):
         backup_heights = backup_payload.get("heights") if isinstance(backup_payload, dict) else None
         if isinstance(backup_heights, dict):
             for chain_id, value in backup_heights.items():
-                if not isinstance(chain_id, str) or not chain_id.strip() or isinstance(value, bool):
+                if not isinstance(chain_id, str) or not chain_id.strip():
                     continue
-                try:
-                    height = int(value)
-                except (TypeError, ValueError, OverflowError):
-                    continue
-                if height >= 0:
+                height = parse_nonnegative_integer(value)
+                if height is not None:
                     restored[chain_id.strip()] = height
     return restored
 
@@ -1897,13 +1885,10 @@ def save_chain_height_baselines(heights, path=CHAIN_HEIGHTS_FILE):
     """Save current height references with a last-known-good backup."""
     normalized = {}
     for chain_id, value in (heights or {}).items():
-        if not isinstance(chain_id, str) or not chain_id.strip() or isinstance(value, bool):
+        if not isinstance(chain_id, str) or not chain_id.strip():
             continue
-        try:
-            height = int(value)
-        except (TypeError, ValueError, OverflowError):
-            continue
-        if height >= 0:
+        height = parse_nonnegative_integer(value)
+        if height is not None:
             normalized[chain_id.strip()] = height
     if not normalized:
         return False
