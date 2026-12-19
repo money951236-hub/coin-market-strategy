@@ -102,7 +102,11 @@ def parse_wallet_status_dom(html: str) -> list[dict]:
         if not currency or not network_name or currency in {"COIN", "CURRENCY"}:
             continue
         state_text = cells[3].strip()
-        height_digits = re.sub(r"[^0-9]", "", cells[4])
+        # Accept only an unsigned integer, optionally comma-grouped. Stripping
+        # every non-digit would turn malformed values such as "1.2" or "-1"
+        # into plausible but incorrect heights.
+        height_text = cells[4].strip().replace(",", "").replace(" ", "")
+        block_height = int(height_text) if height_text.isdecimal() else None
         elapsed_minutes = parse_elapsed_minutes(cells[5])
         wallet_label = cells[0].strip()
         rows.append({
@@ -110,7 +114,7 @@ def parse_wallet_status_dom(html: str) -> list[dict]:
             "currency_label": currency_text,
             "network_name": network_name,
             "block_state": state_map.get(state_text, "unknown"),
-            "block_height": int(height_digits) if height_digits else None,
+            "block_height": block_height,
             "block_elapsed_minutes": elapsed_minutes,
             "wallet_state": wallet_map.get(wallet_label, "unknown"),
             "wallet_state_label": wallet_label,
