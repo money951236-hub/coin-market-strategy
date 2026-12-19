@@ -20,10 +20,35 @@ from audit_exchange_coverage import (
     build_manual_review_csv_rows,
     build_exchange_network_review_queue,
     build_exchange_network_review_csv_rows,
+    export_unmapped_network_csv,
+    build_unmapped_network_rows,
 )
 
 
 class ExchangeCoverageAuditTests(unittest.TestCase):
+    def test_unmapped_network_csv_export_keeps_unverified_status_and_utf8_bom(self):
+        import tempfile
+        rows = build_unmapped_network_rows(
+            ["USDT · ETH", "NEW · UNKNOWN", "USDT · ETH"],
+            ["BTC · BTC"],
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "unmapped.csv"
+            result = export_unmapped_network_csv(rows, path)
+            raw = result.read_bytes()
+            self.assertTrue(raw.startswith(b"\\xef\\xbb\\xbf"))
+            content = raw.decode("utf-8-sig")
+            self.assertIn("거래소,자산 / 네트워크,확인 상태", content)
+            self.assertIn("미연결 · 감시 제외", content)
+            self.assertIn("USDT · ETH", content)
+            self.assertEqual(content.count("USDT · ETH"), 1)
+
+    def test_unmapped_network_csv_export_rejects_malformed_rows(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaises(ValueError):
+                export_unmapped_network_csv([("업비트", "ETH")], Path(directory) / "bad.csv")
+
     def test_extracts_unique_base_assets_from_market_pairs(self):
         markets = [
             {"market": "KRW-BTC"},
