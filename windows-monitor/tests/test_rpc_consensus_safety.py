@@ -45,6 +45,48 @@ class RpcConsensusSummaryTests(unittest.TestCase):
         self.assertEqual(state["stalls"], 8)
         self.assertEqual(state["rollback_candidate_observations"], 0)
 
+    def test_rpc_outage_marks_visibility_gap_without_resetting_verified_state(self):
+        state = {
+            "height": 500,
+            "changed": 100.0,
+            "stalls": 30,
+            "halt": True,
+            "confirmed": True,
+            "alert_stage": 2,
+            "halt_independence_verified": True,
+            "rollback_candidate_height": 490,
+            "rollback_candidate_observations": 2,
+        }
+        self.assertTrue(app.mark_rpc_gap_state(state))
+        self.assertTrue(state["rpc_lost"])
+        self.assertEqual(state["height"], 500)
+        self.assertEqual(state["changed"], 100.0)
+        self.assertEqual(state["stalls"], 30)
+        self.assertTrue(state["halt"])
+        self.assertTrue(state["confirmed"])
+        self.assertEqual(state["alert_stage"], 2)
+        self.assertTrue(state["halt_independence_verified"])
+        self.assertNotIn("rollback_candidate_height", state)
+        self.assertEqual(state["rollback_candidate_observations"], 0)
+
+    def test_rpc_outage_without_prior_height_state_is_safe(self):
+        self.assertFalse(app.mark_rpc_gap_state(None))
+
+    def test_repeated_rpc_outages_do_not_extend_or_clear_existing_alert(self):
+        state = {
+            "height": 500,
+            "changed": 100.0,
+            "stalls": 30,
+            "rpc_lost": True,
+            "halt": True,
+            "alert_stage": 1,
+        }
+        self.assertTrue(app.mark_rpc_gap_state(state))
+        self.assertEqual(state["changed"], 100.0)
+        self.assertEqual(state["stalls"], 30)
+        self.assertTrue(state["halt"])
+        self.assertEqual(state["alert_stage"], 1)
+
     def test_rpc_gap_same_height_restarts_unalerted_stall_clock(self):
         state = {
             "height": 500,
