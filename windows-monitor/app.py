@@ -1834,6 +1834,19 @@ def save_manual_network_review(entry, path, known_chains):
     return record
 
 
+def delete_manual_network_review(path, exchange, pair):
+    """Delete only the selected local review note; never alter chain configuration."""
+    existing = load_manual_network_reviews(path)
+    remaining = [
+        item for item in existing
+        if not (item["exchange"] == str(exchange) and item["pair"] == str(pair))
+    ]
+    removed = len(existing) - len(remaining)
+    if removed:
+        _atomic_save_json_with_backup({"version": 1, "entries": remaining}, path)
+    return removed
+
+
 def _load_json_with_backup(path):
     """Try the primary persistence file, then its last-known-good backup."""
     primary = Path(path)
@@ -2437,6 +2450,7 @@ class App:
         self.summary=ttk.Label(root,text="시작을 누르면 감시를 시작합니다.",padding=(10,0)); self.summary.pack(anchor="w")
         self.coverage_label=ttk.Label(root,text="거래소 연결 범위: 감시 시작 후 공개 상장 목록과 확인된 네트워크 연결 수를 표시합니다.",wraplength=1040,foreground="#555",padding=(10,2)); self.coverage_label.pack(anchor="w")
         ttk.Button(root,text="미연결 네트워크 전체 목록",command=self.show_unmapped_all).pack(anchor="e",padx=10)
+        ttk.Button(root,text="저장된 수동 검토 기록",command=self.show_manual_review_records).pack(anchor="e",padx=10)
         ttk.Label(root,text="중요: 아래 목록은 프로그램에 등록된 네트워크만 감시합니다. 거래소 상장 코인 전체의 입출금 네트워크가 확인된 것은 아니며, 매핑이 확인되지 않은 코인은 감시 대상에 포함되지 않을 수 있습니다.",wraplength=1040,foreground="#9a5b00",padding=(10,4)).pack(anchor="w")
         cols=("chain","ticker","status","detail")
         self.tree=ttk.Treeview(root,columns=cols,show="headings",height=24)
@@ -2612,6 +2626,134 @@ class App:
         ttk.Button(actions, text="CSV로 저장", command=save_csv).pack(side="left")
         ttk.Button(actions, text="닫기", command=win.destroy).pack(side="right")
         search_entry.focus_set()
+
+    def show_manual_review_records(self):
+        """Browse, edit, and delete local review notes without enabling monitoring."""
+        win = tk.Toplevel(self.root)
+        win.title("저장된 수동 네트워크 검토 기록")
+        win.geometry("900x560")
+        win.transient(self.root)
+        ttk.Label(
+            win,
+            text="이 기록은 사람이 검토한 후보와 근거를 보관하는 용도입니다. 여기서 수정하거나 삭제해도 실제 감시 네트워크 설정은 바뀌지 않습니다.",
+            wraplength=860, padding=12
+        ).pack(anchor="w")
+        columns = ("exchange", "pair", "chain", "evidence", "date")
+        listing = ttk.Treeview(win, columns=columns, show="headings", height=18)
+        for column, heading, width in (
+            ("exchange", "거래소", 75), ("pair", "자산 / 네트워크", 190),
+            ("chain", "검토 후보", 190), ("evidence", "근거 URL / 메모", 300),
+            ("date", "기록일(UTC)", 130),
+        ):
+            listing.heading(column, text=heading)
+            listing.column(column, width=width, anchor="w")
+        listing.pack(fill="both", expand=True, padx=12, pady=8)
+        count_label = ttk.Label(win, padding=(12, 0, 12, 8))
+        count_label.pack(anchor="w")
+
+        def refresh():
+            records = load_manual_network_reviews(MANUAL_NETWORK_REVIEWS_FILE)
+            listing.delete(*listing.get_children())
+            for index, record in enumerate(records):
+                evidence = record.get("evidence_url") or record.get("notes", "")
+                listing.insert("", "end", iid=str(index), values=(
+                    record["exchange"], record["pair"], record["chain_name"],
+                    evidence, record["reviewed_at"][:19].replace("T", " ")
+                ))
+            count_label.configure(text=f"저장된 검토 기록 {len(records)}건 · 모두 감시 미등록 상태")
+
+        def edit_selected():
+            selected = listing.selection()
+            if not selected:
+                messagebox.showinfo("검토 기록 수정", "먼저 수정할 기록을 선택하세요.", parent=win)
+                return
+            records = load_manual_network_reviews(MANUAL_NETWORK_REVIEWS_FILE)
+            index = int(selected[0])
+            if index >= len(records):
+                refresh()
+                return
+            record = records[index]
+            catalogue = json.loads(CONFIG.read_text(encoding="utf-8")).get("chains", [])
+            options = sorted(
+                [(f"{item.get('name', '')} ({item.get('ticker', '')}) · {item.get('chain_id', '')}",
+                  str(item.get("chain_id", ""))) for item in catalogue if item.get("chain_id")],
+                key=lambda item: item[0].casefold()
+            )
+            display_to_id = {label: chain_id for label, chain_id in options}
+            id_to_display = {chain_id: label for label, chain_id in options}
+            editor = tk.Toplevel(win)
+            editor.title("수동 검토 기록 수정")
+            editor.geometry("600x390")
+            editor.transient(win)
+            editor.grab_set()
+            ttk.Label(
+                editor, text=f"{record['exchange']} · {record['pair']}\\n후보 변경은 기록만 수정하며 감시 설정에는 반영되지 않습니다.",
+                wraplength=560, padding=12
+            ).pack(anchor="w")
+            ttk.Label(editor, text="검토 후보", padding=(12, 4)).pack(anchor="w")
+            candidate_var = tk.StringVar(value=id_to_display.get(record["chain_id"], options[0][0] if options else ""))
+            candidate_box = ttk.Combobox(
+                editor, textvariable=candidate_var, state="readonly",
+                values=[label for label, _ in options], width=82
+            )
+            candidate_box.pack(fill="x", padx=12)
+            ttk.Label(editor, text="근거 URL (선택)", padding=(12, 8, 12, 2)).pack(anchor="w")
+            evidence_var = tk.StringVar(value=record.get("evidence_url", ""))
+            ttk.Entry(editor, textvariable=evidence_var).pack(fill="x", padx=12)
+            ttk.Label(editor, text="검토 메모 (URL이 없으면 필수)", padding=(12, 8, 12, 2)).pack(anchor="w")
+            notes_box = tk.Text(editor, height=4, wrap="word")
+            notes_box.pack(fill="both", expand=True, padx=12)
+            notes_box.insert("1.0", record.get("notes", ""))
+            buttons = ttk.Frame(editor, padding=12)
+            buttons.pack(fill="x")
+
+            def save_edit():
+                chain_id = display_to_id.get(candidate_var.get())
+                try:
+                    save_manual_network_review({
+                        "exchange": record["exchange"], "pair": record["pair"],
+                        "chain_id": chain_id, "evidence_url": evidence_var.get(),
+                        "notes": notes_box.get("1.0", "end").strip(),
+                    }, MANUAL_NETWORK_REVIEWS_FILE, catalogue)
+                except (OSError, ValueError) as exc:
+                    messagebox.showerror("수정 실패", str(exc), parent=editor)
+                    return
+                editor.destroy()
+                refresh()
+
+            ttk.Button(buttons, text="수정 저장", command=save_edit).pack(side="left")
+            ttk.Button(buttons, text="취소", command=editor.destroy).pack(side="right")
+
+        def delete_selected():
+            selected = listing.selection()
+            if not selected:
+                messagebox.showinfo("검토 기록 삭제", "먼저 삭제할 기록을 선택하세요.", parent=win)
+                return
+            index = int(selected[0])
+            records = load_manual_network_reviews(MANUAL_NETWORK_REVIEWS_FILE)
+            if index >= len(records):
+                refresh()
+                return
+            record = records[index]
+            if not messagebox.askyesno(
+                "검토 기록 삭제",
+                f"{record['exchange']} · {record['pair']} 기록을 삭제할까요?\\n감시 설정에는 영향이 없습니다.",
+                parent=win
+            ):
+                return
+            try:
+                delete_manual_network_review(MANUAL_NETWORK_REVIEWS_FILE, record["exchange"], record["pair"])
+            except OSError as exc:
+                messagebox.showerror("삭제 실패", str(exc), parent=win)
+                return
+            refresh()
+
+        actions = ttk.Frame(win, padding=(12, 0, 12, 12))
+        actions.pack(fill="x")
+        ttk.Button(actions, text="선택 기록 수정", command=edit_selected).pack(side="left")
+        ttk.Button(actions, text="선택 기록 삭제", command=delete_selected).pack(side="left", padx=8)
+        ttk.Button(actions, text="닫기", command=win.destroy).pack(side="right")
+        refresh()
 
     def show_unmapped_bithumb(self):
         win=tk.Toplevel(self.root)
