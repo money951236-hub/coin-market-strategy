@@ -960,6 +960,22 @@ def halt_status_label(detail):
     return "기준시간 이상 블록 없음"
 
 
+def halt_alert_window_title(detail):
+    """Keep the full unconfirmed wording in the stage-two popup title."""
+    text = str(detail or "")
+    if text.startswith("STAGE1|"):
+        return "블록 생성 중단 의심"
+    if not text.startswith("STAGE2|"):
+        return "블록 생성 중단 알림"
+    stage_detail = text.split("|", 1)[1]
+    if stage_detail.startswith("블록 생성 중단 확정"):
+        return "블록 생성 중단 확정"
+    parts = stage_detail.split(" · ")
+    if len(parts) >= 2 and parts[1] == "중단 미확정":
+        return " · ".join(parts[:2])
+    return parts[0] if parts else "블록 생성 지연"
+
+
 def update_active_halt_status(active_status, chain_id, kind, detail):
     """Keep a triggered halt status visible until a real recovery event arrives."""
     if kind in ("복구", "ok"):
@@ -2616,7 +2632,7 @@ class App:
                         chain_key = c["chain_id"]
                         if claim_halt_alert_stage(self.displayed_halt_stages, chain_key, alert_stage):
                             detail=detail.split("|",1)[1]
-                            title=detail.split(" · ",1)[0]
+                            title=halt_alert_window_title("STAGE1|" + detail if stage1 else "STAGE2|" + detail)
                             self.last_alert[chain_key]=now
                             try:
                                 import winsound
