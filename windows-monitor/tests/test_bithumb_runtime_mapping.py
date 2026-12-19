@@ -542,7 +542,7 @@ class BithumbFractionalWalletFlagSafetyTests(unittest.TestCase):
                     "currency": "AAA", "net_type": "ETH",
                     "deposit_status": 0, "withdrawal_status": invalid,
                 }]}
-                result = app.apply_bithumb_asset_networks(payload, {"AAA"}, chains)
+                result = app.apply_bithumb_asset_networks(payload, chains, {"AAA"})
                 self.assertEqual(result["withdrawal_only_asset_count"], 0)
                 self.assertIn("AAA", chains[0]["bithumb_assets"])
 
