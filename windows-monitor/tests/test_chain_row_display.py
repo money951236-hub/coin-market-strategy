@@ -23,6 +23,24 @@ class ChainRowDisplayTests(unittest.TestCase):
         targets = app.resolve_exchange_networks({"net_type": "IOST"}, catalog)
         self.assertEqual([chain["chain_id"] for chain in targets], ["iost"])
 
+    def test_bithumb_iost_asset_is_attached_to_bnb_smart_chain_from_bsc_net_type(self):
+        catalog = [
+            {"chain_id": "iost", "name": "IOST Mainnet"},
+            {"chain_id": "bnb_smart_chain", "name": "BNB Smart Chain"},
+        ]
+        payload = {
+            "status": "0000",
+            "data": [{
+                "currency": "IOST",
+                "net_type": "BSC",
+                "deposit_status": 1,
+                "withdrawal_status": 1,
+            }],
+        }
+        app.apply_bithumb_asset_networks(payload, catalog, {"IOST"})
+        self.assertNotIn("IOST", catalog[0].get("bithumb_assets", set()))
+        self.assertEqual(catalog[1].get("bithumb_assets"), {"IOST"})
+
     def test_same_exchange_network_ticker_is_shown_once_without_exchange_name(self):
         chain = {"chain_id": "ethereum", "ticker": "USDT",
                  "upbit_assets": {"USDT"}, "bithumb_assets": {"USDT"}}
