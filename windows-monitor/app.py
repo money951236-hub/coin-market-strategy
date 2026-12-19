@@ -21,6 +21,7 @@ CONFIG = BASE / "chains.json"
 LOGFILE = APP_DIR / "events.csv"
 MARKET_SNAPSHOT_FILE = APP_DIR / "market_snapshots.json"
 CHAIN_HEIGHTS_FILE = APP_DIR / "last_chain_heights.json"
+MANUAL_NETWORK_REVIEWS_FILE = APP_DIR / "manual_network_reviews.json"
 POLL_SECONDS = 10
 UPBIT_PUBLIC_REFRESH_SECONDS = 300
 STALL_THRESHOLD_SECONDS = 600
@@ -1773,6 +1774,66 @@ def export_unmapped_network_csv(rows, path):
     return destination
 
 
+def load_manual_network_reviews(path):
+    """Load human review notes; these records never activate chain monitoring."""
+    payload = _load_json_with_backup(path)
+    if not isinstance(payload, dict) or not isinstance(payload.get("entries"), list):
+        return []
+    valid = []
+    for item in payload["entries"]:
+        if not isinstance(item, dict):
+            continue
+        required = ("exchange", "pair", "chain_id", "chain_name", "reviewed_at")
+        if any(not isinstance(item.get(key), str) or not item[key].strip() for key in required):
+            continue
+        if item.get("review_status") != "manual_review_recorded_not_enabled":
+            continue
+        valid.append({key: str(item.get(key, "")) for key in (
+            "exchange", "pair", "chain_id", "chain_name", "evidence_url",
+            "notes", "reviewed_at", "review_status"
+        )})
+    return valid
+
+
+def save_manual_network_review(entry, path, known_chains):
+    """Persist a candidate association as a review note, never as an active mapping."""
+    if not isinstance(entry, dict):
+        raise ValueError("Review entry must be an object")
+    exchange = str(entry.get("exchange", "")).strip()
+    pair = str(entry.get("pair", "")).strip()
+    chain_id = str(entry.get("chain_id", "")).strip()
+    if exchange not in ("업비트", "빗썸") or not pair:
+        raise ValueError("A supported exchange and non-empty asset/network pair are required")
+    chain = next((item for item in known_chains if str(item.get("chain_id", "")) == chain_id), None)
+    if chain is None:
+        raise ValueError("Selected chain must already exist in the verified chain catalogue")
+    evidence_url = str(entry.get("evidence_url", "")).strip()
+    if evidence_url:
+        parsed = urlparse(evidence_url)
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            raise ValueError("Evidence URL must be an HTTP(S) URL")
+    notes = str(entry.get("notes", "")).strip()
+    if not evidence_url and not notes:
+        raise ValueError("Add an evidence URL or review note before saving")
+    existing = load_manual_network_reviews(path)
+    record = {
+        "exchange": exchange,
+        "pair": pair,
+        "chain_id": chain_id,
+        "chain_name": str(chain.get("name", chain_id)),
+        "evidence_url": evidence_url,
+        "notes": notes,
+        "reviewed_at": datetime.now(timezone.utc).isoformat(),
+        "review_status": "manual_review_recorded_not_enabled",
+    }
+    existing = [item for item in existing if not (
+        item["exchange"] == exchange and item["pair"] == pair
+    )]
+    existing.append(record)
+    _atomic_save_json_with_backup({"version": 1, "entries": existing}, path)
+    return record
+
+
 def _load_json_with_backup(path):
     """Try the primary persistence file, then its last-known-good backup."""
     primary = Path(path)
@@ -2487,6 +2548,67 @@ class App:
                 messagebox.showerror("CSV 저장 실패", f"파일을 저장하지 못했습니다.\n{exc}", parent=win)
                 return
             messagebox.showinfo("CSV 저장 완료", f"미연결 항목 {len(rows)}개를 저장했습니다.\n{destination}", parent=win)
+        def record_review():
+            selected = listing.selection()
+            if not selected:
+                messagebox.showinfo("수동 검토 기록", "먼저 목록에서 네트워크 항목 하나를 선택하세요.", parent=win)
+                return
+            exchange, pair, _state = listing.item(selected[0], "values")
+            review_win = tk.Toplevel(win)
+            review_win.title("네트워크 수동 검토 기록")
+            review_win.geometry("600x390")
+            review_win.transient(win)
+            review_win.grab_set()
+            ttk.Label(
+                review_win,
+                text=f"{exchange} · {pair}\\n아래 선택은 검토 후보 기록일 뿐입니다. 감시 네트워크에 자동 등록되지 않습니다.",
+                wraplength=560, padding=12
+            ).pack(anchor="w")
+            catalogue = json.loads(CONFIG.read_text(encoding="utf-8")).get("chains", [])
+            options = sorted(
+                [(f"{item.get('name', '')} ({item.get('ticker', '')}) · {item.get('chain_id', '')}",
+                  str(item.get("chain_id", ""))) for item in catalogue if item.get("chain_id")],
+                key=lambda item: item[0].casefold()
+            )
+            display_to_id = {label: chain_id for label, chain_id in options}
+            ttk.Label(review_win, text="기존 네트워크 카탈로그에서 후보 선택", padding=(12, 4)).pack(anchor="w")
+            candidate_var = tk.StringVar(value=options[0][0] if options else "")
+            candidate_box = ttk.Combobox(
+                review_win, textvariable=candidate_var, state="readonly",
+                values=[label for label, _ in options], width=82
+            )
+            candidate_box.pack(fill="x", padx=12)
+            ttk.Label(review_win, text="공식 근거 URL (선택)", padding=(12, 8, 12, 2)).pack(anchor="w")
+            evidence_var = tk.StringVar()
+            ttk.Entry(review_win, textvariable=evidence_var).pack(fill="x", padx=12)
+            ttk.Label(review_win, text="검토 메모 (URL이 없으면 필수)", padding=(12, 8, 12, 2)).pack(anchor="w")
+            notes_box = tk.Text(review_win, height=4, wrap="word")
+            notes_box.pack(fill="both", expand=True, padx=12)
+            buttons = ttk.Frame(review_win, padding=12)
+            buttons.pack(fill="x")
+            def save_review():
+                chain_id = display_to_id.get(candidate_var.get())
+                try:
+                    record = save_manual_network_review({
+                        "exchange": exchange, "pair": pair, "chain_id": chain_id,
+                        "evidence_url": evidence_var.get(),
+                        "notes": notes_box.get("1.0", "end").strip(),
+                    }, MANUAL_NETWORK_REVIEWS_FILE, catalogue)
+                except (OSError, ValueError) as exc:
+                    messagebox.showerror("검토 기록 실패", str(exc), parent=review_win)
+                    return
+                messagebox.showinfo(
+                    "검토 기록 저장",
+                    f"{record['chain_name']} 후보를 기록했습니다.\\n감시 대상에는 추가되지 않았습니다.",
+                    parent=review_win
+                )
+                review_win.destroy()
+                refresh_rows()
+            ttk.Button(buttons, text="검토 기록 저장", command=save_review).pack(side="left")
+            ttk.Button(buttons, text="취소", command=review_win.destroy).pack(side="right")
+
+        reviewed_count = len(load_manual_network_reviews(MANUAL_NETWORK_REVIEWS_FILE))
+        ttk.Button(actions, text=f"선택 항목 검토 기록 ({reviewed_count}건 저장됨)", command=record_review).pack(side="left", padx=(8, 0))
         ttk.Button(actions, text="CSV로 저장", command=save_csv).pack(side="left")
         ttk.Button(actions, text="닫기", command=win.destroy).pack(side="right")
         search_entry.focus_set()
