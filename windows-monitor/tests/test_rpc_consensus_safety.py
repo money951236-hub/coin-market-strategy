@@ -225,6 +225,25 @@ class RpcConsensusSummaryTests(unittest.TestCase):
         ])
         self.assertEqual(summary["status"], "no_response")
 
+    def test_fractional_boolean_negative_and_malformed_rpc_heights_are_rejected(self):
+        summary = app.summarize_rpc_endpoint_heights([
+            {"ok": True, "height": 123.9},
+            {"ok": True, "height": 1.2},
+            {"ok": True, "height": True},
+            {"ok": True, "height": -1},
+            {"ok": True, "height": "1.2"},
+            {"ok": True, "height": "height 123"},
+        ])
+        self.assertEqual(summary["status"], "no_response")
+        self.assertEqual(summary["responding"], 0)
+
+    def test_exact_integer_rpc_height_is_preserved(self):
+        summary = app.summarize_rpc_endpoint_heights([
+            {"ok": True, "height": "1234"},
+        ])
+        self.assertEqual(summary["status"], "single")
+        self.assertEqual(summary["latest_height"], 1234)
+
 
 class InitiaRpcProviderTests(unittest.TestCase):
     def test_initia_does_not_count_unauthenticated_proxy_as_independent_rpc(self):
