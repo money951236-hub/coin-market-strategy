@@ -1742,6 +1742,23 @@ def build_unmapped_network_rows(upbit_items, bithumb_items):
     return rows
 
 
+def filter_unmapped_network_rows(rows, exchange_filter="전체", query=""):
+    """Filter unresolved exchange pairs without changing their unverified status."""
+    selected_exchange = str(exchange_filter or "전체").strip()
+    normalized_query = str(query or "").strip().casefold()
+    filtered = []
+    for row in rows or []:
+        if not isinstance(row, (list, tuple)) or len(row) != 3:
+            continue
+        normalized = tuple(str(value) for value in row)
+        if selected_exchange not in ("", "전체") and normalized[0] != selected_exchange:
+            continue
+        if normalized_query and normalized_query not in " ".join(normalized).casefold():
+            continue
+        filtered.append(normalized)
+    return filtered
+
+
 def export_unmapped_network_csv(rows, path):
     """Export the currently observed unresolved exchange pairs without assigning chains."""
     destination = Path(path)
@@ -2410,8 +2427,15 @@ class App:
         win.transient(self.root)
         ttk.Label(win, text="거래소에서 확인됐지만 프로그램의 네트워크 설정과 연결되지 않은 조합입니다. 모두 미연결·감시 제외 상태이며, 블록 중단을 뜻하지 않습니다. 네트워크를 추측해 자동 추가하지 않습니다.", wraplength=720, padding=12).pack(anchor="w")
         search_var = tk.StringVar()
+        exchange_var = tk.StringVar(value="전체")
         search_frame = ttk.Frame(win, padding=(12, 0, 12, 8))
         search_frame.pack(fill="x")
+        ttk.Label(search_frame, text="거래소").pack(side="left", padx=(0, 6))
+        exchange_filter = ttk.Combobox(
+            search_frame, textvariable=exchange_var, state="readonly",
+            values=("전체", "업비트", "빗썸"), width=8
+        )
+        exchange_filter.pack(side="left", padx=(0, 12))
         ttk.Label(search_frame, text="검색").pack(side="left", padx=(0, 8))
         search_entry = ttk.Entry(search_frame, textvariable=search_var)
         search_entry.pack(side="left", fill="x", expand=True)
@@ -2428,14 +2452,21 @@ class App:
         count_label.pack(anchor="w")
 
         def refresh_rows(*_):
-            query = search_var.get().strip().casefold()
+            visible = filter_unmapped_network_rows(rows, exchange_var.get(), search_var.get())
             listing.delete(*listing.get_children())
-            visible = [row for row in rows if not query or query in " ".join(row).casefold()]
             for row in visible:
                 listing.insert("", "end", values=row)
-            count_label.configure(text=f"전체 {len(rows)}개 · 검색 결과 {len(visible)}개" if rows else "미연결 항목이 없거나 아직 거래소 조회가 완료되지 않았습니다.")
+            upbit_count = sum(1 for row in rows if row[0] == "업비트")
+            bithumb_count = sum(1 for row in rows if row[0] == "빗썸")
+            count_label.configure(
+                text=(
+                    f"전체 {len(rows)}개 (업비트 {upbit_count} · 빗썸 {bithumb_count})"
+                    f" · 현재 결과 {len(visible)}개"
+                ) if rows else "미연결 항목이 없거나 아직 거래소 조회가 완료되지 않았습니다."
+            )
 
         search_var.trace_add("write", refresh_rows)
+        exchange_var.trace_add("write", refresh_rows)
         refresh_rows()
         actions = ttk.Frame(win, padding=(12, 0, 12, 12))
         actions.pack(fill="x")
