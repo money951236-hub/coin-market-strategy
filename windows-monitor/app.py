@@ -55,9 +55,9 @@ def parse_nonnegative_integer(value, *, allow_grouped=False):
     if not isinstance(value, str):
         return None
     text = value.strip()
-    pattern = r"(?:0|[1-9]\\d*)"
+    pattern = r"(?:0|[1-9]\d*)"
     if allow_grouped:
-        pattern = r"(?:0|[1-9]\\d*|[1-9]\\d{0,2}(?:,\\d{3})+)"
+        pattern = r"(?:0|[1-9]\d*|[1-9]\d{0,2}(?:,\d{3})+)"
     if not re.fullmatch(pattern, text):
         return None
     return int(text.replace(",", ""))
