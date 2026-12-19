@@ -68,7 +68,7 @@ def sanitize_report_payload(value, key=None):
             # Error messages may echo the full request URL, including credentials.
             import re
             return re.sub(
-                r"https?://[^\\s\\]'\\"]+",
+                r"https?://[^\s'\"<>]+",
                 lambda match: redact_endpoint_url(match.group(0).rstrip(".,);")),
                 value,
             )
