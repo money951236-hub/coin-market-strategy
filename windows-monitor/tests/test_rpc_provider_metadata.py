@@ -32,6 +32,22 @@ class ProviderMetadataTests(unittest.TestCase):
         self.assertNotIn("path", str(rows))
         self.assertNotIn("https://", str(rows))
 
+    def test_only_documented_provider_domains_are_reported_as_verified(self):
+        rows = endpoint_provider_metadata({
+            "rpc_endpoints": [
+                "https://cosmos-rpc.publicnode.com",
+                "https://attacker.example/rpc",
+            ],
+            "rpc_endpoint_providers": {
+                "https://cosmos-rpc.publicnode.com": "publicnode_allnodes",
+                "https://attacker.example/rpc": "polkachu",
+            },
+        })
+        self.assertEqual(rows[0]["identity_status"], "verified_operator_domain")
+        self.assertEqual(rows[0]["operator_identity"], "allnodes")
+        self.assertEqual(rows[1]["identity_status"], "configured_label_unverified")
+        self.assertIsNone(rows[1]["operator_identity"])
+
     def test_missing_provider_map_is_unknown(self):
         rows = endpoint_provider_metadata({
             "rpc_endpoints": ["https://public-rpc.example/v1"],
