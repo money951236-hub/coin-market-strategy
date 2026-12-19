@@ -374,10 +374,10 @@ class RpcProviderIndependenceTests(unittest.TestCase):
 class HaltConfirmationEvidenceTests(unittest.TestCase):
     def setUp(self):
         self.chain = {
-            "rpc_endpoints": ["https://rpc-a.example", "https://rpc-b.example"],
+            "rpc_endpoints": ["https://cosmos-rpc.publicnode.com", "https://cosmos-rpc.polkachu.com"],
             "rpc_endpoint_providers": {
-                "https://rpc-a.example": "operator_a",
-                "https://rpc-b.example": "operator_b",
+                "https://cosmos-rpc.publicnode.com": "publicnode_allnodes",
+                "https://cosmos-rpc.polkachu.com": "polkachu",
             },
         }
 
@@ -389,8 +389,8 @@ class HaltConfirmationEvidenceTests(unittest.TestCase):
         same_operator = {
             "rpc_endpoints": self.chain["rpc_endpoints"],
             "rpc_endpoint_providers": {
-                "https://rpc-a.example": "operator_a",
-                "https://rpc-b.example": "operator_a",
+                "https://cosmos-rpc.publicnode.com": "publicnode_allnodes",
+                "https://cosmos-rpc.polkachu.com": "publicnode_allnodes",
             },
         }
         self.assertFalse(app.halt_confirmation_verified(same_operator, responding=2, agreeing=2))
