@@ -866,7 +866,8 @@ def main():
         'coin_to_network_mapping_performed': False,
         'deposit_withdrawal_status_queried': False,
     }
-    report["exchange_network_review_queue"] = build_exchange_network_review_queue(report)\n    report["metadata_source"] = "CoinPaprika public coin list and mapped contract-platform directories"
+    report["exchange_network_review_queue"] = build_exchange_network_review_queue(report)
+    report["metadata_source"] = "CoinPaprika public coin list and mapped contract-platform directories"
     report["metadata_attribution"] = "Powered by CoinPaprika"
     report["metadata_source_url"] = "https://coinpaprika.com/api"
     report["metadata_fetch_error"] = metadata_error
@@ -885,7 +886,18 @@ def main():
     }
     report["fetch_errors"] = errors
     REPORT_FILE.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
-    exchange_review_csv = BASE / "exchange_network_manual_review.csv"\n    exchange_review_rows = build_exchange_network_review_csv_rows(report["exchange_network_review_queue"])\n    exchange_review_fields = [\n        "exchange", "ticker", "asset_names", "coverage_status", "review_reason",\n        "ticker_candidate_chain_ids", "metadata_candidate_chain_ids", "metadata_coin_ids",\n        "verified_chain_id", "review_status",\n    ]\n    with exchange_review_csv.open("w", encoding="utf-8-sig", newline="") as handle:\n        writer = csv.DictWriter(handle, fieldnames=exchange_review_fields)\n        writer.writeheader()\n        writer.writerows(exchange_review_rows)\n    review_csv = BASE / "coingecko_manual_review.csv"
+    exchange_review_csv = BASE / "exchange_network_manual_review.csv"
+    exchange_review_rows = build_exchange_network_review_csv_rows(report["exchange_network_review_queue"])
+    exchange_review_fields = [
+        "exchange", "ticker", "asset_names", "coverage_status", "review_reason",
+        "ticker_candidate_chain_ids", "metadata_candidate_chain_ids", "metadata_coin_ids",
+        "verified_chain_id", "review_status",
+    ]
+    with exchange_review_csv.open("w", encoding="utf-8-sig", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=exchange_review_fields)
+        writer.writeheader()
+        writer.writerows(exchange_review_rows)
+    review_csv = BASE / "coingecko_manual_review.csv"
     review_rows = build_manual_review_csv_rows(coingecko_candidates)
     csv_fields = [
         "exchange", "ticker", "asset_name", "candidate_chain_ids", "candidate_count",
