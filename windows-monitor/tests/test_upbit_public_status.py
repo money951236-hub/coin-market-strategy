@@ -358,3 +358,24 @@ class UpbitUnknownWalletLabelSafetyTests(unittest.TestCase):
         self.assertEqual(result["withdrawal_only_asset_count"], 0)
         self.assertEqual(result["asset_count"], 1)
         self.assertEqual(chains[0]["upbit_assets"], {"AAA"})
+
+
+class UpbitMalformedHeightSafetyTests(unittest.TestCase):
+    def test_malformed_or_negative_height_is_not_converted_into_a_valid_height(self):
+        html = """
+        <table><tbody>
+          <tr><th>입출금 현황</th><th>코인</th><th>네트워크</th><th>블록 상태</th><th>블록높이</th><th>블록 업데이트</th></tr>
+          <tr><td>입출금</td><td>GOOD</td><td>Ethereum</td><td>정상</td><td>1,234</td><td>1분 전</td></tr>
+          <tr><td>입출금</td><td>DECIMAL</td><td>Ethereum</td><td>정상</td><td>1.2</td><td>1분 전</td></tr>
+          <tr><td>입출금</td><td>NEGATIVE</td><td>Ethereum</td><td>정상</td><td>-1</td><td>1분 전</td></tr>
+          <tr><td>입출금</td><td>TEXT</td><td>Ethereum</td><td>정상</td><td>height 123</td><td>1분 전</td></tr>
+        </tbody></table>
+        """
+        rows = parse_wallet_status_dom(html)
+        heights = {row["currency"]: row["block_height"] for row in rows}
+        self.assertEqual(heights, {
+            "GOOD": 1234,
+            "DECIMAL": None,
+            "NEGATIVE": None,
+            "TEXT": None,
+        })
