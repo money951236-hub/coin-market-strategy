@@ -140,6 +140,24 @@ class MarketSnapshotConfirmationTests(unittest.TestCase):
         self.assertEqual(count, 0)
         self.assertIsNone(notice)
 
+    def test_exactly_twenty_percent_drop_requires_three_identical_snapshots(self):
+        previous = {f"C{i}" for i in range(200)}
+        candidate = {f"C{i}" for i in range(160)}
+        accepted, pending, count, notice = confirm_market_ticker_snapshot("업비트", previous, candidate)
+        self.assertEqual(accepted, previous)
+        self.assertEqual(pending, candidate)
+        self.assertEqual(count, 1)
+        self.assertIn("1/3회", notice)
+
+    def test_drop_just_below_twenty_percent_is_accepted_immediately(self):
+        previous = {f"C{i}" for i in range(200)}
+        candidate = {f"C{i}" for i in range(161)}
+        accepted, pending, count, notice = confirm_market_ticker_snapshot("빗썸", previous, candidate)
+        self.assertEqual(accepted, candidate)
+        self.assertIsNone(pending)
+        self.assertEqual(count, 0)
+        self.assertIsNone(notice)
+
     def test_major_drop_requires_three_identical_snapshots(self):
         previous = {f"C{i}" for i in range(200)}
         candidate = {f"C{i}" for i in range(120)}
