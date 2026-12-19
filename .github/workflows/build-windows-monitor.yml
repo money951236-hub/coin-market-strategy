@@ -92,6 +92,7 @@ jobs:
           path: |
             windows-monitor/exchange_coverage_report.json
             windows-monitor/coingecko_manual_review.csv
+            windows-monitor/exchange_network_manual_review.csv
           if-no-files-found: warn
       - name: Probe Upbit public wallet-status page without credentials
         continue-on-error: true
