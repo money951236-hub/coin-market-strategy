@@ -395,9 +395,12 @@ class BlockTimestampTests(unittest.TestCase):
 
     def test_rejects_boolean_and_non_finite_block_timestamps(self):
         for value in (True, False, float("nan"), float("inf"), float("-inf"),
-                      "nan", "inf", "-inf"):
+                      "nan", "inf", "-inf", -1, -0.5, "-1"):
             with self.subTest(value=value):
                 self.assertIsNone(app.parse_block_timestamp(value))
+
+    def test_rejects_integer_timestamps_too_large_for_float(self):
+        self.assertIsNone(app.parse_block_timestamp(10 ** 10000))
 
     def test_initia_tip_timestamp_comes_from_tendermint_block_header(self):
         payload = {"result": {"block": {"header": {
