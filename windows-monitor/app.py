@@ -22,6 +22,7 @@ LOGFILE = APP_DIR / "events.csv"
 MARKET_SNAPSHOT_FILE = APP_DIR / "market_snapshots.json"
 CHAIN_HEIGHTS_FILE = APP_DIR / "last_chain_heights.json"
 MANUAL_NETWORK_REVIEWS_FILE = APP_DIR / "manual_network_reviews.json"
+UNMAPPED_NETWORK_SNAPSHOTS_FILE = APP_DIR / "unmapped_network_snapshots.json"
 POLL_SECONDS = 10
 UPBIT_PUBLIC_REFRESH_SECONDS = 300
 STALL_THRESHOLD_SECONDS = 600
@@ -2009,6 +2010,42 @@ def save_market_ticker_snapshots(snapshots, path=MARKET_SNAPSHOT_FILE, minimum_t
     return _atomic_save_json_with_backup(payload, path)
 
 
+def load_unmapped_network_snapshots(path=UNMAPPED_NETWORK_SNAPSHOTS_FILE):
+    """Load last successful unmapped-pair baselines for restart-safe discovery alerts."""
+    payload = _load_json_with_backup(path)
+    if payload is None:
+        return {}
+    restored = {}
+    for exchange in ("Upbit", "Bithumb"):
+        raw = payload.get(exchange)
+        if isinstance(raw, list):
+            restored[exchange] = {
+                str(value).strip()
+                for value in raw
+                if isinstance(value, str) and str(value).strip()
+            }
+    return restored
+
+
+def save_unmapped_network_snapshots(snapshots, path=UNMAPPED_NETWORK_SNAPSHOTS_FILE):
+    """Persist successful exchange mapping snapshots atomically, including empty sets."""
+    payload = {"version": 1}
+    for exchange in ("Upbit", "Bithumb"):
+        if exchange not in (snapshots or {}):
+            continue
+        values = snapshots[exchange]
+        if not isinstance(values, (set, list, tuple)):
+            continue
+        payload[exchange] = sorted({
+            str(value).strip()
+            for value in values
+            if isinstance(value, str) and str(value).strip()
+        })
+    if len(payload) == 1:
+        return False
+    return _atomic_save_json_with_backup(payload, path)
+
+
 def load_chain_height_baselines(path=CHAIN_HEIGHTS_FILE):
     """Load last observed heights; elapsed offline time is never restored."""
     payload = _load_json_with_backup(path)
@@ -2083,8 +2120,9 @@ class Monitor(threading.Thread):
         pending_upbit_market_confirmations = 0
         pending_bithumb_market_tickers = None
         pending_bithumb_market_confirmations = 0
-        previous_upbit_unmapped_pairs = None
-        previous_bithumb_unmapped_pairs = None
+        saved_unmapped_pairs = load_unmapped_network_snapshots()
+        previous_upbit_unmapped_pairs = saved_unmapped_pairs.get("Upbit")
+        previous_bithumb_unmapped_pairs = saved_unmapped_pairs.get("Bithumb")
         upbit_market_tickers = set(previous_upbit_market_tickers or set())
         upbit_market_ready = bool(previous_upbit_market_tickers)
         upbit_mapping_ready = False
@@ -2124,6 +2162,11 @@ class Monitor(threading.Thread):
                         if new_unmapped_notice:
                             self.events.put(("unmapped_change", None, new_unmapped_notice))
                         previous_upbit_unmapped_pairs = set(upbit_summary["unmapped_pairs"])
+                        saved_unmapped_pairs["Upbit"] = previous_upbit_unmapped_pairs
+                        try:
+                            save_unmapped_network_snapshots(saved_unmapped_pairs)
+                        except OSError:
+                            logging.exception("Upbit unmapped-network snapshot persistence failed")
                         self.events.put(("upbit_coverage", None, (
                             upbit_coverage_text, upbit_summary["unmapped_pairs"]
                         )))
@@ -2241,6 +2284,11 @@ class Monitor(threading.Thread):
                         if new_unmapped_notice:
                             self.events.put(("unmapped_change", None, new_unmapped_notice))
                         previous_bithumb_unmapped_pairs = set(mapping_summary.get("unmapped_pairs", []))
+                        saved_unmapped_pairs["Bithumb"] = previous_bithumb_unmapped_pairs
+                        try:
+                            save_unmapped_network_snapshots(saved_unmapped_pairs)
+                        except OSError:
+                            logging.exception("Bithumb unmapped-network snapshot persistence failed")
                         bithumb_mapping_ready = True
                         upbit_note = (
                             f"업비트 공개 상장 자산 {upbit_assets}개 · {upbit_coverage_text}"
