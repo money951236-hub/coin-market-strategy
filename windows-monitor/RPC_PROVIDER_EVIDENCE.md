@@ -1,33 +1,38 @@
 # RPC provider identity evidence register
 
-This file records public evidence used to review the labels in `chains.json`.
-A provider label is not, by itself, proof that two RPC endpoints have independent
-operators. Production quorum must remain conservative.
+This file records the exact provider identities accepted by the production
+halt-confirmation audit. A label alone is never proof of operator identity:
+the endpoint hostname must also match the documented provider domain.
 
-## Publicly supported provider identities
+## Accepted for independent-operator quorum
 
-| Configured label | Public evidence | What the source supports | Limitation |
-|---|---|---|---|
-| `publicnode_allnodes` | https://www.publicnode.com/ | PublicNode's FAQ says PublicNode is powered by Allnodes. | Treat PublicNode endpoints under this single operator identity; do not count PublicNode and Allnodes as separate providers. |
-| `polkachu` | https://www.polkachu.com/about_us ; https://www.polkachu.com/public_rpc | Polkachu describes its own validator/node infrastructure and public RPC service. | Endpoint ownership still needs to match the configured host. |
-| `onfinality` | https://onfinality.io/en/about-us ; https://onfinality.io/en/api-service | OnFinality describes its managed blockchain infrastructure and RPC APIs. | Endpoint ownership still needs to match the configured host. |
-| `ankr` | https://www.ankr.com/docs/rpc-service/overview/ | Ankr documents its own globally distributed node infrastructure and Web3 RPC service. | Endpoint ownership still needs to match the configured host. |
-| `lavenderfive` | https://www.lavenderfive.com/api ; https://www.lavenderfive.com/tools | Lavender.Five describes its public RPC, API and node infrastructure. | Endpoint ownership still needs to match the configured host. |
-| `dwellir` | https://www.dwellir.com/ ; https://www.dwellir.com/networks | Dwellir describes its multi-chain RPC and bare-metal node infrastructure. | Endpoint ownership still needs to match the configured host. |
-| `alchemy` | https://www.alchemy.com/docs/chains | Alchemy documents its own chain APIs using standard JSON-RPC. | Endpoint ownership still needs to match the configured host. |
+| Configured label | Accepted endpoint host | Public evidence |
+|---|---|---|
+| `publicnode_allnodes` | `*.publicnode.com` | PublicNode FAQ says PublicNode is powered by Allnodes: https://publicnode.com/ |
+| `polkachu` | `*.polkachu.com` | Polkachu documents its own public RPC, API, gRPC and node infrastructure: https://www.polkachu.com/about_us |
+| `ankr` | `rpc.ankr.com` | Ankr documents its RPC endpoint family at rpc.ankr.com: https://www.ankr.com/docs/api-reference/ |
+| `onfinality` | `*.api.onfinality.io` | OnFinality publishes its supported RPC network endpoints: https://onfinality.io/en/networks |
+| `lavenderfive` | `rpc.lavenderfive.com` | Lavender.Five publishes its RPC host and chain paths in its infrastructure docs: https://www.lavenderfive.com/tools/terra2/rpc |
 
-## Labels requiring further verification
+The runtime maps `publicnode_allnodes` to the operator identity `allnodes`.
+It maps each other accepted label to its own operator identity. Two endpoints
+from the same operator never count as two independent providers.
 
-- `qubelabs`: no authoritative endpoint-to-operator evidence recorded yet.
-- `nodestake`: no authoritative endpoint-to-operator evidence recorded yet.
-- `shazoes`: no authoritative endpoint-to-operator evidence recorded yet.
-- `nodeshub`: no authoritative endpoint-to-operator evidence recorded yet.
-- `drpc_gateway`: gateway/aggregator label; deliberately excluded from independent-operator quorum.
+## Not accepted for halt-confirmation quorum
+
+- `drpc_gateway`: gateway/aggregator, deliberately excluded.
+- `qubelabs`, `dwellir`, `nodestake`, `shazoes`, `nodeshub`, and
+  `alchemy`: configured labels remain unverified by the production audit
+  until authoritative evidence and an exact host mapping are added.
+- Any unknown label, missing label, or hostname that does not match its
+  accepted domain is treated as an unknown provider.
 
 ## Safety rule
 
-Do not promote an endpoint to a verified independent operator solely because its
-hostname differs from another endpoint. Require an official provider statement,
-a documented endpoint listing, or other direct evidence tying that hostname to
-the operator. If uncertain, keep the provider identity unknown and do not use it
-to confirm a network halt.
+Every configured endpoint must respond, every endpoint must map to a documented
+provider identity, and every provider identity must be distinct before
+independent-operator quorum can be considered verified. A strict responding
+height majority is still required by the halt-confirmation logic.
+
+This is intentionally conservative. Provider availability, hostname diversity,
+or matching block heights alone do not prove independent infrastructure.
