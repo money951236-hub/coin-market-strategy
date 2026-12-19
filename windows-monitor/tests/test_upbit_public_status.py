@@ -283,5 +283,33 @@ class UpbitPublicStatusTests(unittest.TestCase):
         self.assertNotIn("upbit_assets", chains[0])
 
 
+class UpbitWithdrawalScopeTransitionTests(unittest.TestCase):
+    def test_active_asset_reactivates_after_withdrawal_only_status_is_lifted(self):
+        chains = [{"chain_id": "ethereum", "ticker": "ETH", "upbit_assets": {"COIN"}}]
+        withdrawn = app.apply_upbit_public_wallet_status(
+            [{"currency": "COIN", "network_name": "Ethereum", "wallet_state": "withdraw_only"}],
+            {"COIN"}, chains)
+        self.assertEqual(withdrawn["withdrawal_only_asset_count"], 1)
+        self.assertNotIn("upbit_assets", chains[0])
+
+        restored = app.apply_upbit_public_wallet_status(
+            [{"currency": "COIN", "network_name": "Ethereum", "wallet_state": "working"}],
+            {"COIN"}, chains)
+        self.assertEqual(restored["withdrawal_only_asset_count"], 0)
+        self.assertEqual(chains[0]["upbit_assets"], {"COIN"})
+
+    def test_upbit_withdrawal_only_refresh_does_not_erase_bithumb_scope(self):
+        chains = [{
+            "chain_id": "ethereum",
+            "upbit_assets": {"COIN"},
+            "bithumb_assets": {"OTHER"},
+        }]
+        app.apply_upbit_public_wallet_status(
+            [{"currency": "COIN", "network_name": "Ethereum", "wallet_state": "withdraw_only"}],
+            {"COIN"}, chains)
+        self.assertNotIn("upbit_assets", chains[0])
+        self.assertEqual(chains[0]["bithumb_assets"], {"OTHER"})
+
+
 if __name__ == "__main__":
     unittest.main()
