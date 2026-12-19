@@ -46,6 +46,23 @@ def build_exchange_readonly_token(exchange, access_key, secret_key, nonce=None, 
     return jwt.encode(payload, secret_key, algorithm=algorithm)
 
 
+def parse_nonnegative_integer(value, *, allow_grouped=False):
+    """Accept exact non-negative integers; never truncate floats or strip arbitrary text."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value if value >= 0 else None
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    pattern = r"(?:0|[1-9]\\d*)"
+    if allow_grouped:
+        pattern = r"(?:0|[1-9]\\d*|[1-9]\\d{0,2}(?:,\\d{3})+)"
+    if not re.fullmatch(pattern, text):
+        return None
+    return int(text.replace(",", ""))
+
+
 def validate_exchange_wallet_status(payload):
     """Validate documented per-currency network/block-status rows without guessing."""
     if not isinstance(payload, list):
@@ -58,21 +75,8 @@ def validate_exchange_wallet_status(payload):
         net_type = str(item.get("net_type") or "").strip()
         if not currency or not net_type:
             continue
-        height = item.get("block_height")
-        if height is not None:
-            try:
-                height = int(height)
-                if height < 0:
-                    raise ValueError
-            except (TypeError, ValueError):
-                height = None
-        elapsed = item.get("block_elapsed_minutes")
-        try:
-            elapsed = int(elapsed) if elapsed is not None else None
-            if elapsed is not None and elapsed < 0:
-                elapsed = None
-        except (TypeError, ValueError):
-            elapsed = None
+        height = parse_nonnegative_integer(item.get("block_height"), allow_grouped=True)
+        elapsed = parse_nonnegative_integer(item.get("block_elapsed_minutes"))
         rows.append({
             "currency": currency,
             "net_type": net_type,
