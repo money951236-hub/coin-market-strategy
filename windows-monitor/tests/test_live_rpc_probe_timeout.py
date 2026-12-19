@@ -18,9 +18,13 @@ class LiveRpcProbeTimeoutTests(unittest.TestCase):
             "rpc_endpoints": ["https://rpc.example.invalid"],
         }
 
-        with patch.object(live_rpc_smoke.httpx, "Client", return_value=fake_client) as client_factory, \\
-             patch.object(live_rpc_smoke.app, "rpc_height", return_value=123):
-            result_chain, endpoints = live_rpc_smoke.probe(chain, timeout_seconds=2.75)
+        with patch.object(
+            live_rpc_smoke.httpx, "Client", return_value=fake_client
+        ) as client_factory:
+            with patch.object(live_rpc_smoke.app, "rpc_height", return_value=123):
+                result_chain, endpoints = live_rpc_smoke.probe(
+                    chain, timeout_seconds=2.75
+                )
 
         client_factory.assert_called_once_with(
             timeout=2.75,
