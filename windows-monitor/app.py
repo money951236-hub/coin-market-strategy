@@ -1065,6 +1065,7 @@ def rpc_endpoint_provider_identity(endpoint, label):
         ("shazoes", "hippo-mainnet-rpc.shazoes.xyz"): "shazoes",
         ("nodeshub", "hippo.rpc.nodeshub.online"): "nodeshub",
         ("alchemy", "gensyn-mainnet.g.alchemy.com"): "alchemy",
+        ("sei_foundation", "rpc.sei-apis.com"): "sei_foundation",
     }
     return exact_hosts.get((label, host))
 
