@@ -6,7 +6,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import app
 from upbit_public_status import parse_wallet_status_dom
-from probe_upbit_public_page import parse_wallet_rows
+from probe_upbit_public_page import parse_wallet_rows, summarize_upbit_advisories
 
 
 class UpbitPublicStatusTests(unittest.TestCase):
@@ -79,6 +79,27 @@ class UpbitPublicStatusTests(unittest.TestCase):
         self.assertEqual(chains[0]["upbit_public_status"]["wallet_states"], ["paused", "working"])
         # Wallet maintenance/pause is not a delisting or withdrawal-only state.
         self.assertEqual(chains[0]["upbit_assets"], {"AAA", "BBB"})
+
+    def test_public_page_advisories_are_reported_separately_from_rpc_halt_proof(self):
+        chains = [
+            {"chain_id": "initia", "name": "Initia", "upbit_public_status": {
+                "status": "inactive", "network_names": ["Initia"], "currencies": ["INIT"],
+                "inactive_currencies": ["INIT"], "delayed_currencies": [],
+                "heights": [24692804], "elapsed_minutes_max": 4392,
+                "wallet_states": ["paused"], "source": "Upbit official public wallet-status page",
+            }},
+            {"chain_id": "ethereum", "name": "Ethereum", "upbit_public_status": {
+                "status": "normal", "currencies": ["ETH"],
+            }},
+            {"chain_id": "unknown", "name": "Unknown", "upbit_public_status": {
+                "status": "unknown",
+            }},
+        ]
+        advisories = summarize_upbit_advisories(chains)
+        self.assertEqual(len(advisories), 1)
+        self.assertEqual(advisories[0]["chain_id"], "initia")
+        self.assertEqual(advisories[0]["inactive_currencies"], ["INIT"])
+        self.assertIn("not independent proof", advisories[0]["meaning"])
 
     def test_public_page_probe_reuses_runtime_parser(self):
         html = """
