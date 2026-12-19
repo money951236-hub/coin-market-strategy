@@ -985,6 +985,12 @@ def update_active_halt_status(active_status, chain_id, kind, detail):
     return active_status.get(chain_id)
 
 
+def reset_halt_alert_cycle(displayed_stages, active_status, chain_id):
+    """Clear UI alert de-duplication only when forward progress confirms recovery."""
+    displayed_stages.pop(chain_id, None)
+    active_status.pop(chain_id, None)
+
+
 def rpc_provider_audit(chain, responding=None):
     """Verify operator diversity only for direct, identified operators; gateways are not operator identities."""
     endpoints = list(chain.get("rpc_endpoints", []))
@@ -2547,6 +2553,8 @@ class App:
                 if c:
                     key=c["chain_id"]
                     self.chain_by_id[key] = c
+                    if kind in ("복구", "ok"):
+                        reset_halt_alert_cycle(self.displayed_halt_stages, self.active_halt_status, key)
                     active_status = update_active_halt_status(self.active_halt_status, key, kind, detail)
                     default_status=("거래소 지연/비활성" if kind=="halt" and key.startswith(("Upbit:","Bithumb:")) else {"ok":"블록 진행 확인","pending":"진행 확인 대기","halt":halt_status_label(detail),"error":"RPC 연결 확인 필요","warn":"재확인 필요","expected_frozen":"예정된 종료"}.get(kind,kind))
                     status = active_status or default_status
