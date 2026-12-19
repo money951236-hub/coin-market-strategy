@@ -1494,9 +1494,13 @@ def apply_upbit_public_wallet_status(rows, market_tickers, chains):
         currency = str(item.get("currency") or "").strip().upper()
         if not currency or currency not in market:
             continue
+        network_name = str(item.get("network_name") or "").strip()
         wallet_state = str(item.get("wallet_state") or item.get("wallet_state_label") or "").strip().lower()
         wallet_state = wallet_state.replace(" ", "_")
-        if wallet_state not in withdrawal_only_states:
+        # A ticker row without an exchange-reported network is not evidence
+        # that its network mapping was successfully observed. Counting it
+        # here could let a truncated page pass the 95% coverage gate.
+        if network_name and wallet_state not in withdrawal_only_states:
             by_currency.add(currency)
     withdrawal_only_assets = {
         str(item.get("currency") or "").strip().upper()
