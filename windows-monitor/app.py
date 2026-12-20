@@ -1533,13 +1533,12 @@ def apply_upbit_public_wallet_status(rows, market_tickers, chains):
     market = {str(ticker).strip().upper() for ticker in (market_tickers or set()) if str(ticker).strip()} - EXPLICITLY_EXCLUDED_ASSETS
     if not market:
         raise ValueError("업비트 공개 상장 종목 목록을 확인하지 못했습니다.")
-    # Upbit's "withdraw_only" means the asset is no longer in active
-    # deposit/withdrawal service. Do not keep monitoring it merely because a
-    # stale/current market ticker still appears in the market list. If the same
-    # asset has another actively supported network, retain only that network.
+    # Deposit/withdrawal availability is advisory only. Every current market
+    # asset and every reported network row remains in the block-monitoring scope.
     withdrawal_only_states = {"withdraw_only", "withdrawal_only", "withdraw-only",
                               "withdrawal-only", "출금가능", "출금_가능"}
     by_currency = set()
+    non_withdrawal_currencies = set()
     observed_pairs = set()
     mapped_pairs = set()
     status_groups = {}
@@ -1556,15 +1555,17 @@ def apply_upbit_public_wallet_status(rows, market_tickers, chains):
         # A ticker row without an exchange-reported network is not evidence
         # that its network mapping was successfully observed. Counting it
         # here could let a truncated page pass the 95% coverage gate.
-        if network_name and wallet_state not in withdrawal_only_states:
+        if network_name:
             by_currency.add(currency)
+            if wallet_state not in withdrawal_only_states:
+                non_withdrawal_currencies.add(currency)
     withdrawal_only_assets = {
         str(item.get("currency") or "").strip().upper()
         for item in rows if isinstance(item, dict)
         and str(item.get("currency") or "").strip().upper() in market
         and str(item.get("wallet_state") or item.get("wallet_state_label") or "").strip().lower().replace(" ", "_") in withdrawal_only_states
-    } - by_currency
-    active_market = market - withdrawal_only_assets
+    } - non_withdrawal_currencies
+    active_market = market
     by_currency.clear()
     for item in rows:
         if not isinstance(item, dict):
@@ -1572,7 +1573,7 @@ def apply_upbit_public_wallet_status(rows, market_tickers, chains):
         currency = str(item.get("currency") or "").strip().upper()
         network_name = str(item.get("network_name") or "").strip()
         wallet_state = str(item.get("wallet_state") or item.get("wallet_state_label") or "").strip().lower().replace(" ", "_")
-        if not currency or not network_name or currency not in active_market or wallet_state in withdrawal_only_states:
+        if not currency or not network_name or currency not in market:
             continue
         by_currency.add(currency)
         pair = (currency, network_name)
@@ -1608,9 +1609,9 @@ def apply_upbit_public_wallet_status(rows, market_tickers, chains):
     # Require broad coverage of the current market list before replacing the
     # last known-good mapping. Automated page discovery does not prove that the
     # installed Edge runtime can always render the live table; reject thin snapshots.
-    market_coverage = (len(by_currency) / len(active_market)) if active_market else 1.0
+    market_coverage = (len(by_currency) / len(market)) if market else 1.0
     if market_coverage < 0.95:
-        missing = sorted(active_market - by_currency)
+        missing = sorted(market - by_currency)
         preview = ", ".join(missing[:12])
         raise ValueError(
             "업비트 공개 현황 페이지가 현재 상장 종목을 충분히 포함하지 않아 "
@@ -1655,7 +1656,7 @@ def apply_upbit_public_wallet_status(rows, market_tickers, chains):
             }
     return {
         "asset_count": len(by_currency),
-        "market_asset_count": len(active_market),
+        "market_asset_count": len(market),
         "withdrawal_only_asset_count": len(withdrawal_only_assets),
         "market_coverage_ratio": round(market_coverage, 4),
         "pair_count": len(observed_pairs),
@@ -1710,9 +1711,8 @@ def apply_bithumb_asset_networks(payload, chains, market_tickers):
     else:
         raise ValueError("빗썸 공개 네트워크 조회 결과에 자산 목록이 없습니다.")
     # Rebuild this exchange's live asset sets on every refresh so delisted
-    # tickers cannot remain attached from an earlier snapshot. A Bithumb row
-    # with deposits disabled and withdrawals enabled is withdrawal-only and
-    # must not keep its chain in the active monitoring scope.
+    # tickers cannot remain attached from an earlier snapshot. Deposit/withdrawal
+    # availability does not remove a currently listed asset from block monitoring.
     def is_withdrawal_only(item):
         deposit_status = parse_nonnegative_integer(item.get("deposit_status"))
         withdrawal_status = parse_nonnegative_integer(item.get("withdrawal_status"))
@@ -1726,6 +1726,13 @@ def apply_bithumb_asset_networks(payload, chains, market_tickers):
         if isinstance(item, dict)
         and str(item.get("currency") or "").strip().upper() in market
         and str(item.get("net_type") or "").strip()
+    }
+    non_withdrawal_currencies = {
+        str(item.get("currency") or "").strip().upper()
+        for item in rows
+        if isinstance(item, dict)
+        and str(item.get("currency") or "").strip().upper() in market
+        and str(item.get("net_type") or "").strip()
         and not is_withdrawal_only(item)
     }
     withdrawal_only_assets = {
@@ -1734,8 +1741,8 @@ def apply_bithumb_asset_networks(payload, chains, market_tickers):
         if isinstance(item, dict)
         and str(item.get("currency") or "").strip().upper() in market
         and is_withdrawal_only(item)
-    } - by_currency
-    active_market = market - withdrawal_only_assets
+    } - non_withdrawal_currencies
+    active_market = market
     pending_assets = {}
     observed_pairs = set()
     mapped_pairs = set()
@@ -1744,8 +1751,7 @@ def apply_bithumb_asset_networks(payload, chains, market_tickers):
             continue
         currency = str(item.get("currency") or "").strip().upper()
         net_type = str(item.get("net_type") or "").strip()
-        if (not currency or not net_type or currency not in active_market
-                or is_withdrawal_only(item)):
+        if not currency or not net_type or currency not in market:
             continue
         observed_pairs.add((currency, net_type))
         chain_targets = resolve_exchange_networks({"net_type": net_type}, chains)
@@ -1760,9 +1766,9 @@ def apply_bithumb_asset_networks(payload, chains, market_tickers):
         raise ValueError("현재 거래지원 종목과 일치하는 빗썸 네트워크 정보가 없습니다.")
     # A successful but truncated API response must not silently replace a
     # complete last-known-good mapping with a small subset of current assets.
-    market_coverage = (len(by_currency) / len(active_market)) if active_market else 1.0
+    market_coverage = (len(by_currency) / len(market)) if market else 1.0
     if market_coverage < 0.95:
-        missing = sorted(active_market - by_currency)
+        missing = sorted(market - by_currency)
         preview = ", ".join(missing[:12])
         raise ValueError(
             "빗썸 공개 네트워크 응답이 현재 상장 종목을 충분히 포함하지 않아 "
@@ -1777,7 +1783,7 @@ def apply_bithumb_asset_networks(payload, chains, market_tickers):
         if assets:
             chain["bithumb_assets"] = assets
     unmapped_pairs = sorted(observed_pairs - mapped_pairs)
-    return {"asset_count": len(by_currency), "market_asset_count": len(active_market),
+    return {"asset_count": len(by_currency), "market_asset_count": len(market),
             "withdrawal_only_asset_count": len(withdrawal_only_assets),
             "market_coverage_ratio": round(market_coverage, 4),
             "mapped_pair_count": len(mapped_pairs),
