@@ -33,7 +33,7 @@
 - 앱과 PC가 켜져 있고 인터넷에 연결되어 있을 때만 감시합니다.
 
 ## Windows 실행 파일 받기
-GitHub Actions의 **Build Windows installer** 워크플로가 테스트를 통과하면 Windows용 `ChainPulse.exe` 실행 파일이 Artifact로 생성됩니다. 별도의 설치 프로그램(MSI)은 아니며, ZIP으로 내려받아 압축을 푼 뒤 실행하는 방식입니다. `build` 단계가 성공했는지 확인한 뒤 Artifact를 사용하세요.
+GitHub Actions의 **Build ChainPulse for Windows** 워크플로가 테스트를 통과하면 Windows용 `ChainPulse.exe` 실행 파일이 Artifact로 생성됩니다. 별도의 설치 프로그램(MSI)은 아니며, ZIP으로 내려받아 압축을 푼 뒤 실행하는 방식입니다. `build` 단계가 성공했는지 확인한 뒤 Artifact를 사용하세요.
 
 
 ### RPC 지연 경보의 해석
@@ -43,7 +43,7 @@ GitHub Actions의 **Build Windows installer** 워크플로가 테스트를 통�
 
 ## Windows에서 실행하기 (처음 사용하는 경우)
 
-1. GitHub 저장소의 Actions에서 성공한 **Build Windows installer** 실행을 엽니다.
+1. GitHub 저장소의 Actions에서 성공한 **Build ChainPulse for Windows** 실행을 엽니다.
 2. 실행 결과 아래 Artifacts에서 `ChainPulse-Windows`를 눌러 ZIP 파일을 내려받습니다.
 3. 내려받은 ZIP 파일을 마우스 오른쪽 버튼으로 눌러 **압축 풀기**를 선택합니다.
 4. 압축을 푼 폴더에서 `ChainPulse.exe`를 두 번 클릭합니다.
