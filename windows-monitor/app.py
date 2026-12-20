@@ -245,6 +245,12 @@ def activity_dependent_blocking_reason(chain):
         return "거래활동 확인 불가 · 블록 미생성만으로 중단 판정하지 않음"
     return None
 
+def next_chain_stall_alert_stage(chain, elapsed, observations, current_stage):
+    """Do not escalate block-height-only evidence for activity-dependent chains."""
+    if activity_dependent_blocking_reason(chain):
+        return None
+    return next_stall_alert_stage(elapsed, observations, current_stage, stall_threshold_seconds(chain))
+
 
 def stall_threshold_minutes(chain):
     """Return the chain-specific first-alert threshold rounded up to whole minutes."""
@@ -268,8 +274,6 @@ def claim_halt_alert_stage(displayed_stages, chain_id, stage):
 def halt_row_tag(status):
     """Keep official incidents and active stall episodes visibly prioritized."""
     label = str(status or "")
-    if label == "거래활동 확인 불가":
-        return "거래활동 미확인"
     if label == "거래활동 확인 불가":
         return "거래활동 미확인"
     if "공식 메인넷 중단" in label:
@@ -306,6 +310,8 @@ def compact_dashboard_status(status):
         return "RPC 확인 필요"
     if label == "거래소 지연/비활성":
         return "거래소 지연"
+    if label == "거래활동 확인 불가":
+        return "거래활동 미확인"
     return label
 
 
@@ -2755,7 +2761,7 @@ class Monitor(threading.Thread):
                         )
                         confidence = s.get("halt_confidence")
                         activity_gate_reason = activity_dependent_blocking_reason(c)
-                        next_alert_stage = 0 if activity_gate_reason else next_stall_alert_stage(elapsed, s["stalls"], s.get("alert_stage", 0), threshold)
+                        next_alert_stage = next_chain_stall_alert_stage(c, elapsed, s["stalls"], s.get("alert_stage", 0))
                         if next_alert_stage == 1:
                             independence_verified = bool(
                                 rpc_provider_audit(c, responding=len(good))["independence_verified"]
