@@ -319,14 +319,16 @@ def qkc_rpc_candidates():
 
 
 def summarize_progression_samples(samples):
-    """Summarize real per-network observation duration, heights, and RPC failures."""
+    """Separate majority-consensus progress from a single endpoint's movement."""
     ordered = sorted(samples, key=lambda sample: sample.get("sample_number", 0))
     if not ordered:
         return {
             "sample_count": 0, "observed_window_seconds": 0.0,
             "initial_height": None, "final_height": None,
-            "height_progressed": None, "rpc_failures": 0,
-            "credential_skips": 0, "endpoints": {},
+            "consensus_initial_height": None, "consensus_final_height": None,
+            "consensus_height_progressed": None, "any_endpoint_progressed": None,
+            "height_progressed": None, "height_progression_status": "insufficient_data",
+            "rpc_failures": 0, "credential_skips": 0, "endpoints": {},
         }
 
     def as_height(value):
@@ -362,23 +364,51 @@ def summarize_progression_samples(samples):
             "credential_skips": sum(1 for item in observations if item.get("skipped")),
         }
 
-    first_consensus = ordered[0].get("height_consensus", {})
-    last_consensus = ordered[-1].get("height_consensus", {})
-    first_height = first_consensus.get("latest_height")
-    last_height = last_consensus.get("latest_height")
-    comparable = first_height is not None and last_height is not None
+    def consensus_height(sample):
+        heights = [
+            as_height(endpoint.get("height"))
+            for endpoint in sample.get("endpoints", [])
+            if endpoint.get("ok")
+        ]
+        heights = [height for height in heights if height is not None]
+        consensus, agreeing = app.rpc_consensus(heights)
+        has_majority = bool(heights) and agreeing * 2 > len(heights)
+        return consensus if has_majority else None
+
+    first_height = ordered[0].get("height_consensus", {}).get("latest_height")
+    last_height = ordered[-1].get("height_consensus", {}).get("latest_height")
+    consensus_first = consensus_height(ordered[0])
+    consensus_last = consensus_height(ordered[-1])
+    consensus_progress = (
+        consensus_last > consensus_first
+        if consensus_first is not None and consensus_last is not None else None
+    )
     progressed_values = [
         item["height_progressed"] for item in endpoint_summary.values()
         if item["height_progressed"] is not None
     ]
+    any_endpoint_progress = any(progressed_values) if progressed_values else None
+    if consensus_progress is True:
+        progression_status = "consensus_progressed"
+    elif consensus_progress is False:
+        progression_status = "consensus_stable"
+    elif any_endpoint_progress:
+        progression_status = "endpoint_only_progression"
+    else:
+        progression_status = "insufficient_consensus"
+
     return {
         "sample_count": len(ordered),
         "observed_window_seconds": round(window, 1),
         "initial_height": first_height,
         "final_height": last_height,
-        "height_progressed": any(progressed_values) if progressed_values else (
-            (int(last_height) > int(first_height)) if comparable else None
-        ),
+        "consensus_initial_height": consensus_first,
+        "consensus_final_height": consensus_last,
+        "consensus_height_progressed": consensus_progress,
+        "any_endpoint_progressed": any_endpoint_progress,
+        # Compatibility field now means majority-supported progression only.
+        "height_progressed": consensus_progress,
+        "height_progression_status": progression_status,
         "rpc_failures": sum(item["rpc_failures"] for item in endpoint_summary.values()),
         "credential_skips": sum(item["credential_skips"] for item in endpoint_summary.values()),
         "endpoints": endpoint_summary,
