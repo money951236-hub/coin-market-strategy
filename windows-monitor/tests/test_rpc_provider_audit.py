@@ -219,6 +219,30 @@ class RpcProviderAuditTests(unittest.TestCase):
                 self.assertTrue(audit["independence_verified"])
                 self.assertEqual(audit["unique_provider_count"], 2)
 
+    def test_official_kava_nodely_solana_optimism_and_bnb_domains_are_exact(self):
+        cases = [
+            ("https://rpc.kava.io", "kava_labs", "kava_labs"),
+            ("https://eth.nodely.dev", "nodely", "nodely"),
+            ("https://api.mainnet.solana.com", "solana_labs", "solana_labs"),
+            ("https://mainnet.optimism.io", "optimism_foundation", "optimism_foundation"),
+            ("https://bsc-dataseed.bnbchain.org", "bnb_chain", "bnb_chain"),
+        ]
+        for endpoint, label, expected in cases:
+            with self.subTest(endpoint=endpoint):
+                self.assertEqual(rpc_endpoint_provider_identity(endpoint, label), expected)
+                self.assertIsNone(rpc_endpoint_provider_identity(endpoint + ".attacker.example", label))
+
+    def test_configured_official_endpoints_complete_provider_independence(self):
+        import json
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        for chain_id in ("kava", "ethereum", "solana", "optimism", "bnb_smart_chain"):
+            with self.subTest(chain_id=chain_id):
+                chain = next(item for item in chains if item["chain_id"] == chain_id)
+                audit = rpc_provider_audit(chain, responding=len(chain["rpc_endpoints"]))
+                self.assertTrue(audit["independence_verified"])
+                self.assertEqual(audit["unique_provider_count"], 2)
+
     def test_configured_sei_endpoints_are_independent_when_both_respond(self):
         import json
         config_path = Path(__file__).resolve().parents[1] / "chains.json"
