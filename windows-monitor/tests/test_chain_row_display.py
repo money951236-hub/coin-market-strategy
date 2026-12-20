@@ -95,6 +95,44 @@ class ChainRowDisplayTests(unittest.TestCase):
             "IOST",
         )
 
+    def test_same_exchange_ticker_on_multiple_networks_gets_exchange_suffix(self):
+        upbit_native = {
+            "chain_id": "iost", "ticker": "IOST",
+            "upbit_assets": {"IOST"}, "bithumb_assets": set(),
+        }
+        upbit_bsc = {
+            "chain_id": "bnb_smart_chain", "ticker": "BNB Smart Chain",
+            "upbit_assets": {"IOST"}, "bithumb_assets": set(),
+        }
+        chains = [upbit_native, upbit_bsc]
+        self.assertEqual(
+            app.format_exchange_ticker_display(upbit_native, chains),
+            "IOST · 업비트",
+        )
+        self.assertEqual(
+            app.format_exchange_ticker_display(upbit_bsc, chains),
+            "IOST · 업비트",
+        )
+
+    def test_same_bithumb_ticker_on_multiple_networks_gets_exchange_suffix(self):
+        bithumb_native = {
+            "chain_id": "iost", "ticker": "IOST",
+            "upbit_assets": set(), "bithumb_assets": {"IOST"},
+        }
+        bithumb_bsc = {
+            "chain_id": "bnb_smart_chain", "ticker": "BNB Smart Chain",
+            "upbit_assets": set(), "bithumb_assets": {"IOST"},
+        }
+        chains = [bithumb_native, bithumb_bsc]
+        self.assertEqual(
+            app.format_exchange_ticker_display(bithumb_native, chains),
+            "IOST · 빗썸",
+        )
+        self.assertEqual(
+            app.format_exchange_ticker_display(bithumb_bsc, chains),
+            "IOST · 빗썸",
+        )
+
     def test_exchange_name_is_omitted_when_ticker_exists_on_only_one_exchange(self):
         chain = {"chain_id": "bitcoin", "ticker": "BTC",
                  "upbit_assets": {"BTC"}, "bithumb_assets": set()}
