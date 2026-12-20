@@ -495,7 +495,8 @@ def main():
         "targeted_progression_observations": {
             "observation_window_seconds": round(actual_observation_window, 1),
             "meaning": "Three snapshots per chain. eCash uses two five-minute rechecks (about ten minutes total) because its average block interval is about ten minutes; faster QKC and diagnostic candidates use two 30-second rechecks. observation_window_seconds is measured from actual sample timestamps. Stable heights alone do not prove a halt; height increases prove observed progression.",
-            "chains": progression,\n            "per_network_summary": progression_summaries,
+            "chains": progression,
+            "per_network_summary": progression_summaries,
         },
         "unconfigured_provider_candidates": [{
             "chain_id": candidate["chain_id"],
