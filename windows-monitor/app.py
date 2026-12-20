@@ -3465,3 +3465,5 @@ if __name__=="__main__":
 # CI trigger: validate the Bittensor 92-network adapter and live RPC.
 
 # CI trigger: rebuild ChainPulse with orange suspected-halt highlight.
+
+# CI: verify transaction-activity gating for PayProtocol PCI.
