@@ -2682,8 +2682,10 @@
       "stall_multiplier": 60,
       "minimum_stall_seconds": 60,
       "progress_metric": "block_height",
-      "confidence_note": "Public explorer endpoint candidate; only trust if live response returns numeric height. Explorer source is single provider.",
-      "explorer_url": "https://scan.payprotocol.io"
+      "confidence_note": "Paycoin/Hyperledger Fabric ledger; block production is transaction-dependent. No verified public activity probe is configured, so block-height stagnation alone must not trigger halt alerts.",
+      "explorer_url": "https://scan.payprotocol.io",
+      "activity_dependent_block_generation": true,
+      "activity_probe_configured": false
     },
     {
       "chain_id": "luniverse",
