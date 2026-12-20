@@ -323,6 +323,29 @@ class RpcConsensusSummaryTests(unittest.TestCase):
         self.assertEqual(summary["latest_height"], 1234)
 
 
+    def test_rpc_consensus_requires_full_group_spread_within_one_block(self):
+        summary = app.summarize_rpc_endpoint_heights([
+            {"ok": True, "height": 1000},
+            {"ok": True, "height": 1001},
+            {"ok": True, "height": 1002},
+        ])
+        self.assertEqual(summary["status"], "quorum")
+        self.assertEqual(summary["agreeing"], 2)
+
+    def test_rpc_consensus_is_independent_of_endpoint_order(self):
+        samples = [
+            [1000, 1001, 1002, 2000],
+            [1002, 2000, 1000, 1001],
+            [2000, 1001, 1002, 1000],
+        ]
+        results = [app.rpc_consensus(values) for values in samples]
+        self.assertEqual(results, [(1001, 2)] * 3)
+
+    def test_rpc_consensus_accepts_exact_skew_boundary_only(self):
+        self.assertEqual(app.rpc_consensus([1000, 1001], max_skew=1), (1001, 2))
+        self.assertEqual(app.rpc_consensus([1000, 1002], max_skew=1), (1000, 1))
+
+
 class InitiaRpcProviderTests(unittest.TestCase):
     def test_initia_does_not_count_unauthenticated_proxy_as_independent_rpc(self):
         config_path = Path(__file__).resolve().parents[1] / "chains.json"
