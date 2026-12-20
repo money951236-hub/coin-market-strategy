@@ -40,7 +40,7 @@ jobs:
           name: ChainPulse-Public-Explorer-API-Probe
           path: windows-monitor/public_explorer_api_probe.json
           if-no-files-found: warn
-      - name: Observe eCash and Initia for approximately 30 minutes
+      - name: Observe eCash and Validity for approximately 30 minutes
         timeout-minutes: 32
         run: |
           python windows-monitor/tests/long_chain_progression.py
