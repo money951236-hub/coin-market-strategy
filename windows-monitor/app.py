@@ -274,6 +274,44 @@ def halt_row_tag(status):
     return ""
 
 
+def compact_dashboard_status(status):
+    """Use short labels in the narrow dashboard column; keep full status for alerts."""
+    label = str(status or "")
+    if "공식 메인넷 중단" in label:
+        return "공식 중단"
+    if "공식 보안 사고 · 블록 재개 관측" in label:
+        return "공식 재개 관측"
+    if "블록 생성 중단 의심" in label:
+        return "중단 의심"
+    if "중단 미확정" in label:
+        return "지연 · 미확정"
+    if "블록 생성 중단 확정" in label or "중단 확정" in label:
+        return "중단 확정"
+    if label == "블록 진행 확인":
+        return "정상 진행"
+    if label == "진행 확인 대기":
+        return "확인 대기"
+    if label == "RPC 연결 확인 필요":
+        return "RPC 확인 필요"
+    if label == "거래소 지연/비활성":
+        return "거래소 지연"
+    return label
+
+
+def compact_dashboard_detail(detail, max_chars=112):
+    """Keep the table readable while retaining full diagnostics in logs and alert popups."""
+    import re
+    value = re.sub(r"\\s+", " ", str(detail or "")).strip()
+    for prefix in ("블록 진행 확인 · ", "초기 높이 확보 · "):
+        if value.startswith(prefix):
+            value = value[len(prefix):]
+            break
+    value = value.replace(" 변화 없음 ", " 정체 ")
+    if len(value) > max_chars:
+        return value[:max_chars - 1].rstrip() + "…"
+    return value
+
+
 def format_exchange_ticker_display(chain, all_chains, upbit_ready=True, bithumb_ready=True):
     """Show only mappings from currently validated exchange snapshots."""
     upbit_assets = set(chain.get("upbit_assets", set()) or []) if upbit_ready else set()
@@ -2770,8 +2808,8 @@ class App:
         ttk.Label(root,text="중요: 아래 목록은 프로그램에 등록된 네트워크만 감시합니다. 거래소 상장 코인 전체의 입출금 네트워크가 확인된 것은 아니며, 매핑이 확인되지 않은 코인은 감시 대상에 포함되지 않을 수 있습니다.",wraplength=1040,foreground="#9a5b00",padding=(10,4)).pack(anchor="w")
         cols=("chain","ticker","status","detail")
         self.tree=ttk.Treeview(root,columns=cols,show="headings",height=24)
-        for col,title,width in [("chain","네트워크 / 자산",230),("ticker","티커",100),("status","상태",190),("detail","상세 정보",530)]:
-            self.tree.heading(col,text=title); self.tree.column(col,width=width,anchor="w")
+        for col,title,width in [("chain","네트워크 / 자산",210),("ticker","티커",195),("status","상태",145),("detail","상세 정보",500)]:
+            self.tree.heading(col,text=title); self.tree.column(col,width=width,anchor="w",stretch=(col != "status"))
         self.tree.pack(fill="both",expand=True,padx=10,pady=10)
         self.tree.bind("<Double-1>", self.open_selected_block_explorer)
         self.tree.tag_configure("halt",foreground="#b00020")
@@ -3314,6 +3352,8 @@ class App:
                     active_status = update_active_halt_status(self.active_halt_status, key, kind, detail)
                     default_status=("거래소 지연/비활성" if kind=="halt" and key.startswith(("Upbit:","Bithumb:")) else {"ok":"블록 진행 확인","pending":"진행 확인 대기","halt":halt_status_label(detail),"error":"RPC 연결 확인 필요","warn":"재확인 필요","expected_frozen":"예정된 종료"}.get(kind,kind))
                     status = active_status or default_status
+                    full_status = status
+                    display_status = compact_dashboard_status(full_status)
                     incident = official_incident_info(c)
                     if incident:
                         if kind == "복구":
@@ -3336,8 +3376,8 @@ class App:
                     advisory = format_upbit_public_status_advisory(c.get("upbit_public_status"))
                     if advisory:
                         ticker_display += advisory
-                    values=(c["name"],ticker_display,status,detail)
-                    tag = halt_row_tag(status) or (kind if kind in ("ok","expected_frozen") else "")
+                    values=(c["name"],ticker_display,display_status,compact_dashboard_detail(detail))
+                    tag = halt_row_tag(full_status) or (kind if kind in ("ok","expected_frozen") else "")
                     if key in self.rows:
                         self.tree.item(self.rows[key],values=values,tags=(tag,))
                     else:
