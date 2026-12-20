@@ -280,5 +280,18 @@ class RpcProviderAuditTests(unittest.TestCase):
                 self.assertEqual(audit["unique_provider_count"], 2)
 
 
+    def test_sui_foundation_and_ankr_only_verify_when_both_endpoints_respond(self):
+        import json
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        sui = next(item for item in chains if item["chain_id"] == "sui")
+        self.assertFalse(
+            rpc_provider_audit(sui, responding=1)["independence_verified"]
+        )
+        audit = rpc_provider_audit(sui, responding=len(sui["rpc_endpoints"]))
+        self.assertTrue(audit["independence_verified"])
+        self.assertEqual(audit["unique_provider_count"], 2)
+
+
 if __name__ == "__main__":
     unittest.main()
