@@ -249,6 +249,17 @@ def is_progression_target(chain_id):
     """Networks receiving repeated live progression samples in CI."""
     return chain_id in {"ecash", "siacoin", "bsv"} or chain_id.startswith(("qkc_", "worldchain_"))
 
+def select_progression_targets(chains, candidate_chains=None):
+    """Select slow PoW chains plus explicitly supported fast diagnostic candidates."""
+    candidates = list(candidate_chains or [])
+    selected = [
+        chain for chain in chains
+        if chain.get("chain_id") in {"ecash", "siacoin", "bsv"}
+        or str(chain.get("chain_id", "")).startswith("qkc_")
+    ]
+    return selected + candidates
+
+
 def select_probe_chains(all_chains, audit_mode=None, targeted_only=None, github_actions=None):
     """Select the diagnostic scope explicitly; full mode overrides CI's safe default."""
     mode = str(audit_mode or "").strip().lower()
@@ -437,7 +448,7 @@ def main():
     # Re-sample slow proof-of-work networks twice, five minutes apart, and
     # compare endpoint heights across a roughly ten-minute observation window.
     progression = {}
-    target_chains = [c for c in chains if c.get("chain_id") in {"ecash", "siacoin", "bsv"} or c.get("chain_id", "").startswith("qkc_")] + candidate_chains
+    target_chains = select_progression_targets(chains, candidate_chains)
     # Reuse the initial snapshot above as sample 0. eCash, Siacoin, and BSV
     # target roughly ten-minute PoW blocks; 30-second rechecks are too short.
     # Take two five-minute rechecks concurrently (about ten minutes total).
