@@ -91,6 +91,15 @@ class ChainCatalogIntegrityTests(unittest.TestCase):
                     self.assertTrue(asset.strip())
                     self.assertEqual(asset, asset.strip().upper())
 
+    def test_delisted_assets_are_not_in_monitor_catalog(self):
+        delisted_chain_ids = {"zilliqa", "klayr", "symbol"}
+        delisted_tickers = {"ZIL", "KLY", "XYM"}
+        for chain in self.chains:
+            with self.subTest(chain=chain.get("chain_id")):
+                self.assertNotIn(chain.get("chain_id"), delisted_chain_ids)
+                self.assertNotIn(chain.get("ticker"), delisted_tickers)
+                self.assertTrue(delisted_tickers.isdisjoint(chain.get("tickers_affected", [])))
+
     def test_provider_metadata_only_references_configured_endpoints(self):
         for chain in self.chains:
             endpoints = set(chain.get("rpc_endpoints", []))
