@@ -344,9 +344,9 @@ def format_upbit_public_status_advisory(status):
     if page_state not in ("inactive", "delayed", "mixed"):
         return ""
     if page_state == "mixed":
-        affected = sorted(set(
-            status.get("inactive_currencies", []) + status.get("delayed_currencies", [])
-        ))
+        inactive = status.get("inactive_currencies") or []
+        delayed = status.get("delayed_currencies") or []
+        affected = sorted(set(inactive + delayed))
         state_label = "코인별 상태 혼합"
         affected_text = f" ({', '.join(affected)})" if affected else ""
     else:
