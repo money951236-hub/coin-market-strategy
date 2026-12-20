@@ -58,7 +58,8 @@ class ChainCatalogIntegrityTests(unittest.TestCase):
         for chain in self.chains:
             with self.subTest(chain=chain.get("chain_id")):
                 avg_block_time = chain.get("avg_block_time")
-                self.assertIs(type(avg_block_time), int) if isinstance(avg_block_time, bool) else self.assertIsInstance(avg_block_time, (int, float))
+                self.assertNotIsInstance(avg_block_time, bool)
+                self.assertIsInstance(avg_block_time, (int, float))
                 self.assertTrue(math.isfinite(avg_block_time))
                 self.assertGreater(avg_block_time, 0)
                 self.assertTrue(str(chain.get("explorer_url") or "").startswith("https://"))
@@ -100,24 +101,3 @@ class ChainCatalogIntegrityTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
-
-    def test_timing_metadata_rejects_boolean_and_non_finite_values(self):
-        for invalid in (True, float("inf"), float("-inf"), float("nan")):
-            with self.subTest(value=invalid):
-                self.assertFalse(
-                    isinstance(invalid, bool) is False
-                    and isinstance(invalid, (int, float))
-                    and math.isfinite(invalid)
-                    and invalid > 0
-                )
-
-    def test_optional_stall_values_reject_boolean_and_non_finite_values(self):
-        for invalid in (True, float("inf"), float("nan")):
-            with self.subTest(value=invalid):
-                self.assertFalse(
-                    isinstance(invalid, bool) is False
-                    and isinstance(invalid, (int, float))
-                    and math.isfinite(invalid)
-                    and invalid >= 1
-                )
