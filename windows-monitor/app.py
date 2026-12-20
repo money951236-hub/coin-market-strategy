@@ -273,20 +273,22 @@ def halt_row_tag(status):
     return ""
 
 
-def format_exchange_ticker_display(chain, all_chains):
-    """Show exchange labels only when the same ticker is mapped to different networks."""
-    upbit_assets = set(chain.get("upbit_assets", set()) or [])
-    bithumb_assets = set(chain.get("bithumb_assets", set()) or [])
+def format_exchange_ticker_display(chain, all_chains, upbit_ready=True, bithumb_ready=True):
+    """Show only mappings from currently validated exchange snapshots."""
+    upbit_assets = set(chain.get("upbit_assets", set()) or []) if upbit_ready else set()
+    bithumb_assets = set(chain.get("bithumb_assets", set()) or []) if bithumb_ready else set()
     chain_id = chain.get("chain_id")
 
     upbit_networks = {}
     bithumb_networks = {}
     for item in all_chains:
         item_id = item.get("chain_id")
-        for ticker in set(item.get("upbit_assets", set()) or []):
-            upbit_networks.setdefault(ticker, set()).add(item_id)
-        for ticker in set(item.get("bithumb_assets", set()) or []):
-            bithumb_networks.setdefault(ticker, set()).add(item_id)
+        if upbit_ready:
+            for ticker in set(item.get("upbit_assets", set()) or []):
+                upbit_networks.setdefault(ticker, set()).add(item_id)
+        if bithumb_ready:
+            for ticker in set(item.get("bithumb_assets", set()) or []):
+                bithumb_networks.setdefault(ticker, set()).add(item_id)
 
     labels = []
     for ticker in sorted(upbit_assets | bithumb_assets):
@@ -2130,6 +2132,8 @@ class Monitor(threading.Thread):
         super().__init__(daemon=True); self.events=events; self.stop=stop
         self.state={}
         self.chains=json.loads(CONFIG.read_text(encoding="utf-8"))["chains"]
+        self.upbit_mapping_ready = False
+        self.bithumb_mapping_ready = False
         self.client=httpx.Client(timeout=TIMEOUT, headers={"User-Agent":"ChainPulse-Windows/0.2"})
     def emit(self, kind, chain, detail):
         self.events.put((kind, chain, detail))
@@ -2348,6 +2352,10 @@ class Monitor(threading.Thread):
                         self.events.put(("info", None,
                             f"빗썸 공개 네트워크 연결 조회 실패 · 빗썸 단독 매핑 감시 보류 · {str(mapping_exc)[:100]}"))
                     last_mapping_refresh = now_mono
+                # Publish validation state for the UI. Last-known-good mappings stay
+                # stored for recovery, but are not presented as currently verified.
+                self.upbit_mapping_ready = upbit_mapping_ready
+                self.bithumb_mapping_ready = bithumb_mapping_ready
                 eligible_chains = []
                 for chain in self.chains:
                     if not chain_is_in_exchange_scope(chain, upbit_mapping_ready, bithumb_mapping_ready):
@@ -3130,7 +3138,10 @@ class App:
                             f"RPC 관측: {rpc_detail or '아직 진단 결과 없음'}"
                         )
                     ticker_display = format_exchange_ticker_display(
-                        c, self.monitor.chains if self.monitor else [c]
+                        c,
+                        self.monitor.chains if self.monitor else [c],
+                        upbit_ready=bool(self.monitor and self.monitor.upbit_mapping_ready),
+                        bithumb_ready=bool(self.monitor and self.monitor.bithumb_mapping_ready),
                     ) or c["ticker"]
                     upbit_page_status = c.get("upbit_public_status")
                     if upbit_page_status:
