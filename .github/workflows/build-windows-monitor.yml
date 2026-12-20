@@ -44,6 +44,9 @@ jobs:
   diagnostics:
     needs: build
     runs-on: windows-latest
+    concurrency:
+      group: chainpulse-live-diagnostics-v1
+      cancel-in-progress: true
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
