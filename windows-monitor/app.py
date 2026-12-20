@@ -2323,7 +2323,6 @@ class Monitor(threading.Thread):
                             upbit_mapping_ready = False
                             self.events.put(("info", None, upbit_summary["snapshot_notice"]))
                             upbit_status_future = None
-                            continue
                         previous_upbit_network_pairs = set(upbit_summary.get("observed_pairs", []))
                         try:
                             save_upbit_network_pair_snapshot(previous_upbit_network_pairs)
