@@ -1184,6 +1184,10 @@ def rpc_endpoint_provider_identity(endpoint, label):
         ("solana_labs", "api.mainnet.solana.com"): "solana_labs",
         ("optimism_foundation", "mainnet.optimism.io"): "optimism_foundation",
         ("bnb_chain", "bsc-dataseed.bnbchain.org"): "bnb_chain",
+        ("celo_clabs", "forno.celo.org"): "celo_clabs",
+        ("polkadot_official", "rpc.polkadot.io"): "polkadot_official",
+        ("trongrid", "api.trongrid.io"): "trongrid",
+        ("sui_foundation", "graphql.mainnet.sui.io"): "sui_foundation",
     }
     return exact_hosts.get((label, host))
 
