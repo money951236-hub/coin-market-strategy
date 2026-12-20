@@ -1,4 +1,4 @@
-name: Build Windows installer
+name: Build ChainPulse for Windows
 on:
   workflow_dispatch:
   push:
