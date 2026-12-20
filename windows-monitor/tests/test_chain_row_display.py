@@ -132,6 +132,50 @@ class ChainRowDisplayTests(unittest.TestCase):
         self.assertEqual(removed, [])
         self.assertEqual(rows, {"bitcoin": "row-btc", "manual": "row-manual"})
 
+    def test_official_incident_requires_active_status_and_https_source(self):
+        valid = {
+            "official_incident": {
+                "status": "active",
+                "title": "공식 메인넷 중단",
+                "reason": "프로젝트 공식 발표 확인",
+                "source_url": "https://example.org/incident",
+            }
+        }
+        self.assertEqual(
+            app.official_incident_info(valid)["title"],
+            "공식 메인넷 중단",
+        )
+        inactive = {"official_incident": dict(valid["official_incident"], status="resolved")}
+        self.assertIsNone(app.official_incident_info(inactive))
+        insecure = {"official_incident": dict(valid["official_incident"], source_url="http://example.org/incident")}
+        self.assertIsNone(app.official_incident_info(insecure))
+
+    def test_official_incident_rejects_credentials_in_source_url(self):
+        chain = {
+            "official_incident": {
+                "status": "active",
+                "title": "공식 사고",
+                "reason": "공식 발표",
+                "source_url": "https://user:secret@example.org/incident",
+            }
+        }
+        self.assertIsNone(app.official_incident_info(chain))
+
+    def test_observed_block_recovery_does_not_claim_official_incident_cleared(self):
+        incident = {
+            "title": "공식 보안 사고",
+            "reason": "프로젝트 공지",
+            "source_url": "https://example.org/incident",
+        }
+        self.assertEqual(
+            app.official_incident_status_label(incident, recovery_observed=True),
+            "공식 보안 사고 · 블록 재개 관측 (공식 해제 미확인)",
+        )
+        self.assertEqual(
+            app.official_incident_status_label(incident, recovery_observed=False),
+            "공식 메인넷 중단 · 보안 사고",
+        )
+
     def test_dismissing_halt_popup_only_hides_it(self):
         class FakeWindow:
             def __init__(self):
