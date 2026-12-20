@@ -392,16 +392,25 @@ def build_coverage_report(exchange_markets, chains, metadata_candidates=None):
             ids = sorted(candidates.get(ticker, set()))
             status = "unmapped" if not ids else "candidate" if len(ids) == 1 else "ambiguous"
             metadata = metadata_by_exchange.get(exchange, {}).get(ticker, {})
-            metadata_ids = metadata.get("platform_chain_candidates", [])
             conflicting_names = name_conflicts.get(exchange, {}).get(ticker, [])
+            # Fail closed even if a stale or externally supplied metadata row
+            # still contains candidates from before the exchange-name conflict
+            # was detected. Conflicting ticker names invalidate all metadata
+            # joins for that ticker; never leak a candidate into review queues.
+            metadata_ids = [] if conflicting_names else metadata.get("platform_chain_candidates", [])
+            metadata_coin_ids = [] if conflicting_names else metadata.get("metadata_coin_ids", [])
+            metadata_status = (
+                "exchange_asset_name_conflict_unresolved"
+                if conflicting_names else metadata.get("status", "not_checked")
+            )
             rows.append({
                 "ticker": ticker,
                 "exchange_asset_names": conflicting_names,
                 "exchange_asset_name_conflict": bool(conflicting_names),
                 "status": "requires_manual_review_due_to_ticker_name_conflict" if conflicting_names else status,
                 "candidate_chain_ids": ids,
-                "metadata_candidate_status": metadata.get("status", "not_checked"),
-                "metadata_coin_ids": metadata.get("metadata_coin_ids", []),
+                "metadata_candidate_status": metadata_status,
+                "metadata_coin_ids": metadata_coin_ids,
                 "metadata_candidate_chain_ids": metadata_ids,
                 "verified_chain_id": None,
             })
