@@ -437,7 +437,7 @@ def main():
     # Re-sample slow proof-of-work networks twice, five minutes apart, and
     # compare endpoint heights across a roughly ten-minute observation window.
     progression = {}
-    target_chains = [c for c in chains if c.get("chain_id") == "ecash" or c.get("chain_id", "").startswith("qkc_")] + candidate_chains
+    target_chains = [c for c in chains if c.get("chain_id") in {"ecash", "siacoin", "bsv"} or c.get("chain_id", "").startswith("qkc_")] + candidate_chains
     # Reuse the initial snapshot above as sample 0. eCash, Siacoin, and BSV
     # target roughly ten-minute PoW blocks; 30-second rechecks are too short.
     # Take two five-minute rechecks concurrently (about ten minutes total).
