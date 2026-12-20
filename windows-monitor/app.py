@@ -1540,7 +1540,38 @@ def describe_new_unmapped_networks(exchange, previous_items, current_items):
     return "\n".join(lines)
 
 
-def apply_upbit_public_wallet_status(rows, market_tickers, chains):
+def confirm_network_pair_snapshot(exchange, previous_pairs, current_pairs,
+                                  pending_pairs=None, pending_count=0,
+                                  confirmations_required=3,
+                                  minimum_retention_ratio=0.80):
+    """Reject a suddenly truncated network-pair page until the same snapshot repeats."""
+    current = {(str(t).strip().upper(), str(n).strip())
+               for t, n in (current_pairs or set()) if str(t).strip() and str(n).strip()}
+    previous = {(str(t).strip().upper(), str(n).strip())
+                for t, n in (previous_pairs or set()) if str(t).strip() and str(n).strip()}
+    if not previous:
+        return current, None, 0, None
+    retention = len(current & previous) / max(1, len(previous))
+    if retention > float(minimum_retention_ratio):
+        return current, None, 0, None
+    if pending_pairs is not None and current == set(pending_pairs):
+        count = int(pending_count) + 1
+    else:
+        count = 1
+    required = max(2, int(confirmations_required))
+    warning = (
+        f"{exchange} 네트워크 목록 일부 누락 의심 · 기존 네트워크 유지율 {retention:.1%} · "
+        f"동일 응답 확인 {count}/{required}회 · 기존 감시 연결 보존"
+    )
+    if count >= required:
+        return current, None, 0, (
+            f"{exchange} 네트워크 목록 변경이 {required}회 연속 동일하게 확인되어 반영합니다. "
+            f"기존 네트워크 유지율 {retention:.1%}"
+        )
+    return previous, current, count, warning
+
+
+def apply_upbit_public_wallet_status(rows, market_tickers, chains, previous_pairs=None,\n                                     pending_pairs=None, pending_count=0):
     """Attach Upbit assets and per-asset advisory block states to mapped chains."""
     if not isinstance(rows, list):
         raise ValueError("업비트 공개 입출금 현황 데이터 형식이 올바르지 않습니다.")
@@ -1619,6 +1650,21 @@ def apply_upbit_public_wallet_status(rows, market_tickers, chains):
                     group["wallet_states"].add(str(wallet_state).lower())
     if active_market and not observed_pairs:
         raise ValueError("업비트 공개 입출금 현황과 상장 종목의 일치 항목이 없습니다.")
+    accepted_pairs, next_pending_pairs, next_pending_count, pair_notice = confirm_network_pair_snapshot(
+        "업비트", previous_pairs, observed_pairs, pending_pairs, pending_count
+    )
+    if pair_notice and next_pending_pairs is not None:
+        return {
+            "snapshot_accepted": False,
+            "observed_pairs": observed_pairs,
+            "accepted_pairs": accepted_pairs,
+            "pending_pairs": next_pending_pairs,
+            "pending_count": next_pending_count,
+            "snapshot_notice": pair_notice,
+        }
+    if pair_notice:
+        # A repeatedly confirmed large change is now eligible for atomic replacement.
+        observed_pairs = accepted_pairs
     # A partially rendered public page can still contain more than 100 rows.
     # Require broad coverage of the current market list before replacing the
     # last known-good mapping. Automated page discovery does not prove that the
@@ -1669,6 +1715,12 @@ def apply_upbit_public_wallet_status(rows, market_tickers, chains):
                 "source": "Upbit official public wallet-status page",
             }
     return {
+        "snapshot_accepted": True,
+        "observed_pairs": observed_pairs,
+        "accepted_pairs": accepted_pairs,
+        "pending_pairs": None,
+        "pending_count": 0,
+        "snapshot_notice": pair_notice,
         "asset_count": len(by_currency),
         "market_asset_count": len(market),
         "withdrawal_only_asset_count": len(withdrawal_only_assets),
@@ -2198,6 +2250,9 @@ class Monitor(threading.Thread):
         saved_market_snapshots = load_market_ticker_snapshots()
         previous_upbit_market_tickers = saved_market_snapshots.get("Upbit")
         previous_bithumb_market_tickers = saved_market_snapshots.get("Bithumb")
+        previous_upbit_network_pairs = None
+        pending_upbit_network_pairs = None
+        pending_upbit_network_pair_confirmations = 0
         pending_upbit_market_tickers = None
         pending_upbit_market_confirmations = 0
         pending_bithumb_market_tickers = None
@@ -2229,8 +2284,23 @@ class Monitor(threading.Thread):
                         if not upbit_market_ready:
                             raise ValueError("최신 업비트 상장 목록이 확인되지 않아 네트워크 매핑을 보류합니다.")
                         upbit_summary = apply_upbit_public_wallet_status(
-                            public_rows, upbit_market_tickers, self.chains
+                            public_rows, upbit_market_tickers, self.chains,
+                            previous_upbit_network_pairs,
+                            pending_upbit_network_pairs,
+                            pending_upbit_network_pair_confirmations,
                         )
+                        if not upbit_summary.get("snapshot_accepted", True):
+                            pending_upbit_network_pairs = set(upbit_summary["pending_pairs"])
+                            pending_upbit_network_pair_confirmations = upbit_summary["pending_count"]
+                            upbit_mapping_ready = False
+                            self.events.put(("info", None, upbit_summary["snapshot_notice"]))
+                            upbit_status_future = None
+                            continue
+                        previous_upbit_network_pairs = set(upbit_summary.get("observed_pairs", []))
+                        pending_upbit_network_pairs = None
+                        pending_upbit_network_pair_confirmations = 0
+                        if upbit_summary.get("snapshot_notice"):
+                            self.events.put(("info", None, upbit_summary["snapshot_notice"]))
                         upbit_mapping_ready = True
                         upbit_coverage_text = (
                             f"업비트 공식 페이지 {upbit_summary['asset_count']}개 자산 · "
