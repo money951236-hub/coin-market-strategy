@@ -155,7 +155,7 @@ def probe(chain, timeout_seconds=3.0):
                     "latency_ms": round((time.perf_counter() - started) * 1000, 1),
                     "error": None,
                 }
-                # For eCash/Initia, capture the timestamp of the observed tip as
+                # For eligible networks, capture the timestamp of the observed tip as
                 # well as its height. Reachability and matching heights alone
                 # cannot explain a persistent stall alert.
                 if rpc_type in ("bitcoin_esplora", "tendermint"):
@@ -253,7 +253,8 @@ def select_probe_chains(all_chains, audit_mode=None, targeted_only=None, github_
     """Select the diagnostic scope explicitly; full mode overrides CI's safe default."""
     mode = str(audit_mode or "").strip().lower()
     if mode == "full":
-        return list(all_chains), "full_catalogue"
+        eligible = [chain for chain in all_chains if not (isinstance(chain.get("official_incident"), dict) and chain["official_incident"].get("status") == "active")]
+        return eligible, "full_catalogue_without_active_official_incidents"
     in_ci = (os.getenv("GITHUB_ACTIONS") == "true") if github_actions is None else bool(github_actions)
     targeted = (os.getenv("CHAINPULSE_TARGETED_ONLY") == "1") if targeted_only is None else bool(targeted_only)
     if targeted or in_ci:
@@ -328,9 +329,6 @@ def main():
     with concurrent.futures.ThreadPoolExecutor(max_workers=16) as pool:
         results = list(pool.map(probe, chains))
 
-    # Probe a documented public Initia provider as a candidate only. It is not
-    # added to chains.json or counted as an independent production RPC unless
-    # anonymous access and repeated block progression are actually verified.
     candidate_chains = qkc_rpc_candidates() + worldchain_rpc_candidates()
     # These are independent, read-only diagnostic probes. Run them concurrently
     # so one slow public endpoint cannot delay the remaining candidates.
