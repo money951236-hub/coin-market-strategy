@@ -58,7 +58,8 @@
       "stall_multiplier": 3,
       "minimum_stall_seconds": 60,
       "rpc_endpoint_providers": {
-        "https://injective-rpc.publicnode.com": "publicnode_allnodes"
+        "https://injective-rpc.publicnode.com": "publicnode_allnodes",
+        "https://sentry.tm.mainnet.asia.injective.network": "injective_foundation"
       },
       "explorer_url": "https://explorer.injective.network"
     },
@@ -223,7 +224,8 @@
       "minimum_stall_seconds": 60,
       "expected_chain_id": 42161,
       "rpc_endpoint_providers": {
-        "https://arbitrum-one-rpc.publicnode.com": "publicnode_allnodes"
+        "https://arbitrum-one-rpc.publicnode.com": "publicnode_allnodes",
+        "https://arb1.arbitrum.io/rpc": "arbitrum_official"
       },
       "explorer_url": "https://arbiscan.io"
     },
@@ -265,7 +267,8 @@
       "minimum_stall_seconds": 60,
       "expected_chain_id": 43114,
       "rpc_endpoint_providers": {
-        "https://avalanche-c-chain-rpc.publicnode.com": "publicnode_allnodes"
+        "https://avalanche-c-chain-rpc.publicnode.com": "publicnode_allnodes",
+        "https://api.avax.network/ext/bc/C/rpc": "ava_labs"
       },
       "explorer_url": "https://routescan.io"
     },
