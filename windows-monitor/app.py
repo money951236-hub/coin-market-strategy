@@ -308,6 +308,19 @@ def format_exchange_ticker_display(chain, all_chains, upbit_ready=True, bithumb_
     return ", ".join(labels)
 
 
+def remove_ineligible_chain_rows(tree, rows, monitored_chain_ids, eligible_chain_ids):
+    """Hide rows for chains no longer in a validated exchange monitoring scope."""
+    monitored = set(monitored_chain_ids)
+    eligible = set(eligible_chain_ids)
+    removed = []
+    for chain_id, row_id in list(rows.items()):
+        if chain_id in monitored and chain_id not in eligible:
+            tree.delete(row_id)
+            rows.pop(chain_id, None)
+            removed.append(chain_id)
+    return removed
+
+
 def chain_row_sort_key(name, status):
     """Prioritize official incidents, then confirmed, suspected, and unconfirmed stalls."""
     label = str(status or "")
@@ -2373,6 +2386,10 @@ class Monitor(threading.Thread):
                     if now_mono >= chain_poll_schedule[key]:
                         eligible_chains.append(chain)
                         chain_poll_schedule[key] = now_mono + interval
+                self.events.put(("scope", {
+                    "monitored": [chain["chain_id"] for chain in self.chains],
+                    "eligible": [chain["chain_id"] for chain in eligible_chains],
+                }))
                 futures=[pool.submit(read_chain,self.client,c) for c in eligible_chains]
                 for future in as_completed(futures):
                     if self.stop.is_set(): break
@@ -3099,6 +3116,13 @@ class App:
                     continue
                 if kind=="unmapped_change":
                     messagebox.showwarning("ChainPulse · 새 미연결 네트워크 발견", detail, parent=self.root)
+                    continue
+                if kind=="scope":
+                    scope = detail or {}
+                    remove_ineligible_chain_rows(
+                        self.tree, self.rows,
+                        scope.get("monitored", []), scope.get("eligible", [])
+                    )
                     continue
                 if kind=="coverage":
                     coverage_text, unmapped_pairs = detail
