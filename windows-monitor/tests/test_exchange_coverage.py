@@ -203,6 +203,34 @@ class ExchangeCoverageAuditTests(unittest.TestCase):
         self.assertEqual(bbb["metadata_candidate_status"], "no_exact_contract_platform_match")
         self.assertIsNone(bbb["verified_chain_id"])
 
+    def test_name_conflict_discards_stale_metadata_candidates_in_report_and_review_queue(self):
+        markets = {"Upbit": [
+            {"market": "KRW-AAA", "english_name": "Example Token"},
+            {"market": "BTC-AAA", "english_name": "Another Asset"},
+        ]}
+        # Simulate a stale metadata artifact generated before the conflict appeared.
+        metadata = {"Upbit": [{
+            "ticker": "AAA",
+            "status": "metadata_candidate",
+            "metadata_coin_ids": ["example-token"],
+            "platform_chain_candidates": ["ethereum"],
+        }]}
+        report = build_coverage_report(
+            markets,
+            [{"chain_id": "ethereum", "tickers_affected": ["AAA"]}],
+            metadata,
+        )
+        row = report["exchanges"]["Upbit"]["assets"][0]
+        self.assertEqual(row["status"], "requires_manual_review_due_to_ticker_name_conflict")
+        self.assertEqual(row["metadata_candidate_status"], "exchange_asset_name_conflict_unresolved")
+        self.assertEqual(row["metadata_coin_ids"], [])
+        self.assertEqual(row["metadata_candidate_chain_ids"], [])
+        queue = build_exchange_network_review_queue(report)["Upbit"]
+        self.assertEqual(queue["name_conflict_count"], 1)
+        self.assertEqual(queue["items"][0]["metadata_candidate_chain_ids"], [])
+        self.assertEqual(queue["items"][0]["metadata_coin_ids"], [])
+        self.assertIsNone(queue["items"][0]["verified_chain_id"])
+
     def test_does_not_assign_any_chain_for_unmapped_ticker(self):
         report = build_coverage_report(
             {"Bithumb": [{"market": "KRW-NEWCOIN"}]},
