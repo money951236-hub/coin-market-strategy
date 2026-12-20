@@ -133,6 +133,41 @@ class SiaTipTimestampTests(unittest.TestCase):
         )
 
 
+    def test_official_sia_explored_api_reads_consensus_tip_height(self):
+        client = FakeClient(get_response=FakeResponse({"height": 606951, "id": "tip-id"}))
+        self.assertEqual(
+            app.rpc_height(client, "sia_explored_api", "https://api.sia.tech/explored"),
+            606951,
+        )
+        self.assertEqual(
+            client.last_get_args[0],
+            "https://api.sia.tech/explored/consensus/tip",
+        )
+
+    def test_official_sia_explored_api_reads_block_timestamp(self):
+        responses = [
+            FakeResponse({"height": 606951, "id": "abc123"}),
+            FakeResponse({"timestamp": "2026-12-20T13:13:10Z"}),
+        ]
+        class SequenceClient:
+            def __init__(self):
+                self.calls = []
+            def get(self, url, **kwargs):
+                self.calls.append(url)
+                return responses.pop(0)
+        client = SequenceClient()
+        result = app.rpc_latest_block_timestamp(
+            client,
+            {"rpc_type": "sia_explored_api", "rpc_endpoints": ["https://api.sia.tech/explored"]},
+            606951,
+        )
+        self.assertEqual(result, 1797772390.0)
+        self.assertEqual(client.calls, [
+            "https://api.sia.tech/explored/consensus/tip/606951",
+            "https://api.sia.tech/explored/blocks/abc123",
+        ])
+
+
 class RpcAdapterTests(unittest.TestCase):
     def test_tendermint_validates_configured_network_identity(self):
         payload = {
@@ -529,7 +564,7 @@ class ChainConfigTests(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         supported = {"evm", "quarkchain_root", "ardor_status", "tendermint", "solana", "sui_graphql", "aptos", "tezos",
                      "algorand", "cardano", "substrate", "bitcoin_esplora",
-                     "tron", "xrpl", "near", "stellar_horizon", "stellar_soroban", "hedera_mirror", "vechain_rest", "dogecoin_jsonrpc", "dogecoin_blockcypher", "bch_bitcore", "bch_biggestfan", "bch_blockchair", "qtum_info", "wax_get_info", "steem_dynamic_properties", "waves_height", "iost_chain_info", "aelf_block_height", "ckb_tip", "hive_dynamic_properties", "ontology", "neo_jsonrpc", "multiversx_status", "arweave_info", "filecoin_chain_head", "stacks_info", "iota_checkpoint", "starknet_block", "ton_masterchain", "antelope_info", "bitcoin_jsonrpc", "casper_jsonrpc", "mina_graphql", "ark_public_api", "ardor_status", "sia_explorer_tip", "icp_subnet_blocks", "canton_latest_round", "payprotocol_blockheight", "luniverse_evm", "explorer_getblockcount"}
+                     "tron", "xrpl", "near", "stellar_horizon", "stellar_soroban", "hedera_mirror", "vechain_rest", "dogecoin_jsonrpc", "dogecoin_blockcypher", "bch_bitcore", "bch_biggestfan", "bch_blockchair", "qtum_info", "wax_get_info", "steem_dynamic_properties", "waves_height", "iost_chain_info", "aelf_block_height", "ckb_tip", "hive_dynamic_properties", "ontology", "neo_jsonrpc", "multiversx_status", "arweave_info", "filecoin_chain_head", "stacks_info", "iota_checkpoint", "starknet_block", "ton_masterchain", "antelope_info", "bitcoin_jsonrpc", "casper_jsonrpc", "mina_graphql", "ark_public_api", "ardor_status", "sia_explorer_tip", "sia_explored_api", "icp_subnet_blocks", "canton_latest_round", "payprotocol_blockheight", "luniverse_evm", "explorer_getblockcount"}
         self.assertTrue(all(chain["rpc_type"] in supported for chain in chains))
         self.assertTrue(all(chain.get("rpc_endpoints") for chain in chains))
         self.assertTrue(all(float(chain.get("stall_multiplier", 0)) > 0 for chain in chains))
