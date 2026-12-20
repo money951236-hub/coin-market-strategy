@@ -341,8 +341,10 @@ def main():
     # and compare both endpoint heights across the full observation window.
     progression = {}
     target_chains = [c for c in chains if c.get("chain_id") == "ecash" or c.get("chain_id", "").startswith("qkc_")] + candidate_chains
-    # Reuse the initial snapshot above as sample 0, then take two 30-second
-    # rechecks. This makes the reported three-sample / ~60-second window real.
+    # Reuse the initial snapshot above as sample 0. eCash averages about
+    # ten minutes per block, so 30-second rechecks are not meaningful there:
+    # take two five-minute rechecks (about a ten-minute total window).
+    # Faster QKC / diagnostic candidate networks retain 30-second rechecks.
     for chain, endpoints in results + candidate_initial_results:
         if not is_progression_target(chain.get("chain_id", "")):
             continue
@@ -356,21 +358,40 @@ def main():
             "height_consensus": app.summarize_rpc_endpoint_heights(endpoints),
             "endpoints": endpoints,
         })
+
+    ecash_chains = [c for c in target_chains if c.get("chain_id") == "ecash"]
+    fast_targets = [c for c in target_chains if c.get("chain_id") != "ecash"]
     for sample_number in (1, 2):
-        time.sleep(30)
-        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
-            sampled = list(pool.map(probe, target_chains))
-        for chain, endpoints in sampled:
-            observed_at = max(
-                (r.get("sampled_at_utc") for r in endpoints if r.get("sampled_at_utc")),
-                default=datetime.now(timezone.utc).isoformat(),
-            )
-            progression.setdefault(chain["chain_id"], []).append({
-                "sample_number": sample_number,
-                "sampled_at_utc": observed_at,
-                "height_consensus": app.summarize_rpc_endpoint_heights(endpoints),
-                "endpoints": endpoints,
-            })
+        if ecash_chains:
+            time.sleep(300)
+            with concurrent.futures.ThreadPoolExecutor(max_workers=len(ecash_chains)) as pool:
+                sampled = list(pool.map(probe, ecash_chains))
+            for chain, endpoints in sampled:
+                observed_at = max(
+                    (r.get("sampled_at_utc") for r in endpoints if r.get("sampled_at_utc")),
+                    default=datetime.now(timezone.utc).isoformat(),
+                )
+                progression.setdefault(chain["chain_id"], []).append({
+                    "sample_number": sample_number,
+                    "sampled_at_utc": observed_at,
+                    "height_consensus": app.summarize_rpc_endpoint_heights(endpoints),
+                    "endpoints": endpoints,
+                })
+        if fast_targets:
+            time.sleep(30)
+            with concurrent.futures.ThreadPoolExecutor(max_workers=len(fast_targets)) as pool:
+                sampled = list(pool.map(probe, fast_targets))
+            for chain, endpoints in sampled:
+                observed_at = max(
+                    (r.get("sampled_at_utc") for r in endpoints if r.get("sampled_at_utc")),
+                    default=datetime.now(timezone.utc).isoformat(),
+                )
+                progression.setdefault(chain["chain_id"], []).append({
+                    "sample_number": sample_number,
+                    "sampled_at_utc": observed_at,
+                    "height_consensus": app.summarize_rpc_endpoint_heights(endpoints),
+                    "endpoints": endpoints,
+                })
 
     all_sample_times = [
         datetime.fromisoformat(sample["sampled_at_utc"])
@@ -402,7 +423,7 @@ def main():
         "networks": [],
         "targeted_progression_observations": {
             "observation_window_seconds": round(actual_observation_window, 1),
-            "meaning": "Three snapshots per chain (initial snapshot plus two 30-second rechecks); observation_window_seconds is measured from actual sample timestamps. Stable heights over this short window do not alone prove a halt; height increases prove observed progression.",
+            "meaning": "Three snapshots per chain. eCash uses two five-minute rechecks (about ten minutes total) because its average block interval is about ten minutes; faster QKC and diagnostic candidates use two 30-second rechecks. observation_window_seconds is measured from actual sample timestamps. Stable heights alone do not prove a halt; height increases prove observed progression.",
             "chains": progression,
         },
         "unconfigured_provider_candidates": [{
@@ -506,7 +527,7 @@ def main():
               f"Bithumb network mapping: {len(bithumb_mapped)}/{len(bithumb_mapping)} network identifiers mapped; "
               f"{len(bithumb_single_mapped)} single-chain + {len(bithumb_family_mapped)} network-family mappings; "
               f"{len(bithumb_unmapped)} truly unmapped.", "",
-              f"Targeted eCash/QuarkChain progression snapshots: 3 samples; measured window {actual_observation_window:.1f} seconds.", "",
+              f"Targeted eCash/QuarkChain progression snapshots: 3 samples; measured window {actual_observation_window:.1f} seconds (eCash rechecks every 5 minutes).", "",
               "Detailed endpoint report: live_rpc_report.json"]
     summary = "\n".join(lines) + "\n"
     print(summary)
