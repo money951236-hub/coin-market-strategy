@@ -227,18 +227,30 @@ def normalize_name(value):
 
 
 def build_metadata_candidates(exchange_markets, coinpaprika_coins, contracts_by_coin):
-    """Match exchange asset name+symbol to public contract data; candidates only."""
+    """Match exact asset name+symbol; conflicting exchange names remain unresolved."""
     result = {}
     for exchange, markets in exchange_markets.items():
-        unique = {}
+        names_by_ticker = defaultdict(dict)
         for item in markets:
             market = str(item.get("market", "")).strip().upper()
             ticker = market.split("-", 1)[-1] if market else ""
-            name = item.get("english_name") or ""
-            if ticker:
-                unique[ticker] = name
+            name = str(item.get("english_name") or "").strip()
+            if ticker and name:
+                names_by_ticker[ticker][normalize_name(name)] = name
         rows = []
-        for ticker, name in sorted(unique.items()):
+        for ticker, named in sorted(names_by_ticker.items()):
+            names = sorted(named.values())
+            if len(names) != 1:
+                rows.append({
+                    "ticker": ticker,
+                    "exchange_asset_name": "",
+                    "exchange_asset_names": names,
+                    "metadata_coin_ids": [],
+                    "platform_chain_candidates": [],
+                    "status": "exchange_asset_name_conflict_unresolved",
+                })
+                continue
+            name = names[0]
             exact = [
                 coin for coin in coinpaprika_coins
                 if str(coin.get("symbol", "")).upper() == ticker
