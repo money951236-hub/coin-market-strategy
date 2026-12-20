@@ -448,5 +448,20 @@ class ActivityDependentBlockGenerationTests(unittest.TestCase):
     def test_ordinary_chain_does_not_use_activity_gate(self):
         self.assertIsNone(app.activity_dependent_blocking_reason({"avg_block_time": 600}))
 
+
+class SlowBlockProgressionCoverageTests(unittest.TestCase):
+    def test_pow_chains_with_long_block_intervals_receive_repeated_progression_samples(self):
+        import live_rpc_smoke
+        for chain_id in ("ecash", "siacoin", "bsv"):
+            with self.subTest(chain_id=chain_id):
+                self.assertTrue(live_rpc_smoke.is_progression_target(chain_id))
+
+    def test_fast_and_diagnostic_networks_keep_their_existing_progression_coverage(self):
+        import live_rpc_smoke
+        for chain_id in ("qkc_root", "worldchain_thirdweb_candidate"):
+            with self.subTest(chain_id=chain_id):
+                self.assertTrue(live_rpc_smoke.is_progression_target(chain_id))
+
+
 if __name__ == "__main__":
     unittest.main()
