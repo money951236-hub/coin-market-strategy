@@ -71,20 +71,6 @@ jobs:
           name: ChainPulse-Bithumb-Network-Info-Probe
           path: windows-monitor/bithumb_network_info_probe.json
           if-no-files-found: warn
-      - name: Probe configured RPC endpoints and repeated block progression
-        continue-on-error: true
-        timeout-minutes: 12
-        env:
-          CHAINPULSE_RPC_AUDIT_MODE: "full"
-        run: |
-          python windows-monitor/tests/live_rpc_smoke.py
-      - name: Upload live RPC diagnostic report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ChainPulse-Live-RPC-Report
-          path: windows-monitor/live_rpc_report.json
-          if-no-files-found: warn
       - name: Audit current Upbit and Bithumb listings
         continue-on-error: true
         timeout-minutes: 3
@@ -111,5 +97,20 @@ jobs:
         with:
           name: ChainPulse-Upbit-Public-Page-Probe
           path: windows-monitor/upbit_public_page_probe.json
+          if-no-files-found: warn
+
+      - name: Probe configured RPC endpoints and repeated block progression
+        continue-on-error: true
+        timeout-minutes: 12
+        env:
+          CHAINPULSE_RPC_AUDIT_MODE: "full"
+        run: |
+          python windows-monitor/tests/live_rpc_smoke.py
+      - name: Upload live RPC diagnostic report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChainPulse-Live-RPC-Report
+          path: windows-monitor/live_rpc_report.json
           if-no-files-found: warn
 
