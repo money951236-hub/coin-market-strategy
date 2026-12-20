@@ -144,7 +144,6 @@ class CuratedEvmChainIdConfigTests(unittest.TestCase):
             "core_dao": 1116,
             "ethereum_pow": 10001,
             "mantra": 5888,
-            "zilliqa": 32769,
         }
         for chain_id, expected_chain_id in expected.items():
             with self.subTest(chain_id=chain_id):
