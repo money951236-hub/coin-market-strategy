@@ -1120,7 +1120,8 @@
       "expected_chain_id": 480,
       "confidence_note": "Chain ID 480 verified and block progression observed across three samples on thirdweb and dRPC on 2026-12-17 UTC. Runtime verifies chain ID before each height read; public RPC providers may still fail independently.",
       "rpc_endpoint_providers": {
-        "https://worldchain.drpc.org": "drpc_gateway"
+        "https://worldchain.drpc.org": "drpc_gateway",
+        "https://480.rpc.thirdweb.com": "thirdweb"
       },
       "explorer_url": "https://worldchain-mainnet.explorer.alchemy.com"
     },
