@@ -457,6 +457,19 @@ class BithumbCoverageValidationTests(unittest.TestCase):
         self.assertEqual(result["market_asset_count"], 2)
         self.assertEqual(result["market_coverage_ratio"], 1.0)
 
+    def test_exact_95_percent_market_coverage_is_accepted(self):
+        chains = [{"chain_id": "ethereum", "ticker": "ETH"}]
+        market = {f"COIN{i}" for i in range(100)}
+        payload = {
+            "status": "0000",
+            "data": [{"currency": f"COIN{i}", "net_type": "ETH"} for i in range(95)],
+        }
+        result = app.apply_bithumb_asset_networks(payload, chains, market)
+        self.assertEqual(result["asset_count"], 95)
+        self.assertEqual(result["market_asset_count"], 100)
+        self.assertEqual(result["market_coverage_ratio"], 0.95)
+        self.assertEqual(chains[0]["bithumb_assets"], market.intersection({f"COIN{i}" for i in range(95)}))
+
     def test_rows_without_network_identifier_do_not_count_as_market_coverage(self):
         chains = [
             {"chain_id": "ethereum", "ticker": "ETH", "bithumb_assets": {"OLD"}},
