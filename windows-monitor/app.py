@@ -1554,8 +1554,10 @@ def confirm_network_pair_snapshot(exchange, previous_pairs, current_pairs,
                 for t, n in (previous_pairs or set()) if str(t).strip() and str(n).strip()}
     if not previous:
         return current, None, 0, None
+    removed = previous - current
     retention = len(current & previous) / max(1, len(previous))
-    if retention > float(minimum_retention_ratio):
+    # Even a single missing network row is held for repeated confirmation.
+    if not removed:
         return current, None, 0, None
     if pending_pairs is not None and current == set(pending_pairs):
         count = int(pending_count) + 1
