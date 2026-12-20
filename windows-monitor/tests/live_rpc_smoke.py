@@ -158,7 +158,7 @@ def probe(chain, timeout_seconds=3.0):
                 # For eligible networks, capture the timestamp of the observed tip as
                 # well as its height. Reachability and matching heights alone
                 # cannot explain a persistent stall alert.
-                if rpc_type in ("bitcoin_esplora", "bitcoin_jsonrpc", "tendermint"):
+                if rpc_type in ("bitcoin_esplora", "bitcoin_jsonrpc", "tendermint", "sia_explorer_tip"):
                     timestamp_chain = {
                         "rpc_type": rpc_type,
                         "rpc_endpoints": [endpoint],
