@@ -100,6 +100,38 @@ class ChainRowDisplayTests(unittest.TestCase):
                  "upbit_assets": {"BTC"}, "bithumb_assets": set()}
         self.assertEqual(app.format_exchange_ticker_display(chain, [chain]), "BTC")
 
+    def test_ineligible_chain_rows_are_removed_but_unrelated_rows_remain(self):
+        class FakeTree:
+            def __init__(self):
+                self.deleted = []
+            def delete(self, row_id):
+                self.deleted.append(row_id)
+
+        tree = FakeTree()
+        rows = {"bitcoin": "row-btc", "iost": "row-iost", "manual": "row-manual"}
+        removed = app.remove_ineligible_chain_rows(
+            tree, rows,
+            monitored_chain_ids={"bitcoin", "iost"},
+            eligible_chain_ids={"bitcoin"},
+        )
+        self.assertEqual(removed, ["iost"])
+        self.assertEqual(tree.deleted, ["row-iost"])
+        self.assertEqual(rows, {"bitcoin": "row-btc", "manual": "row-manual"})
+
+    def test_ineligible_row_removal_does_not_touch_eligible_or_unmonitored_rows(self):
+        class FakeTree:
+            def delete(self, row_id):
+                raise AssertionError("unexpected row deletion")
+
+        rows = {"bitcoin": "row-btc", "manual": "row-manual"}
+        removed = app.remove_ineligible_chain_rows(
+            FakeTree(), rows,
+            monitored_chain_ids={"bitcoin"},
+            eligible_chain_ids={"bitcoin"},
+        )
+        self.assertEqual(removed, [])
+        self.assertEqual(rows, {"bitcoin": "row-btc", "manual": "row-manual"})
+
     def test_dismissing_halt_popup_only_hides_it(self):
         class FakeWindow:
             def __init__(self):
