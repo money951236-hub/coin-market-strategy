@@ -535,7 +535,7 @@ def main():
         "networks": [],
         "targeted_progression_observations": {
             "observation_window_seconds": round(actual_observation_window, 1),
-            "meaning": "Three snapshots per chain. eCash uses two five-minute rechecks (about ten minutes total) because its average block interval is about ten minutes; faster QKC and diagnostic candidates use two 30-second rechecks. observation_window_seconds is measured from actual sample timestamps. Stable heights alone do not prove a halt; height increases prove observed progression.",
+            "meaning": "Three snapshots per chain. eCash, Siacoin, and Bitcoin SV use two five-minute rechecks (about ten minutes total) because their average block intervals are about ten minutes; faster QKC and diagnostic candidates use two 30-second rechecks. observation_window_seconds is measured from actual sample timestamps. Stable heights alone do not prove a halt; height increases prove observed progression.",
             "chains": progression,
             "per_network_summary": progression_summaries,
         },
@@ -640,7 +640,7 @@ def main():
               f"Bithumb network mapping: {len(bithumb_mapped)}/{len(bithumb_mapping)} network identifiers mapped; "
               f"{len(bithumb_single_mapped)} single-chain + {len(bithumb_family_mapped)} network-family mappings; "
               f"{len(bithumb_unmapped)} truly unmapped.", "",
-              f"Targeted eCash/QuarkChain progression snapshots: 3 samples; measured window {actual_observation_window:.1f} seconds (eCash rechecks every 5 minutes).", "",
+              f"Targeted slow-PoW (eCash/Siacoin/Bitcoin SV) and faster diagnostic progression snapshots: 3 samples; slow-PoW chains rechecked every 5 minutes; measured window {actual_observation_window:.1f} seconds.", "",
               "Detailed endpoint report: live_rpc_report.json"]
     summary = "\n".join(lines) + "\n"
     print(summary)
