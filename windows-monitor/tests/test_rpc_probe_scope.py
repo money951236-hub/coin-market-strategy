@@ -28,7 +28,7 @@ class ProbeScopeTests(unittest.TestCase):
         self.assertEqual(scope, "targeted_progression_subset")
         self.assertEqual(
             [chain["chain_id"] for chain in selected],
-            ["ecash", "initia", "qkc_root", "qkc_shard_0"],
+            ["ecash", "qkc_root", "qkc_shard_0"],
         )
 
     def test_local_default_is_full_catalogue(self):
