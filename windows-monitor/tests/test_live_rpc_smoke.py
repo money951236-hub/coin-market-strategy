@@ -121,6 +121,37 @@ class BitcoinSvTipTimestampProbeTests(unittest.TestCase):
 
 
 
+
+
+class SiaTipTimestampProbeTests(unittest.TestCase):
+    def test_sia_explorer_progression_probe_captures_tip_timestamp(self):
+        class FakeClient:
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+
+        chain = {
+            "chain_id": "siacoin",
+            "name": "Sia Mainnet",
+            "ticker": "SC",
+            "rpc_type": "sia_explorer_tip",
+            "rpc_endpoints": ["https://api.siascan.com"],
+        }
+        with (
+            patch.object(live_rpc_smoke.httpx, "Client", return_value=FakeClient()),
+            patch.object(live_rpc_smoke.app, "rpc_height", return_value=606951),
+            patch.object(live_rpc_smoke.app, "rpc_latest_block_timestamp", return_value=1797772390.0) as tip_probe,
+        ):
+            _, endpoints = live_rpc_smoke.probe(chain)
+
+        self.assertTrue(endpoints[0]["ok"])
+        self.assertEqual(endpoints[0]["height"], "606951")
+        self.assertEqual(endpoints[0]["tip_timestamp_utc"], "2026-12-20T13:13:10+00:00")
+        self.assertGreaterEqual(endpoints[0]["tip_age_seconds"], 0)
+        self.assertEqual(tip_probe.call_args.args[1]["rpc_type"], "sia_explorer_tip")
+
+
 class EvmChainIdentityProbeTests(unittest.TestCase):
     class FakeIdentityResponse:
         status_code = 200
