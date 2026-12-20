@@ -1115,10 +1115,18 @@ def dismiss_halt_window(window):
 
 
 def rpc_endpoint_provider_identity(endpoint, label):
-    """Return an operator identity only for labels whose host domain is documented."""
+    """Return an operator identity only for secure, credential-free documented endpoints."""
     try:
-        host = (urlparse(endpoint).hostname or "").lower().rstrip(".")
+        parsed = urlparse(endpoint)
+        # Plain HTTP or embedded credentials can represent an insecure proxy or
+        # a user-specific gateway; neither is sufficient evidence of operator independence.
+        if parsed.scheme != "https" or not parsed.netloc or parsed.username or parsed.password:
+            return None
+        host = (parsed.hostname or "").lower().rstrip(".")
+        _ = parsed.port  # Reject malformed ports rather than accepting ambiguous URLs.
     except (TypeError, ValueError):
+        return None
+    if not host:
         return None
     if label == "publicnode_allnodes" and host.endswith(".publicnode.com"):
         return "allnodes"
