@@ -1574,7 +1574,8 @@ def confirm_network_pair_snapshot(exchange, previous_pairs, current_pairs,
     return previous, current, count, warning
 
 
-def apply_upbit_public_wallet_status(rows, market_tickers, chains, previous_pairs=None,\n                                     pending_pairs=None, pending_count=0):
+def apply_upbit_public_wallet_status(rows, market_tickers, chains, previous_pairs=None,
+                                     pending_pairs=None, pending_count=0):
     """Attach Upbit assets and per-asset advisory block states to mapped chains."""
     if not isinstance(rows, list):
         raise ValueError("업비트 공개 입출금 현황 데이터 형식이 올바르지 않습니다.")
