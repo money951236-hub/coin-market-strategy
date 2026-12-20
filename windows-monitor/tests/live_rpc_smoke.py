@@ -317,6 +317,73 @@ def qkc_rpc_candidates():
     } for shard in range(8)]
 
 
+
+def summarize_progression_samples(samples):
+    """Summarize real per-network observation duration, heights, and RPC failures."""
+    ordered = sorted(samples, key=lambda sample: sample.get("sample_number", 0))
+    if not ordered:
+        return {
+            "sample_count": 0, "observed_window_seconds": 0.0,
+            "initial_height": None, "final_height": None,
+            "height_progressed": None, "rpc_failures": 0,
+            "credential_skips": 0, "endpoints": {},
+        }
+
+    def as_height(value):
+        try:
+            return int(str(value))
+        except (TypeError, ValueError):
+            return None
+
+    times = [
+        datetime.fromisoformat(sample["sampled_at_utc"])
+        for sample in ordered if sample.get("sampled_at_utc")
+    ]
+    window = (max(times) - min(times)).total_seconds() if len(times) >= 2 else 0.0
+    endpoint_samples = {}
+    for sample in ordered:
+        for endpoint in sample.get("endpoints", []):
+            host = urlparse(endpoint.get("endpoint", "")).hostname or "unknown-endpoint"
+            endpoint_samples.setdefault(host, []).append(endpoint)
+
+    endpoint_summary = {}
+    for host, observations in endpoint_samples.items():
+        valid = [as_height(item.get("height")) for item in observations if item.get("ok")]
+        valid = [height for height in valid if height is not None]
+        progressed = (valid[-1] > valid[0]) if len(valid) >= 2 else None
+        endpoint_summary[host] = {
+            "initial_height": valid[0] if valid else None,
+            "final_height": valid[-1] if valid else None,
+            "height_progressed": progressed,
+            "rpc_failures": sum(
+                1 for item in observations
+                if not item.get("ok") and not item.get("skipped")
+            ),
+            "credential_skips": sum(1 for item in observations if item.get("skipped")),
+        }
+
+    first_consensus = ordered[0].get("height_consensus", {})
+    last_consensus = ordered[-1].get("height_consensus", {})
+    first_height = first_consensus.get("latest_height")
+    last_height = last_consensus.get("latest_height")
+    comparable = first_height is not None and last_height is not None
+    progressed_values = [
+        item["height_progressed"] for item in endpoint_summary.values()
+        if item["height_progressed"] is not None
+    ]
+    return {
+        "sample_count": len(ordered),
+        "observed_window_seconds": round(window, 1),
+        "initial_height": first_height,
+        "final_height": last_height,
+        "height_progressed": any(progressed_values) if progressed_values else (
+            (int(last_height) > int(first_height)) if comparable else None
+        ),
+        "rpc_failures": sum(item["rpc_failures"] for item in endpoint_summary.values()),
+        "credential_skips": sum(item["credential_skips"] for item in endpoint_summary.values()),
+        "endpoints": endpoint_summary,
+    }
+
 def main():
     config = json.loads((ROOT / "chains.json").read_text(encoding="utf-8"))
     all_chains = config["chains"]
@@ -405,6 +472,10 @@ def main():
         samples[-1]["observed_window_seconds"] = (
             max(times) - min(times)
         ).total_seconds() if len(times) >= 2 else 0
+    progression_summaries = {
+        chain_id: summarize_progression_samples(samples)
+        for chain_id, samples in progression.items()
+    }
 
     bithumb_network_info = probe_bithumb_network_info()
     bithumb_catalog = bithumb_network_info.get("network_catalog", [])
@@ -424,7 +495,7 @@ def main():
         "targeted_progression_observations": {
             "observation_window_seconds": round(actual_observation_window, 1),
             "meaning": "Three snapshots per chain. eCash uses two five-minute rechecks (about ten minutes total) because its average block interval is about ten minutes; faster QKC and diagnostic candidates use two 30-second rechecks. observation_window_seconds is measured from actual sample timestamps. Stable heights alone do not prove a halt; height increases prove observed progression.",
-            "chains": progression,
+            "chains": progression,\n            "per_network_summary": progression_summaries,
         },
         "unconfigured_provider_candidates": [{
             "chain_id": candidate["chain_id"],
