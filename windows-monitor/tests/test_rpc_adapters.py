@@ -142,11 +142,11 @@ class RpcAdapterTests(unittest.TestCase):
         self.assertEqual(app.rpc_height(client, "evm", "https://api.zilliqa.com"), 4660)
         self.assertEqual(client.last_post_kwargs["json"]["method"], "eth_blockNumber")
 
-    def test_zilliqa_net_type_is_exact(self):
+    def test_delisted_zil_net_type_is_not_resolved(self):
         config_path = Path(__file__).resolve().parents[1] / "chains.json"
         chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
         resolved = app.resolve_exchange_network({"currency":"unrelated-token","net_type":"ZIL"}, chains)
-        self.assertEqual(resolved["chain_id"], "zilliqa")
+        self.assertIsNone(resolved)
 
     def test_ckb_tip_block_number_hex(self):
         client = FakeClient(post_response=FakeResponse({"result":"0x2cb4","id":1}))
