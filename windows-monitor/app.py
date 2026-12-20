@@ -688,6 +688,15 @@ def rpc_height(client, kind, url, headers=None, expected_chain_id=None, expected
         if height is None:
             raise ValueError(f"Sia explorer tip response missing height: {str(payload)[:180]}")
         return require_nonnegative_integer(height, field="RPC block height")
+    if kind == "sia_explored_api":
+        r = client.get(url.rstrip("/") + "/consensus/tip")
+        r.raise_for_status()
+        payload = r.json()
+        index = payload.get("index", payload) if isinstance(payload, dict) else {}
+        height = index.get("height") if isinstance(index, dict) else None
+        if height is None:
+            raise ValueError(f"Sia explored API consensus tip missing height: {str(payload)[:180]}")
+        return require_nonnegative_integer(height, field="RPC block height")
     if kind == "ark_public_api":
         r = client.get(url.rstrip("/") + "/blockchain", headers={"Content-Type":"application/json"})
         r.raise_for_status()
@@ -995,8 +1004,9 @@ def rpc_latest_block_timestamp(client, chain, height):
                 response = client.get(endpoint.rstrip("/") + f"/block/height/{int(height)}")
                 response.raise_for_status()
                 raw_time = response.json().get("timestamp")
-            elif kind == "sia_explorer_tip":
-                # SiaScan exposes the chain index at a height, then the block
+            elif kind in ("sia_explorer_tip", "sia_explored_api"):
+                # SiaScan and the official explored API expose the chain index
+                # at a height, then the block record by ID.
                 # record by ID. Use the block's own timestamp, not an explorer
                 # cache's wall-clock update time.
                 tip_response = client.get(
