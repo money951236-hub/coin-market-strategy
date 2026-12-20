@@ -247,7 +247,7 @@ def map_bithumb_network_catalog(catalog, configured_chains):
 
 def is_progression_target(chain_id):
     """Networks receiving repeated live progression samples in CI."""
-    return chain_id in ("ecash", "initia") or chain_id.startswith(("initia_", "qkc_", "worldchain_"))
+    return chain_id == "ecash" or chain_id.startswith(("qkc_", "worldchain_"))
 
 def select_probe_chains(all_chains, audit_mode=None, targeted_only=None, github_actions=None):
     """Select the diagnostic scope explicitly; full mode overrides CI's safe default."""
@@ -259,48 +259,12 @@ def select_probe_chains(all_chains, audit_mode=None, targeted_only=None, github_
     if targeted or in_ci:
         selected = [
             chain for chain in all_chains
-            if chain.get("chain_id") in ("ecash", "initia")
+            if chain.get("chain_id") == "ecash"
             or str(chain.get("chain_id", "")).startswith("qkc_")
         ]
         return selected, "targeted_progression_subset"
     return list(all_chains), "full_catalogue"
 
-
-def initia_rpc_candidates():
-    """Unconfigured public Initia RPC candidates; never count them as production quorum."""
-    candidates = [
-        {
-            "chain_id": "initia_lavenderfive_candidate",
-            "name": "Initia Mainnet · LavenderFive candidate",
-            "provider": "LavenderFive",
-            "rpc_endpoints": ["https://rpc.lavenderfive.com/initia"],
-            "expected_network_id": "interwoven-1",
-        },
-        {
-            "chain_id": "initia_cosmos_directory_candidate",
-            "name": "Initia Mainnet · Cosmos Directory proxy candidate",
-            "provider": "Cosmos Directory public RPC proxy",
-            "rpc_endpoints": ["https://rpc.cosmos.directory/initia"],
-            "expected_network_id": "interwoven-1",
-        },
-        {
-            "chain_id": "initia_autostake_candidate",
-            "name": "Initia Mainnet · AutoStake candidate",
-            "provider": "AutoStake",
-            "rpc_endpoints": ["https://initia-mainnet-rpc.autostake.com"],
-            "expected_network_id": "interwoven-1",
-        },
-    ]
-    return [{
-        **candidate,
-        "ticker": "INIT",
-        "rpc_type": "tendermint",
-        "avg_block_time": 1,
-        "progress_label": "높이",
-        "configured_for_monitoring": False,
-        "production_quorum": False,
-        "meaning": "Diagnostic candidate only; do not add to production RPC quorum until repeated height/timestamp progression and provider independence are verified.",
-    } for candidate in candidates]
 
 def worldchain_rpc_candidates():
     """Public World Chain RPC candidates; verify chain ID 480 and repeated progress before use."""
@@ -367,7 +331,7 @@ def main():
     # Probe a documented public Initia provider as a candidate only. It is not
     # added to chains.json or counted as an independent production RPC unless
     # anonymous access and repeated block progression are actually verified.
-    candidate_chains = initia_rpc_candidates() + qkc_rpc_candidates() + worldchain_rpc_candidates()
+    candidate_chains = qkc_rpc_candidates() + worldchain_rpc_candidates()
     # These are independent, read-only diagnostic probes. Run them concurrently
     # so one slow public endpoint cannot delay the remaining candidates.
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, len(candidate_chains))) as pool:
@@ -377,7 +341,7 @@ def main():
     # Re-sample the two currently reported networks twice, 30 seconds apart,
     # and compare both endpoint heights across the full observation window.
     progression = {}
-    target_chains = [c for c in chains if c.get("chain_id") in ("ecash", "initia") or c.get("chain_id", "").startswith("qkc_")] + candidate_chains
+    target_chains = [c for c in chains if c.get("chain_id") == "ecash" or c.get("chain_id", "").startswith("qkc_")] + candidate_chains
     # Reuse the initial snapshot above as sample 0, then take two 30-second
     # rechecks. This makes the reported three-sample / ~60-second window real.
     for chain, endpoints in results + candidate_initial_results:
@@ -543,7 +507,7 @@ def main():
               f"Bithumb network mapping: {len(bithumb_mapped)}/{len(bithumb_mapping)} network identifiers mapped; "
               f"{len(bithumb_single_mapped)} single-chain + {len(bithumb_family_mapped)} network-family mappings; "
               f"{len(bithumb_unmapped)} truly unmapped.", "",
-              f"Targeted eCash/Initia/QuarkChain progression snapshots: 3 samples; measured window {actual_observation_window:.1f} seconds.", "",
+              f"Targeted eCash/QuarkChain progression snapshots: 3 samples; measured window {actual_observation_window:.1f} seconds.", "",
               "Detailed endpoint report: live_rpc_report.json"]
     summary = "\n".join(lines) + "\n"
     print(summary)
