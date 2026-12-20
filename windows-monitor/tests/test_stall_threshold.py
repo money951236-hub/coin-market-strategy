@@ -428,3 +428,19 @@ class ChainHeightPersistenceTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ActivityDependentBlockGenerationTests(unittest.TestCase):
+    def test_activity_dependent_chain_suppresses_stall_alerts_without_activity_probe(self):
+        chain = {"activity_dependent_block_generation": True, "activity_probe_configured": False}
+        self.assertEqual(
+            app.activity_dependent_blocking_reason(chain),
+            "거래활동 확인 불가 · 블록 미생성만으로 중단 판정하지 않음",
+        )
+
+    def test_activity_dependent_chain_can_be_enabled_after_activity_probe_is_verified(self):
+        chain = {"activity_dependent_block_generation": True, "activity_probe_configured": True}
+        self.assertIsNone(app.activity_dependent_blocking_reason(chain))
+
+    def test_ordinary_chain_does_not_use_activity_gate(self):
+        self.assertIsNone(app.activity_dependent_blocking_reason({"avg_block_time": 600}))
