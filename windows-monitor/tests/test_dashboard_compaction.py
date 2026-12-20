@@ -21,7 +21,7 @@ class DashboardCompactionTests(unittest.TestCase):
     def test_detail_is_single_line_and_bounded(self):
         result = app.compact_dashboard_detail("블록 진행 확인 · height 123 변화 없음 600초")
         self.assertEqual(result, "height 123 정체 600초")
-        multiline = app.compact_dashboard_detail("블록 진행 확인 · 높이 123\\nRPC 2/2")
+        multiline = app.compact_dashboard_detail("블록 진행 확인 · 높이 123\nRPC 2/2")
         self.assertEqual(multiline, "높이 123 RPC 2/2")
         long_result = app.compact_dashboard_detail("상세 " + "x" * 300, max_chars=40)
         self.assertEqual(len(long_result), 40)
