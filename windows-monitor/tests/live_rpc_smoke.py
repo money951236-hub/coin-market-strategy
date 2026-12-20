@@ -372,7 +372,7 @@ def summarize_progression_samples(samples):
         ]
         heights = [height for height in heights if height is not None]
         consensus, agreeing = app.rpc_consensus(heights)
-        has_majority = bool(heights) and agreeing * 2 > len(heights)
+        has_majority = bool(heights) and agreeing * 2 > len(sample.get("endpoints", []))
         return consensus if has_majority else None
 
     first_height = ordered[0].get("height_consensus", {}).get("latest_height")
