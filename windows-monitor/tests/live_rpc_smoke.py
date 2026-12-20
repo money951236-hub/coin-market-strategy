@@ -247,7 +247,7 @@ def map_bithumb_network_catalog(catalog, configured_chains):
 
 def is_progression_target(chain_id):
     """Networks receiving repeated live progression samples in CI."""
-    return chain_id == "ecash" or chain_id.startswith(("qkc_", "worldchain_"))
+    return chain_id in {"ecash", "siacoin", "bsv"} or chain_id.startswith(("qkc_", "worldchain_"))
 
 def select_probe_chains(all_chains, audit_mode=None, targeted_only=None, github_actions=None):
     """Select the diagnostic scope explicitly; full mode overrides CI's safe default."""
@@ -260,7 +260,7 @@ def select_probe_chains(all_chains, audit_mode=None, targeted_only=None, github_
     if targeted or in_ci:
         selected = [
             chain for chain in all_chains
-            if chain.get("chain_id") == "ecash"
+            if chain.get("chain_id") in {"ecash", "siacoin", "bsv"}
             or str(chain.get("chain_id", "")).startswith("qkc_")
         ]
         return selected, "targeted_progression_subset"
@@ -434,13 +434,13 @@ def main():
         candidate_initial_results = list(pool.map(probe, candidate_chains))
 
     # A single RPC snapshot cannot establish whether blocks are progressing.
-    # Re-sample the two currently reported networks twice, 30 seconds apart,
-    # and compare both endpoint heights across the full observation window.
+    # Re-sample slow proof-of-work networks twice, five minutes apart, and
+    # compare endpoint heights across a roughly ten-minute observation window.
     progression = {}
     target_chains = [c for c in chains if c.get("chain_id") == "ecash" or c.get("chain_id", "").startswith("qkc_")] + candidate_chains
-    # Reuse the initial snapshot above as sample 0. eCash averages about
-    # ten minutes per block, so 30-second rechecks are not meaningful there:
-    # take two five-minute rechecks (about a ten-minute total window).
+    # Reuse the initial snapshot above as sample 0. eCash, Siacoin, and BSV
+    # target roughly ten-minute PoW blocks; 30-second rechecks are too short.
+    # Take two five-minute rechecks concurrently (about ten minutes total).
     # Faster QKC / diagnostic candidate networks retain 30-second rechecks.
     for chain, endpoints in results + candidate_initial_results:
         if not is_progression_target(chain.get("chain_id", "")):
@@ -456,13 +456,13 @@ def main():
             "endpoints": endpoints,
         })
 
-    ecash_chains = [c for c in target_chains if c.get("chain_id") == "ecash"]
-    fast_targets = [c for c in target_chains if c.get("chain_id") != "ecash"]
+    slow_targets = [c for c in target_chains if c.get("chain_id") in {"ecash", "siacoin", "bsv"}]
+    fast_targets = [c for c in target_chains if c.get("chain_id") not in {"ecash", "siacoin", "bsv"}]
     for sample_number in (1, 2):
-        if ecash_chains:
+        if slow_targets:
             time.sleep(300)
-            with concurrent.futures.ThreadPoolExecutor(max_workers=len(ecash_chains)) as pool:
-                sampled = list(pool.map(probe, ecash_chains))
+            with concurrent.futures.ThreadPoolExecutor(max_workers=len(slow_targets)) as pool:
+                sampled = list(pool.map(probe, slow_targets))
             for chain, endpoints in sampled:
                 observed_at = max(
                     (r.get("sampled_at_utc") for r in endpoints if r.get("sampled_at_utc")),
