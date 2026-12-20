@@ -178,6 +178,18 @@ class RpcProviderAuditTests(unittest.TestCase):
             rpc_endpoint_provider_identity("https://evm-rpc.sei-apis.com", "sei_foundation")
         )
 
+    def test_thirdweb_world_chain_rpc_operator_is_recognized_exactly(self):
+        self.assertEqual(
+            rpc_endpoint_provider_identity("https://480.rpc.thirdweb.com", "thirdweb"),
+            "thirdweb",
+        )
+        self.assertIsNone(
+            rpc_endpoint_provider_identity("https://480.rpc.thirdweb.com.attacker.example", "thirdweb")
+        )
+        self.assertIsNone(
+            rpc_endpoint_provider_identity("http://480.rpc.thirdweb.com", "thirdweb")
+        )
+
     def test_official_chain_operator_domains_are_recognized_exactly(self):
         cases = [
             ("https://sentry.tm.mainnet.asia.injective.network", "injective_foundation", "injective_foundation"),
