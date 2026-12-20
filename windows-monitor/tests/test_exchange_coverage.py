@@ -331,6 +331,26 @@ class ExchangeCoverageAuditTests(unittest.TestCase):
         self.assertEqual(rows[1]["coingecko_platform_chain_candidates"], [])
         self.assertEqual(rows[1]["status"], "no_exact_contract_platform_match")
 
+    def test_coingecko_candidates_leave_conflicting_ticker_names_unresolved(self):
+        markets = {"Bithumb": [
+            {"market": "KRW-AAA", "english_name": "Example Token"},
+            {"market": "BTC-AAA", "english_name": "Another Asset"},
+        ]}
+        coins = [
+            {"id": "example-token", "symbol": "aaa", "name": "Example Token",
+             "platforms": {"ethereum": "0xabc"}},
+            {"id": "another-asset", "symbol": "aaa", "name": "Another Asset",
+             "platforms": {"tron": "T123"}},
+        ]
+        rows = build_coingecko_metadata_candidates(
+            markets, coins, {"ethereum", "tron"}
+        )["Bithumb"]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["ticker"], "AAA")
+        self.assertEqual(rows[0]["status"], "exchange_asset_name_conflict_unresolved")
+        self.assertEqual(rows[0]["coingecko_coin_ids"], [])
+        self.assertEqual(rows[0]["coingecko_platform_chain_candidates"], [])
+
     def test_manual_review_queue_separates_single_and_multi_platform_candidates(self):
         queue = build_coingecko_manual_review_queue({"Upbit": [
             {"ticker": "AAA", "exchange_asset_name": "Example A",
