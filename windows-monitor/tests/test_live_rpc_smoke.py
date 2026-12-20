@@ -286,7 +286,9 @@ class ProgressionSummaryTests(unittest.TestCase):
         self.assertEqual(result["observed_window_seconds"], 300.0)
         self.assertEqual(result["initial_height"], 100)
         self.assertEqual(result["final_height"], 102)
-        self.assertTrue(result["height_progressed"])
+        self.assertIsNone(result["height_progressed"])
+        self.assertTrue(result["any_endpoint_progressed"])
+        self.assertEqual(result["height_progression_status"], "endpoint_only_progression")
         self.assertEqual(result["rpc_failures"], 1)
         self.assertEqual(result["endpoints"]["rpc-a.example"]["initial_height"], 100)
         self.assertEqual(result["endpoints"]["rpc-a.example"]["final_height"], 102)
@@ -303,6 +305,25 @@ class ProgressionSummaryTests(unittest.TestCase):
         result = live_rpc_smoke.summarize_progression_samples(samples)
         self.assertEqual(result["observed_window_seconds"], 600.0)
         self.assertFalse(result["height_progressed"])
+
+    def test_consensus_progress_requires_majority_at_both_ends(self):
+        samples = [
+            self.sample(0, "2026-12-20T00:00:00+00:00", [
+                {"endpoint": "https://rpc-a.example", "ok": True, "height": "100"},
+                {"endpoint": "https://rpc-b.example", "ok": True, "height": "100"},
+                {"endpoint": "https://rpc-c.example", "ok": True, "height": "101"},
+            ]),
+            self.sample(1, "2026-12-20T00:01:00+00:00", [
+                {"endpoint": "https://rpc-a.example", "ok": True, "height": "110"},
+                {"endpoint": "https://rpc-b.example", "ok": True, "height": "110"},
+                {"endpoint": "https://rpc-c.example", "ok": True, "height": "111"},
+            ]),
+        ]
+        result = live_rpc_smoke.summarize_progression_samples(samples)
+        self.assertEqual(result["consensus_initial_height"], 100)
+        self.assertEqual(result["consensus_final_height"], 110)
+        self.assertTrue(result["consensus_height_progressed"])
+        self.assertEqual(result["height_progression_status"], "consensus_progressed")
 
     def test_failed_and_skipped_rpc_calls_are_separated(self):
         samples = [
