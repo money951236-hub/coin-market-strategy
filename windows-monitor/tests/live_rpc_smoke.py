@@ -247,7 +247,7 @@ def map_bithumb_network_catalog(catalog, configured_chains):
 
 def is_progression_target(chain_id):
     """Networks receiving repeated live progression samples in CI."""
-    return chain_id in {"ecash", "siacoin", "bsv", "siacoin_official_api_candidate"} or chain_id.startswith(("qkc_", "worldchain_"))
+    return chain_id in {"ecash", "siacoin", "bsv"} or chain_id.startswith(("qkc_", "worldchain_"))
 
 def select_progression_targets(chains, candidate_chains=None):
     """Select slow PoW chains plus explicitly supported fast diagnostic candidates."""
@@ -277,22 +277,6 @@ def select_probe_chains(all_chains, audit_mode=None, targeted_only=None, github_
         return selected, "targeted_progression_subset"
     eligible = [chain for chain in all_chains if not (isinstance(chain.get("official_incident"), dict) and chain["official_incident"].get("status") == "active")]
     return eligible, "full_catalogue_without_active_official_incidents"
-
-
-def sia_rpc_candidates():
-    """Official Sia Foundation explored API candidate; diagnostic-only until live validation."""
-    return [{
-        "chain_id": "siacoin_official_api_candidate",
-        "name": "Sia Mainnet · official explored API candidate",
-        "ticker": "SC",
-        "rpc_type": "sia_explored_api",
-        "rpc_endpoints": ["https://api.sia.tech/explored"],
-        "avg_block_time": 600,
-        "provider": "Sia Foundation official API",
-        "configured_for_monitoring": False,
-        "production_quorum": False,
-        "meaning": "Official Sia explored API documented at api.sia.tech; diagnostic-only until live height and repeated block timestamp progression are confirmed. Not production quorum.",
-    }]
 
 
 def worldchain_rpc_candidates():
@@ -454,7 +438,7 @@ def main():
     with concurrent.futures.ThreadPoolExecutor(max_workers=16) as pool:
         results = list(pool.map(probe, chains))
 
-    candidate_chains = qkc_rpc_candidates() + worldchain_rpc_candidates() + sia_rpc_candidates()
+    candidate_chains = qkc_rpc_candidates() + worldchain_rpc_candidates()
     # These are independent, read-only diagnostic probes. Run them concurrently
     # so one slow public endpoint cannot delay the remaining candidates.
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, len(candidate_chains))) as pool:
@@ -483,7 +467,7 @@ def main():
             "endpoints": endpoints,
         })
 
-    slow_targets = [c for c in target_chains if c.get("chain_id") in {"ecash", "siacoin", "bsv", "siacoin_official_api_candidate"}]
+    slow_targets = [c for c in target_chains if c.get("chain_id") in {"ecash", "siacoin", "bsv"}]
     fast_targets = [c for c in target_chains if c.get("chain_id") not in {"ecash", "siacoin", "bsv"}]
     for sample_number in (1, 2):
         if slow_targets:
