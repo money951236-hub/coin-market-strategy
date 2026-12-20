@@ -1198,16 +1198,21 @@ def halt_confirmation_verified(chain, responding, agreeing):
 
 
 def rpc_consensus(values, max_skew=1):
-    """Find the largest group of RPC tips within a one-block provider lag."""
+    """Find the largest RPC group whose full height spread is within max_skew."""
     if not values:
         return None, 0
+    ordered = sorted(values)
     best = []
-    for anchor in values:
-        group = [value for value in values if abs(value - anchor) <= max_skew]
-        if len(group) > len(best) or (len(group) == len(best) and group and (not best or max(group) > max(best))):
+    left = 0
+    for right, height in enumerate(ordered):
+        while height - ordered[left] > max_skew:
+            left += 1
+        group = ordered[left:right + 1]
+        if len(group) > len(best) or (
+            len(group) == len(best) and group and (not best or group[-1] > best[-1])
+        ):
             best = group
-    best.sort()
-    return best[len(best)//2], len(best)
+    return best[len(best) // 2], len(best)
 
 
 def summarize_rpc_endpoint_heights(endpoint_results):
