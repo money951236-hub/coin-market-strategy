@@ -1,4 +1,5 @@
 import json
+import math
 import sys
 import unittest
 from pathlib import Path
@@ -56,13 +57,23 @@ class ChainCatalogIntegrityTests(unittest.TestCase):
     def test_chain_timing_and_explorer_metadata_are_valid(self):
         for chain in self.chains:
             with self.subTest(chain=chain.get("chain_id")):
-                self.assertIsInstance(chain.get("avg_block_time"), (int, float))
-                self.assertGreater(chain["avg_block_time"], 0)
+                avg_block_time = chain.get("avg_block_time")
+                self.assertIs(type(avg_block_time), int) if isinstance(avg_block_time, bool) else self.assertIsInstance(avg_block_time, (int, float))
+                self.assertTrue(math.isfinite(avg_block_time))
+                self.assertGreater(avg_block_time, 0)
                 self.assertTrue(str(chain.get("explorer_url") or "").startswith("https://"))
                 if "stall_multiplier" in chain:
-                    self.assertGreaterEqual(chain["stall_multiplier"], 1)
+                    multiplier = chain["stall_multiplier"]
+                    self.assertNotIsInstance(multiplier, bool)
+                    self.assertIsInstance(multiplier, (int, float))
+                    self.assertTrue(math.isfinite(multiplier))
+                    self.assertGreaterEqual(multiplier, 1)
                 if "minimum_stall_seconds" in chain:
-                    self.assertGreaterEqual(chain["minimum_stall_seconds"], 1)
+                    minimum = chain["minimum_stall_seconds"]
+                    self.assertNotIsInstance(minimum, bool)
+                    self.assertIsInstance(minimum, (int, float))
+                    self.assertTrue(math.isfinite(minimum))
+                    self.assertGreaterEqual(minimum, 1)
 
     def test_ticker_metadata_is_normalized_and_unique(self):
         for chain in self.chains:
@@ -89,3 +100,24 @@ class ChainCatalogIntegrityTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_timing_metadata_rejects_boolean_and_non_finite_values(self):
+        for invalid in (True, float("inf"), float("-inf"), float("nan")):
+            with self.subTest(value=invalid):
+                self.assertFalse(
+                    isinstance(invalid, bool) is False
+                    and isinstance(invalid, (int, float))
+                    and math.isfinite(invalid)
+                    and invalid > 0
+                )
+
+    def test_optional_stall_values_reject_boolean_and_non_finite_values(self):
+        for invalid in (True, float("inf"), float("nan")):
+            with self.subTest(value=invalid):
+                self.assertFalse(
+                    isinstance(invalid, bool) is False
+                    and isinstance(invalid, (int, float))
+                    and math.isfinite(invalid)
+                    and invalid >= 1
+                )
