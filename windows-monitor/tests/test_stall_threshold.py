@@ -6,6 +6,27 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import app
 
 class StallThresholdTests(unittest.TestCase):
+    def test_exchange_critical_pow_network_profiles_use_longer_stall_windows(self):
+        import json
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        by_id = {chain["chain_id"]: chain for chain in chains}
+
+        # eCash's official Heartbeat/RTT reduces switch-mining volatility,
+        # but the network's own documentation still describes this as a
+        # smoothing mechanism, not a strict per-block deadline.
+        self.assertEqual(app.stall_threshold_seconds(by_id["ecash"]), 3600)
+        self.assertEqual(app.stall_threshold_seconds(by_id["bsv"]), 1800)
+        self.assertEqual(app.stall_threshold_seconds(by_id["siacoin"]), 1800)
+
+    def test_payprotocol_profile_is_not_mistaken_for_a_ten_minute_pow_chain(self):
+        import json
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        payprotocol = next(chain for chain in chains if chain["chain_id"] == "payprotocol")
+        self.assertEqual(payprotocol["avg_block_time"], 1)
+        self.assertEqual(app.stall_threshold_seconds(payprotocol), 600)
+
     def test_fast_chain_uses_ten_minute_minimum(self):
         self.assertEqual(
             app.stall_threshold_seconds({"avg_block_time": 2, "stall_multiplier": 3}),
