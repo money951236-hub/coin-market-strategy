@@ -25,6 +25,9 @@ class StallThresholdTests(unittest.TestCase):
         chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
         payprotocol = next(chain for chain in chains if chain["chain_id"] == "payprotocol")
         self.assertEqual(payprotocol["avg_block_time"], 1)
+        self.assertTrue(payprotocol["activity_dependent_block_generation"])
+        self.assertFalse(payprotocol["activity_probe_configured"])
+        self.assertIsNotNone(app.activity_dependent_blocking_reason(payprotocol))
         self.assertEqual(app.stall_threshold_seconds(payprotocol), 600)
 
     def test_fast_chain_uses_ten_minute_minimum(self):
