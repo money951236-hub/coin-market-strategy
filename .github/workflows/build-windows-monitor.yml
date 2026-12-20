@@ -47,7 +47,7 @@ jobs:
     concurrency:
       group: chainpulse-live-diagnostics-v1
       cancel-in-progress: true
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -101,7 +101,7 @@ jobs:
 
       - name: Probe configured RPC endpoints and repeated block progression
         continue-on-error: true
-        timeout-minutes: 12
+        timeout-minutes: 35
         env:
           CHAINPULSE_RPC_AUDIT_MODE: "full"
         run: |
