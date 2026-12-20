@@ -1157,6 +1157,11 @@ def rpc_endpoint_provider_identity(endpoint, label):
         ("arbitrum_official", "arb1.arbitrum.io"): "arbitrum_official",
         ("ava_labs", "api.avax.network"): "ava_labs",
         ("thirdweb", "480.rpc.thirdweb.com"): "thirdweb",
+        ("kava_labs", "rpc.kava.io"): "kava_labs",
+        ("nodely", "eth.nodely.dev"): "nodely",
+        ("solana_labs", "api.mainnet.solana.com"): "solana_labs",
+        ("optimism_foundation", "mainnet.optimism.io"): "optimism_foundation",
+        ("bnb_chain", "bsc-dataseed.bnbchain.org"): "bnb_chain",
     }
     return exact_hosts.get((label, host))
 
