@@ -23,6 +23,7 @@ MARKET_SNAPSHOT_FILE = APP_DIR / "market_snapshots.json"
 CHAIN_HEIGHTS_FILE = APP_DIR / "last_chain_heights.json"
 MANUAL_NETWORK_REVIEWS_FILE = APP_DIR / "manual_network_reviews.json"
 UNMAPPED_NETWORK_SNAPSHOTS_FILE = APP_DIR / "unmapped_network_snapshots.json"
+UPBIT_NETWORK_PAIR_SNAPSHOT_FILE = APP_DIR / "upbit_network_pairs.json"
 POLL_SECONDS = 10
 UPBIT_PUBLIC_REFRESH_SECONDS = 300
 STALL_THRESHOLD_SECONDS = 600
@@ -1576,6 +1577,29 @@ def confirm_network_pair_snapshot(exchange, previous_pairs, current_pairs,
     return previous, current, count, warning
 
 
+def load_upbit_network_pair_snapshot(path=UPBIT_NETWORK_PAIR_SNAPSHOT_FILE):
+    payload = _load_json_with_backup(path)
+    if not isinstance(payload, dict) or not isinstance(payload.get("pairs"), list):
+        return None
+    pairs = set()
+    for item in payload["pairs"]:
+        if isinstance(item, list) and len(item) == 2:
+            ticker, network = str(item[0]).strip().upper(), str(item[1]).strip()
+            if ticker and network:
+                pairs.add((ticker, network))
+    return pairs or None
+
+
+def save_upbit_network_pair_snapshot(pairs, path=UPBIT_NETWORK_PAIR_SNAPSHOT_FILE):
+    normalized = sorted(
+        [[str(t).strip().upper(), str(n).strip()]
+         for t, n in (pairs or set()) if str(t).strip() and str(n).strip()]
+    )
+    if not normalized:
+        return False
+    return _atomic_save_json_with_backup({"version": 1, "pairs": normalized}, path)
+
+
 def apply_upbit_public_wallet_status(rows, market_tickers, chains, previous_pairs=None,
                                      pending_pairs=None, pending_count=0):
     """Attach Upbit assets and per-asset advisory block states to mapped chains."""
@@ -2256,7 +2280,7 @@ class Monitor(threading.Thread):
         saved_market_snapshots = load_market_ticker_snapshots()
         previous_upbit_market_tickers = saved_market_snapshots.get("Upbit")
         previous_bithumb_market_tickers = saved_market_snapshots.get("Bithumb")
-        previous_upbit_network_pairs = None
+        previous_upbit_network_pairs = load_upbit_network_pair_snapshot()
         pending_upbit_network_pairs = None
         pending_upbit_network_pair_confirmations = 0
         pending_upbit_market_tickers = None
@@ -2303,6 +2327,10 @@ class Monitor(threading.Thread):
                             upbit_status_future = None
                             continue
                         previous_upbit_network_pairs = set(upbit_summary.get("observed_pairs", []))
+                        try:
+                            save_upbit_network_pair_snapshot(previous_upbit_network_pairs)
+                        except OSError:
+                            logging.exception("Upbit network-pair snapshot persistence failed")
                         pending_upbit_network_pairs = None
                         pending_upbit_network_pair_confirmations = 0
                         if upbit_summary.get("snapshot_notice"):
