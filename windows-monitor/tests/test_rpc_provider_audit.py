@@ -264,9 +264,15 @@ class RpcProviderAuditTests(unittest.TestCase):
         for endpoint, label, expected in cases:
             with self.subTest(endpoint=endpoint):
                 self.assertEqual(rpc_endpoint_provider_identity(endpoint, label), expected)
-                self.assertIsNone(
-                    rpc_endpoint_provider_identity(endpoint + ".attacker.example", label)
-                )
+        spoofed_hosts = [
+            ("https://forno.celo.org.attacker.example", "celo_clabs"),
+            ("https://rpc.polkadot.io.attacker.example", "polkadot_official"),
+            ("https://api.trongrid.io.attacker.example", "trongrid"),
+            ("https://graphql.mainnet.sui.io.attacker.example/graphql", "sui_foundation"),
+        ]
+        for endpoint, label in spoofed_hosts:
+            with self.subTest(spoofed_endpoint=endpoint):
+                self.assertIsNone(rpc_endpoint_provider_identity(endpoint, label))
 
     def test_new_official_provider_labels_complete_live_catalogue_pairs(self):
         import json
