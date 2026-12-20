@@ -2370,9 +2370,11 @@ class Monitor(threading.Thread):
                 self.upbit_mapping_ready = upbit_mapping_ready
                 self.bithumb_mapping_ready = bithumb_mapping_ready
                 eligible_chains = []
+                monitoring_scope_ids = []
                 for chain in self.chains:
                     if not chain_is_in_exchange_scope(chain, upbit_mapping_ready, bithumb_mapping_ready):
                         continue
+                    monitoring_scope_ids.append(chain["chain_id"])
                     if chain["chain_id"] == "canton" and now_mono < canton_retry_after.get("canton", 0):
                         continue
                     interval = max(float(POLL_SECONDS), float(chain.get("poll_interval_seconds", POLL_SECONDS)))
@@ -2386,9 +2388,9 @@ class Monitor(threading.Thread):
                     if now_mono >= chain_poll_schedule[key]:
                         eligible_chains.append(chain)
                         chain_poll_schedule[key] = now_mono + interval
-                self.events.put(("scope", {
+                self.events.put(("scope", None, {
                     "monitored": [chain["chain_id"] for chain in self.chains],
-                    "eligible": [chain["chain_id"] for chain in eligible_chains],
+                    "eligible": monitoring_scope_ids,
                 }))
                 futures=[pool.submit(read_chain,self.client,c) for c in eligible_chains]
                 for future in as_completed(futures):
