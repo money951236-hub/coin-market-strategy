@@ -1,4 +1,4 @@
-"""Extended 30-minute public RPC progression check for eCash and Initia.
+"""Extended 30-minute public RPC progression check for eCash and Validity.
 
 This is diagnostic-only. A stable height over a limited window is not a halt
 verdict; this report records actual sample timestamps and provider agreement.
@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT))
 from live_rpc_smoke import probe
 
 OUT = ROOT / "long_chain_progression_report.json"
-TARGETS = {"ecash", "initia"}
+TARGETS = {"ecash", "validity"}
 SAMPLE_INTERVAL_SECONDS = 60
 RECHECKS = 30  # initial sample + 30 rechecks = approximately 30 minutes
 
@@ -55,6 +55,7 @@ def sample_chains(chains):
 
 def main():
     config = json.loads((ROOT / "chains.json").read_text(encoding="utf-8"))
+    # Initia is intentionally excluded while its official security incident remains active.
     chains = [c for c in config["chains"] if c.get("chain_id") in TARGETS]
     report = {
         "started_at_utc": iso_now(),
