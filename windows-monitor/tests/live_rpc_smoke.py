@@ -264,7 +264,8 @@ def select_probe_chains(all_chains, audit_mode=None, targeted_only=None, github_
             or str(chain.get("chain_id", "")).startswith("qkc_")
         ]
         return selected, "targeted_progression_subset"
-    return list(all_chains), "full_catalogue"
+    eligible = [chain for chain in all_chains if not (isinstance(chain.get("official_incident"), dict) and chain["official_incident"].get("status") == "active")]
+    return eligible, "full_catalogue_without_active_official_incidents"
 
 
 def worldchain_rpc_candidates():
