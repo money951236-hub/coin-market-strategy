@@ -29,6 +29,9 @@ class StallThresholdTests(unittest.TestCase):
         self.assertFalse(payprotocol["activity_probe_configured"])
         self.assertIsNotNone(app.activity_dependent_blocking_reason(payprotocol))
         self.assertEqual(app.stall_threshold_seconds(payprotocol), 600)
+        self.assertIsNone(app.next_chain_stall_alert_stage(payprotocol, 3600, 100, 0))
+        ordinary_chain = {"avg_block_time": 2, "stall_multiplier": 3}
+        self.assertEqual(app.next_chain_stall_alert_stage(ordinary_chain, 600, 3, 0), 1)
 
     def test_fast_chain_uses_ten_minute_minimum(self):
         self.assertEqual(
