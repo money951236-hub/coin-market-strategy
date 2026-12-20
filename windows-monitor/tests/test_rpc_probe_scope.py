@@ -8,7 +8,7 @@ class ProbeScopeTests(unittest.TestCase):
         self.chains = [
             {"chain_id": "ethereum"},
             {"chain_id": "ecash"},
-            {"chain_id": "initia"},
+            {"chain_id": "initia", "official_incident": {"status": "active"}},
             {"chain_id": "qkc_root"},
             {"chain_id": "qkc_shard_0"},
             {"chain_id": "bitcoin"},
@@ -18,7 +18,7 @@ class ProbeScopeTests(unittest.TestCase):
         selected, scope = select_probe_chains(
             self.chains, audit_mode="full", targeted_only=True, github_actions=True
         )
-        self.assertEqual(scope, "full_catalogue")
+        self.assertEqual(scope, "full_catalogue_without_active_official_incidents")
         self.assertEqual(selected, self.chains)
 
     def test_targeted_mode_contains_only_progression_focus(self):
