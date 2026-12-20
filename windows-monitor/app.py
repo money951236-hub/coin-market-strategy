@@ -301,7 +301,7 @@ def compact_dashboard_status(status):
 def compact_dashboard_detail(detail, max_chars=112):
     """Keep the table readable while retaining full diagnostics in logs and alert popups."""
     import re
-    value = re.sub(r"\\s+", " ", str(detail or "")).strip()
+    value = re.sub(r"\s+", " ", str(detail or "")).strip()
     for prefix in ("블록 진행 확인 · ", "초기 높이 확보 · "):
         if value.startswith(prefix):
             value = value[len(prefix):]
