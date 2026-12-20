@@ -1151,6 +1151,7 @@ def rpc_endpoint_provider_identity(endpoint, label):
         ("injective_foundation", "sentry.tm.mainnet.asia.injective.network"): "injective_foundation",
         ("arbitrum_official", "arb1.arbitrum.io"): "arbitrum_official",
         ("ava_labs", "api.avax.network"): "ava_labs",
+        ("thirdweb", "480.rpc.thirdweb.com"): "thirdweb",
     }
     return exact_hosts.get((label, host))
 
