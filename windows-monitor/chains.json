@@ -291,7 +291,8 @@
       "minimum_stall_seconds": 60,
       "expected_chain_id": 42220,
       "rpc_endpoint_providers": {
-        "https://celo-rpc.publicnode.com": "publicnode_allnodes"
+        "https://celo-rpc.publicnode.com": "publicnode_allnodes",
+        "https://forno.celo.org": "celo_clabs"
       },
       "explorer_url": "https://celoscan.io"
     },
@@ -335,7 +336,8 @@
         "https://rpc.ankr.com/premium-http/sui_graphql/{api_key}": "ankr_sui_graphql_key"
       },
       "rpc_endpoint_providers": {
-        "https://rpc.ankr.com/premium-http/sui_graphql/{api_key}": "ankr"
+        "https://rpc.ankr.com/premium-http/sui_graphql/{api_key}": "ankr",
+        "https://graphql.mainnet.sui.io/graphql": "sui_foundation"
       },
       "explorer_url": "https://suiscan.xyz"
     },
@@ -409,7 +411,8 @@
       "stall_multiplier": 3,
       "minimum_stall_seconds": 60,
       "rpc_endpoint_providers": {
-        "https://polkadot-rpc.publicnode.com": "publicnode_allnodes"
+        "https://polkadot-rpc.publicnode.com": "publicnode_allnodes",
+        "https://rpc.polkadot.io": "polkadot_official"
       },
       "explorer_url": "https://polkadot.subscan.io"
     },
@@ -485,7 +488,8 @@
       "stall_multiplier": 3,
       "minimum_stall_seconds": 60,
       "rpc_endpoint_providers": {
-        "https://tron-rpc.publicnode.com": "publicnode_allnodes"
+        "https://tron-rpc.publicnode.com": "publicnode_allnodes",
+        "https://api.trongrid.io": "trongrid"
       },
       "explorer_url": "https://tronscan.org"
     },
