@@ -80,5 +80,51 @@ class DelistedAssetScopeTests(unittest.TestCase):
         self.assertFalse(chain_is_in_exchange_scope(chain, False, True))
 
 
+    def test_withdrawal_only_upbit_rows_outside_current_markets_are_excluded(self):
+        chains = [
+            {"chain_id": "klayr", "ticker": "KLY"},
+            {"chain_id": "symbol", "ticker": "XYM"},
+        ]
+        rows = [
+            {"currency": "BTC", "network_name": "Unmapped BTC Network",
+             "wallet_state": "working", "block_state": "normal"},
+            {"currency": "KLY", "network_name": "Klayr",
+             "wallet_state": "withdraw_only", "block_state": "normal"},
+            {"currency": "XYM", "network_name": "Symbol",
+             "wallet_state": "withdraw_only", "block_state": "normal"},
+        ]
+
+        summary = apply_upbit_public_wallet_status(rows, {"BTC"}, chains)
+
+        self.assertEqual(summary["market_asset_count"], 1)
+        self.assertEqual(summary["asset_count"], 1)
+        self.assertFalse(chain_has_current_exchange_listing(chains[0]))
+        self.assertFalse(chain_has_current_exchange_listing(chains[1]))
+
+    def test_withdrawal_only_bithumb_rows_outside_current_markets_are_excluded(self):
+        chains = [
+            {"chain_id": "klayr", "ticker": "KLY"},
+            {"chain_id": "symbol", "ticker": "XYM"},
+        ]
+        payload = {
+            "status": "0000",
+            "data": [
+                {"currency": "BTC", "net_type": "BTC",
+                 "deposit_status": 1, "withdrawal_status": 1},
+                {"currency": "KLY", "net_type": "KLY",
+                 "deposit_status": 0, "withdrawal_status": 1},
+                {"currency": "XYM", "net_type": "XYM",
+                 "deposit_status": 0, "withdrawal_status": 1},
+            ],
+        }
+
+        summary = apply_bithumb_asset_networks(payload, chains, {"BTC"})
+
+        self.assertEqual(summary["market_asset_count"], 1)
+        self.assertEqual(summary["asset_count"], 1)
+        self.assertFalse(chain_has_current_exchange_listing(chains[0]))
+        self.assertFalse(chain_has_current_exchange_listing(chains[1]))
+
+
 if __name__ == "__main__":
     unittest.main()
