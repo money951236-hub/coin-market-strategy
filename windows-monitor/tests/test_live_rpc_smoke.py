@@ -261,6 +261,62 @@ class BithumbNetworkFamilyMappingTests(unittest.TestCase):
         self.assertEqual(rows[0]["chain_ids"], [])
 
 
+
+class ProgressionSummaryTests(unittest.TestCase):
+    def sample(self, number, at, endpoints):
+        return {
+            "sample_number": number,
+            "sampled_at_utc": at,
+            "height_consensus": live_rpc_smoke.app.summarize_rpc_endpoint_heights(endpoints),
+            "endpoints": endpoints,
+        }
+
+    def test_reports_per_network_window_height_progress_and_failures(self):
+        samples = [
+            self.sample(0, "2026-12-20T00:00:00+00:00", [
+                {"endpoint": "https://rpc-a.example", "ok": True, "height": "100"},
+                {"endpoint": "https://rpc-b.example", "ok": True, "height": "100"},
+            ]),
+            self.sample(1, "2026-12-20T00:05:00+00:00", [
+                {"endpoint": "https://rpc-a.example", "ok": True, "height": "102"},
+                {"endpoint": "https://rpc-b.example", "ok": False, "skipped": False},
+            ]),
+        ]
+        result = live_rpc_smoke.summarize_progression_samples(samples)
+        self.assertEqual(result["observed_window_seconds"], 300.0)
+        self.assertEqual(result["initial_height"], 100)
+        self.assertEqual(result["final_height"], 102)
+        self.assertTrue(result["height_progressed"])
+        self.assertEqual(result["rpc_failures"], 1)
+        self.assertEqual(result["endpoints"]["rpc-a.example"]["initial_height"], 100)
+        self.assertEqual(result["endpoints"]["rpc-a.example"]["final_height"], 102)
+
+    def test_stable_height_is_not_reported_as_progress(self):
+        samples = [
+            self.sample(0, "2026-12-20T00:00:00+00:00", [
+                {"endpoint": "https://rpc.example", "ok": True, "height": "100"},
+            ]),
+            self.sample(1, "2026-12-20T00:10:00+00:00", [
+                {"endpoint": "https://rpc.example", "ok": True, "height": "100"},
+            ]),
+        ]
+        result = live_rpc_smoke.summarize_progression_samples(samples)
+        self.assertEqual(result["observed_window_seconds"], 600.0)
+        self.assertFalse(result["height_progressed"])
+
+    def test_failed_and_skipped_rpc_calls_are_separated(self):
+        samples = [
+            self.sample(0, "2026-12-20T00:00:00+00:00", [
+                {"endpoint": "https://rpc.example", "ok": False, "skipped": True},
+                {"endpoint": "https://rpc2.example", "ok": False, "skipped": False},
+            ]),
+        ]
+        result = live_rpc_smoke.summarize_progression_samples(samples)
+        self.assertEqual(result["rpc_failures"], 1)
+        self.assertEqual(result["credential_skips"], 1)
+        self.assertIsNone(result["height_progressed"])
+
+
 class ProgressionTargetTests(unittest.TestCase):
     def test_quarkchain_root_and_all_eight_shards_are_repeatedly_sampled(self):
         config = json.loads((ROOT / "chains.json").read_text(encoding="utf-8"))
