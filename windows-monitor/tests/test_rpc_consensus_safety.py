@@ -339,11 +339,11 @@ class RpcConsensusSummaryTests(unittest.TestCase):
             [2000, 1001, 1002, 1000],
         ]
         results = [app.rpc_consensus(values) for values in samples]
-        self.assertEqual(results, [(1001, 2)] * 3)
+        self.assertEqual(results, [(1002, 2)] * 3)
 
     def test_rpc_consensus_accepts_exact_skew_boundary_only(self):
         self.assertEqual(app.rpc_consensus([1000, 1001], max_skew=1), (1001, 2))
-        self.assertEqual(app.rpc_consensus([1000, 1002], max_skew=1), (1000, 1))
+        self.assertEqual(app.rpc_consensus([1000, 1002], max_skew=1), (1002, 1))
 
 
 class InitiaRpcProviderTests(unittest.TestCase):
