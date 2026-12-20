@@ -1340,8 +1340,8 @@
       "tickers_affected": [
         "XEC"
       ],
-      "stall_multiplier": 3,
-      "minimum_stall_seconds": 120,
+      "stall_multiplier": 6,
+      "minimum_stall_seconds": 3600,
       "explorer_url": "https://explorer.e.cash"
     },
     {
