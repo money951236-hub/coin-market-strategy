@@ -113,8 +113,8 @@ class BitcoinSvTipTimestampProbeTests(unittest.TestCase):
 
         self.assertTrue(endpoints[0]["ok"])
         self.assertEqual(endpoints[0]["height"], "980646")
-        self.assertIn("tip_timestamp_utc", endpoints[0])
-        self.assertEqual(endpoints[0]["tip_age_seconds"], endpoints[0]["tip_age_seconds"])
+        self.assertEqual(endpoints[0]["tip_timestamp_utc"], "2026-12-20T13:13:10+00:00")
+        self.assertGreaterEqual(endpoints[0]["tip_age_seconds"], 0)
         self.assertEqual(tip_probe.call_args.args[1]["rpc_type"], "bitcoin_jsonrpc")
 
 
