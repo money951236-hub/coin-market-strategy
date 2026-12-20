@@ -354,6 +354,11 @@ def official_incident_info(chain):
     }
 
 
+def chain_polling_suppressed_by_official_incident(chain):
+    """Do not repeatedly probe a chain while its official halt incident remains active."""
+    return official_incident_info(chain) is not None
+
+
 def official_incident_status_label(incident, recovery_observed=False):
     """Keep official announcement evidence separate from RPC consensus evidence."""
     if recovery_observed:
@@ -2398,6 +2403,11 @@ class Monitor(threading.Thread):
                     if not chain_is_in_exchange_scope(chain, upbit_mapping_ready, bithumb_mapping_ready):
                         continue
                     monitoring_scope_ids.append(chain["chain_id"])
+                    # Initia and any other officially halted chain remain visible in
+                    # the UI, but RPC polling is paused until incident metadata is
+                    # explicitly cleared after an official restart notice.
+                    if chain_polling_suppressed_by_official_incident(chain):
+                        continue
                     if chain["chain_id"] == "canton" and now_mono < canton_retry_after.get("canton", 0):
                         continue
                     interval = max(float(POLL_SECONDS), float(chain.get("poll_interval_seconds", POLL_SECONDS)))
