@@ -228,6 +228,19 @@ class UpbitPublicStatusTests(unittest.TestCase):
             app.apply_upbit_public_wallet_status(rows, market, chains)
         self.assertEqual(chains[0]["upbit_assets"], {"LIVE"})
 
+    def test_exact_95_percent_market_coverage_is_accepted(self):
+        chains = [{"chain_id": "ethereum", "ticker": "ETH"}]
+        market = {f"COIN{i}" for i in range(100)}
+        rows = [
+            {"currency": f"COIN{i}", "network_name": "Ethereum", "block_state": "normal"}
+            for i in range(95)
+        ]
+        result = app.apply_upbit_public_wallet_status(rows, market, chains)
+        self.assertEqual(result["asset_count"], 95)
+        self.assertEqual(result["market_asset_count"], 100)
+        self.assertEqual(result["market_coverage_ratio"], 0.95)
+        self.assertEqual(chains[0]["upbit_assets"], {f"COIN{i}" for i in range(95)})
+
     def test_complete_market_coverage_is_reported(self):
         chains = [{"chain_id": "ethereum", "ticker": "ETH"}]
         rows = [
