@@ -995,6 +995,32 @@ def rpc_latest_block_timestamp(client, chain, height):
                 response = client.get(endpoint.rstrip("/") + f"/block/height/{int(height)}")
                 response.raise_for_status()
                 raw_time = response.json().get("timestamp")
+            elif kind == "sia_explorer_tip":
+                # SiaScan exposes the chain index at a height, then the block
+                # record by ID. Use the block's own timestamp, not an explorer
+                # cache's wall-clock update time.
+                tip_response = client.get(
+                    endpoint.rstrip("/") + f"/consensus/tip/{int(height)}"
+                )
+                tip_response.raise_for_status()
+                tip_payload = tip_response.json()
+                index = tip_payload.get("index", tip_payload) if isinstance(tip_payload, dict) else {}
+                block_id = index.get("id") if isinstance(index, dict) else None
+                if not block_id:
+                    continue
+                block_response = client.get(
+                    endpoint.rstrip("/") + "/blocks/" + str(block_id)
+                )
+                block_response.raise_for_status()
+                block_payload = block_response.json()
+                block = block_payload.get("block", block_payload) if isinstance(block_payload, dict) else {}
+                if isinstance(block, dict):
+                    raw_block = block.get("rawBlock", block.get("rawblock", {}))
+                    if isinstance(raw_block, dict) and raw_block.get("timestamp") is not None:
+                        block = raw_block
+                    raw_time = block.get("timestamp")
+                else:
+                    raw_time = None
             elif kind == "bitcoin_jsonrpc":
                 hash_response = client.post(endpoint, json={
                     "jsonrpc":"2.0","method":"getblockhash","params":[int(height)],"id":1})
