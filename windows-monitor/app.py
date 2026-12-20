@@ -1483,7 +1483,7 @@ def confirm_market_ticker_snapshot(exchange, previous_tickers, current_tickers,
 
     removed = previous - current
     retention = len(current & previous) / max(1, len(previous))
-    if retention >= float(minimum_retention_ratio):
+    if retention > float(minimum_retention_ratio):
         return current, None, 0, None
 
     if pending_tickers is not None and current == set(pending_tickers):
