@@ -95,7 +95,7 @@ COINGECKO_PLATFORM_ID_TO_CHAIN_ID = {
     "neo":"neo", "multiversx":"multiversx", "filecoin":"filecoin",
     "stacks":"stacks", "starknet":"starknet", "internet-computer":"icp_nns_subnet",
     "terra-2":"terra_phoenix", "bittensor":"bittensor", "proton":"xpr",
-    "wax":"wax", "theta":"theta", "ontology":"ontology", "zilliqa":"zilliqa",
+    "wax":"wax", "theta":"theta", "ontology":"ontology",
     "ardor":"ardor", "flare-networks":"flare", "songbird":"songbird",
     "klay-token":"kaia", "core":"core_dao", "chiliz":"chiliz", "astar":"astar",
     "kusama":"kusama", "polymesh":"polymesh", "ronin":"ronin",
