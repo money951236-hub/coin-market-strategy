@@ -106,9 +106,11 @@ class BitcoinSvTipTimestampProbeTests(unittest.TestCase):
             "rpc_type": "bitcoin_jsonrpc",
             "rpc_endpoints": ["https://bsv-rpc.publicnode.com"],
         }
-        with patch.object(live_rpc_smoke.httpx, "Client", return_value=FakeClient()), \\
-             patch.object(live_rpc_smoke.app, "rpc_height", return_value=980646), \\
-             patch.object(live_rpc_smoke.app, "rpc_latest_block_timestamp", return_value=1797772390.0) as tip_probe:
+        with (
+            patch.object(live_rpc_smoke.httpx, "Client", return_value=FakeClient()),
+            patch.object(live_rpc_smoke.app, "rpc_height", return_value=980646),
+            patch.object(live_rpc_smoke.app, "rpc_latest_block_timestamp", return_value=1797772390.0) as tip_probe,
+        ):
             _, endpoints = live_rpc_smoke.probe(chain)
 
         self.assertTrue(endpoints[0]["ok"])
