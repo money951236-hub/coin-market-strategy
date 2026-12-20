@@ -11,7 +11,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from app import halt_confirmation_verified, summarize_rpc_endpoint_heights
+from app import (
+    chain_polling_suppressed_by_official_incident,
+    halt_confirmation_verified,
+    summarize_rpc_endpoint_heights,
+)
 from live_rpc_smoke import probe
 
 
@@ -59,6 +63,11 @@ def probe_initia_rest_endpoint(provider: str, endpoint: str) -> dict:
         }
 
 
+def should_run_initia_diagnostic(chain: dict) -> bool:
+    """Never run even a read-only diagnostic while an official halt incident is active."""
+    return not chain_polling_suppressed_by_official_incident(chain)
+
+
 def production_quorum_for_observation(chain: dict, endpoints: list[dict]) -> bool:
     """Report quorum only when every configured endpoint responds via independent providers."""
     consensus = summarize_rpc_endpoint_heights(endpoints)
@@ -73,6 +82,25 @@ def main() -> int:
     if configured is None:
         raise RuntimeError("Initia mainnet is missing from chains.json")
 
+    output = ROOT / "initia_progression_probe.json"
+    if not should_run_initia_diagnostic(configured):
+        report = {
+            "checked_at_utc": datetime.now(timezone.utc).isoformat(),
+            "observation_window_seconds": 0,
+            "sample_count": 0,
+            "completed_samples": 0,
+            "chain_id": "initia",
+            "status": "SKIPPED_OFFICIAL_INCIDENT",
+            "meaning": (
+                "No RPC or REST requests were sent because the official security "
+                "incident remains active. Resume diagnostics only after official resolution."
+            ),
+            "observations": {},
+        }
+        output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+        print("Initia diagnostic skipped: official incident remains active.")
+        return 0
+
     # Probe only the already-configured Initia RPC set here. Unconfigured public
     # candidates are tested separately by the broad smoke report, never in quorum.
     targets = [configured]
@@ -84,8 +112,6 @@ def main() -> int:
     ]
     sample_count, sample_interval_seconds = 6, 30
     started = time.monotonic()
-    output = ROOT / "initia_progression_probe.json"
-
     def save_report():
         report = {
             "checked_at_utc": datetime.now(timezone.utc).isoformat(),
