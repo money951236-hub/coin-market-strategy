@@ -106,17 +106,30 @@ COINGECKO_PLATFORM_ID_TO_CHAIN_ID = {
 
 
 def build_coingecko_metadata_candidates(exchange_markets, coingecko_coins, allowed_chain_ids):
-    """Build exact name+symbol contract-platform candidates; never verify exchange support."""
+    """Build exact name+symbol candidates; conflicting exchange names remain unresolved."""
     result = {}
     for exchange, markets in exchange_markets.items():
-        unique = {}
+        names_by_ticker = defaultdict(dict)
         for item in markets:
             market = str(item.get("market", "")).strip().upper()
             ticker = market.split("-", 1)[-1] if market else ""
-            if ticker:
-                unique[ticker] = item.get("english_name") or ""
+            name = str(item.get("english_name") or "").strip()
+            if ticker and name:
+                names_by_ticker[ticker][normalize_name(name)] = name
         rows = []
-        for ticker, name in sorted(unique.items()):
+        for ticker, named in sorted(names_by_ticker.items()):
+            names = sorted(named.values())
+            if len(names) != 1:
+                rows.append({
+                    "ticker": ticker,
+                    "exchange_asset_name": "",
+                    "exchange_asset_names": names,
+                    "coingecko_coin_ids": [],
+                    "coingecko_platform_chain_candidates": [],
+                    "status": "exchange_asset_name_conflict_unresolved",
+                })
+                continue
+            name = names[0]
             matches = [
                 coin for coin in coingecko_coins
                 if str(coin.get("symbol", "")).upper() == ticker
