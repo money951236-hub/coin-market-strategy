@@ -299,9 +299,9 @@ def format_exchange_ticker_display(chain, all_chains, upbit_ready=True, bithumb_
 
         if on_upbit_here and on_bithumb_here:
             labels.append(ticker)
-        elif on_upbit_here and bithumb_elsewhere:
+        elif on_upbit_here and (upbit_elsewhere or bithumb_elsewhere):
             labels.append(f"{ticker} · 업비트")
-        elif on_bithumb_here and upbit_elsewhere:
+        elif on_bithumb_here and (bithumb_elsewhere or upbit_elsewhere):
             labels.append(f"{ticker} · 빗썸")
         else:
             labels.append(ticker)
