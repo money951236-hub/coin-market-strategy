@@ -270,6 +270,8 @@ def halt_row_tag(status):
     label = str(status or "")
     if label == "거래활동 확인 불가":
         return "거래활동 미확인"
+    if label == "거래활동 확인 불가":
+        return "거래활동 미확인"
     if "공식 메인넷 중단" in label:
         return "official_halt"
     if "공식 보안 사고 · 블록 재개 관측" in label:
