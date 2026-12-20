@@ -31,11 +31,14 @@ jobs:
       - name: Build executable
         run: |
           pyinstaller --noconfirm --clean --onefile --windowed --name ChainPulse --add-data "windows-monitor/chains.json;." windows-monitor/app.py
+          Copy-Item windows-monitor/README.md dist/처음_사용_안내.txt
       - name: Upload executable
         uses: actions/upload-artifact@v4
         with:
           name: ChainPulse-Windows
-          path: dist/ChainPulse.exe
+          path: |
+            dist/ChainPulse.exe
+            dist/처음_사용_안내.txt
           if-no-files-found: error
 
   diagnostics:
