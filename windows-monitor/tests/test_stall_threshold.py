@@ -32,6 +32,39 @@ class StallThresholdTests(unittest.TestCase):
             600,
         )
 
+    def test_invalid_timing_metadata_falls_back_without_crashing(self):
+        invalid_values = (True, float("nan"), float("inf"), float("-inf"), "not-a-number")
+        for invalid in invalid_values:
+            with self.subTest(value=invalid):
+                self.assertEqual(
+                    app.stall_threshold_seconds({
+                        "avg_block_time": invalid,
+                        "stall_multiplier": invalid,
+                        "minimum_stall_seconds": invalid,
+                    }),
+                    600,
+                )
+
+    def test_invalid_average_uses_safe_default_but_valid_minimum_is_preserved(self):
+        self.assertEqual(
+            app.stall_threshold_seconds({
+                "avg_block_time": float("inf"),
+                "stall_multiplier": 3,
+                "minimum_stall_seconds": 900,
+            }),
+            900,
+        )
+
+    def test_invalid_multiplier_does_not_disable_slow_chain_protection(self):
+        self.assertEqual(
+            app.stall_threshold_seconds({
+                "avg_block_time": 900,
+                "stall_multiplier": float("nan"),
+                "minimum_stall_seconds": 60,
+            }),
+            2700,
+        )
+
     def test_unconfirmed_rpc_evidence_is_labeled_as_delay_not_confirmed_halt(self):
         self.assertEqual(
             app.halt_status_label("단일 RPC만 응답 · 체인 중단 미확정, 공급자 장애 가능성 있음"),
