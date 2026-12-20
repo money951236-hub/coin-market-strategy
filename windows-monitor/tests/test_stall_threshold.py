@@ -450,11 +450,13 @@ class ActivityDependentBlockGenerationTests(unittest.TestCase):
 
 
 class SlowBlockProgressionCoverageTests(unittest.TestCase):
-    def test_pow_chains_with_long_block_intervals_receive_repeated_progression_samples(self):
+    def test_pow_chains_with_long_block_intervals_are_selected_for_repeated_samples(self):
         import live_rpc_smoke
-        for chain_id in ("ecash", "siacoin", "bsv"):
-            with self.subTest(chain_id=chain_id):
-                self.assertTrue(live_rpc_smoke.is_progression_target(chain_id))
+        chains = [{"chain_id": chain_id} for chain_id in ("ecash", "siacoin", "bsv", "ethereum")]
+        candidates = [{"chain_id": "worldchain_thirdweb_candidate"}]
+        selected = live_rpc_smoke.select_progression_targets(chains, candidates)
+        selected_ids = {chain["chain_id"] for chain in selected}
+        self.assertEqual(selected_ids, {"ecash", "siacoin", "bsv", "worldchain_thirdweb_candidate"})
 
     def test_fast_and_diagnostic_networks_keep_their_existing_progression_coverage(self):
         import live_rpc_smoke
