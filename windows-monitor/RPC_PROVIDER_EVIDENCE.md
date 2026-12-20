@@ -41,3 +41,16 @@ height majority is still required by the halt-confirmation logic.
 
 This is intentionally conservative. Provider availability, hostname diversity,
 or matching block heights alone do not prove independent infrastructure.
+
+## Additional exact official endpoints
+
+| Configured label | Accepted endpoint host | Public evidence |
+|---|---|---|
+| `celo_clabs` | `forno.celo.org` | Celo documentation identifies Forno as a cLabs-hosted node service: https://docs.celo.org/build/tools/dev-environments/hardhat |
+| `polkadot_official` | `rpc.polkadot.io` | Polkadot Developer documentation uses this exact endpoint for Polkadot node access: https://docs.polkadot.com/reference/tools/py-substrate-interface/ |
+| `trongrid` | `api.trongrid.io` | TronGrid documents this exact Mainnet URL and describes its hosted, load-balanced full-node service: https://www.trongrid.io/documents and https://www.trongrid.io/ |
+| `sui_foundation` | `graphql.mainnet.sui.io` | Sui documentation publishes this exact Mainnet GraphQL RPC endpoint: https://docs.sui.io/develop/accessing-data/graphql/query-with-graphql |
+
+These identities are exact-host matches. The Sui endpoint is identified even when
+its paired credentialed Ankr endpoint is skipped; that network is not counted as
+independence-verified unless every configured endpoint responds.
