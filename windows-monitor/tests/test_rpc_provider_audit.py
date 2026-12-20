@@ -178,6 +178,35 @@ class RpcProviderAuditTests(unittest.TestCase):
             rpc_endpoint_provider_identity("https://evm-rpc.sei-apis.com", "sei_foundation")
         )
 
+    def test_official_chain_operator_domains_are_recognized_exactly(self):
+        cases = [
+            ("https://sentry.tm.mainnet.asia.injective.network", "injective_foundation", "injective_foundation"),
+            ("https://arb1.arbitrum.io/rpc", "arbitrum_official", "arbitrum_official"),
+            ("https://api.avax.network/ext/bc/C/rpc", "ava_labs", "ava_labs"),
+        ]
+        for endpoint, label, expected in cases:
+            with self.subTest(endpoint=endpoint):
+                self.assertEqual(rpc_endpoint_provider_identity(endpoint, label), expected)
+        spoofed = [
+            ("https://sentry.tm.mainnet.asia.injective.network.attacker.example", "injective_foundation"),
+            ("https://arb1.arbitrum.io.attacker.example/rpc", "arbitrum_official"),
+            ("https://api.avax.network.attacker.example/ext/bc/C/rpc", "ava_labs"),
+        ]
+        for endpoint, label in spoofed:
+            with self.subTest(spoofed=endpoint):
+                self.assertIsNone(rpc_endpoint_provider_identity(endpoint, label))
+
+    def test_configured_injective_arbitrum_and_avalanche_endpoints_are_independently_identified(self):
+        import json
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        for chain_id in ("injective", "arbitrum", "avalanche"):
+            with self.subTest(chain_id=chain_id):
+                chain = next(item for item in chains if item["chain_id"] == chain_id)
+                audit = rpc_provider_audit(chain, responding=len(chain["rpc_endpoints"]))
+                self.assertTrue(audit["independence_verified"])
+                self.assertEqual(audit["unique_provider_count"], 2)
+
     def test_configured_sei_endpoints_are_independent_when_both_respond(self):
         import json
         config_path = Path(__file__).resolve().parents[1] / "chains.json"
