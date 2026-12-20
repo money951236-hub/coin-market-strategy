@@ -91,6 +91,34 @@ class ConfiguredRpcIdentityProbeTests(unittest.TestCase):
 
 
 
+class BitcoinSvTipTimestampProbeTests(unittest.TestCase):
+    def test_bitcoin_jsonrpc_progression_probe_captures_tip_timestamp(self):
+        class FakeClient:
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+
+        chain = {
+            "chain_id": "bsv",
+            "name": "Bitcoin SV Mainnet",
+            "ticker": "BSV",
+            "rpc_type": "bitcoin_jsonrpc",
+            "rpc_endpoints": ["https://bsv-rpc.publicnode.com"],
+        }
+        with patch.object(live_rpc_smoke.httpx, "Client", return_value=FakeClient()), \\
+             patch.object(live_rpc_smoke.app, "rpc_height", return_value=980646), \\
+             patch.object(live_rpc_smoke.app, "rpc_latest_block_timestamp", return_value=1797772390.0) as tip_probe:
+            _, endpoints = live_rpc_smoke.probe(chain)
+
+        self.assertTrue(endpoints[0]["ok"])
+        self.assertEqual(endpoints[0]["height"], "980646")
+        self.assertIn("tip_timestamp_utc", endpoints[0])
+        self.assertEqual(endpoints[0]["tip_age_seconds"], endpoints[0]["tip_age_seconds"])
+        self.assertEqual(tip_probe.call_args.args[1]["rpc_type"], "bitcoin_jsonrpc")
+
+
+
 class EvmChainIdentityProbeTests(unittest.TestCase):
     class FakeIdentityResponse:
         status_code = 200
