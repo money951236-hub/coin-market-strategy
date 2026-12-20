@@ -268,6 +268,8 @@ def claim_halt_alert_stage(displayed_stages, chain_id, stage):
 def halt_row_tag(status):
     """Keep official incidents and active stall episodes visibly prioritized."""
     label = str(status or "")
+    if label == "거래활동 확인 불가":
+        return "거래활동 미확인"
     if "공식 메인넷 중단" in label:
         return "official_halt"
     if "공식 보안 사고 · 블록 재개 관측" in label:
@@ -2789,7 +2791,7 @@ class Monitor(threading.Thread):
                             self.emit("중단 확정" if confirmed else "장기 지연",c,f"{metric_label} {height:,} 변화 없음 {elapsed:.0f}초{tip_age_detail} · {confidence or 'RPC 근거 부족'}")
                             self.events.put(("halt",c,f"STAGE2|{title} · {second_threshold_minutes}분 이상 블록 없음 · {metric_label} {height:,}{tip_age_detail} · {confidence or 'RPC 근거 부족'}"))
                         elif activity_gate_reason:
-                            self.events.put(("pending",c,f"{activity_gate_reason} · {metric_label} {height:,} · {provider_label} {len(good)}/{len(c.get('rpc_endpoints',[]))}"))
+                            self.events.put(("activity_limited",c,f"{activity_gate_reason} · {metric_label} {height:,} · {provider_label} {len(good)}/{len(c.get('rpc_endpoints',[]))}"))
                         elif s.get("confirmed"):
                             # Retain verified progress status between legitimate block intervals.
                             self.events.put(("ok",c,f"블록 진행 확인 · {metric_label} {height:,} · 다음 블록 대기 중 · {provider_label} {len(good)}/{len(c.get('rpc_endpoints',[]))}"))
@@ -3360,7 +3362,7 @@ class App:
                     if kind in ("복구", "ok"):
                         reset_halt_alert_cycle(self.displayed_halt_stages, self.active_halt_status, key)
                     active_status = update_active_halt_status(self.active_halt_status, key, kind, detail)
-                    default_status=("거래소 지연/비활성" if kind=="halt" and key.startswith(("Upbit:","Bithumb:")) else {"ok":"블록 진행 확인","pending":"진행 확인 대기","halt":halt_status_label(detail),"error":"RPC 연결 확인 필요","warn":"재확인 필요","expected_frozen":"예정된 종료"}.get(kind,kind))
+                    default_status=("거래소 지연/비활성" if kind=="halt" and key.startswith(("Upbit:","Bithumb:")) else {"ok":"블록 진행 확인","pending":"진행 확인 대기","activity_limited":"거래활동 확인 불가","halt":halt_status_label(detail),"error":"RPC 연결 확인 필요","warn":"재확인 필요","expected_frozen":"예정된 종료"}.get(kind,kind))
                     status = active_status or default_status
                     incident = official_incident_info(c)
                     if incident:
