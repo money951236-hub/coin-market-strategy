@@ -59,5 +59,39 @@ class ExchangeTickerDisplayTests(unittest.TestCase):
         )
 
 
+    def test_real_catalog_iost_uses_exchange_specific_networks(self):
+        import json
+        catalog_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(catalog_path.read_text(encoding="utf-8"))["chains"]
+
+        # Upbit's public wallet page reports IOST; Bithumb's official
+        # asset-network API reports BSC for the same ticker.
+        upbit_result = app.apply_upbit_public_wallet_status(
+            [{"currency": "IOST", "network_name": "IOST"}],
+            {"IOST"},
+            chains,
+        )
+        bithumb_result = app.apply_bithumb_asset_networks(
+            {"status": "0000", "data": [{"currency": "IOST", "net_type": "BSC"}]},
+            chains,
+            {"IOST"},
+        )
+
+        by_id = {chain["chain_id"]: chain for chain in chains}
+        self.assertEqual(upbit_result["mapped_pair_count"], 1)
+        self.assertEqual(bithumb_result["mapped_pair_count"], 1)
+        self.assertEqual(by_id["iost"]["upbit_assets"], {"IOST"})
+        self.assertEqual(by_id["bnb_smart_chain"]["bithumb_assets"], {"IOST"})
+        self.assertEqual(
+            app.format_exchange_ticker_display(by_id["iost"], chains),
+            "IOST · 업비트",
+        )
+        self.assertEqual(
+            app.format_exchange_ticker_display(by_id["bnb_smart_chain"], chains),
+            "IOST · 빗썸",
+        )
+
+
+
 if __name__ == "__main__":
     unittest.main()
