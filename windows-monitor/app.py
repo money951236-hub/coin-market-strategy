@@ -1148,6 +1148,9 @@ def rpc_endpoint_provider_identity(endpoint, label):
         ("nodeshub", "hippo.rpc.nodeshub.online"): "nodeshub",
         ("alchemy", "gensyn-mainnet.g.alchemy.com"): "alchemy",
         ("sei_foundation", "rpc.sei-apis.com"): "sei_foundation",
+        ("injective_foundation", "sentry.tm.mainnet.asia.injective.network"): "injective_foundation",
+        ("arbitrum_official", "arb1.arbitrum.io"): "arbitrum_official",
+        ("ava_labs", "api.avax.network"): "ava_labs",
     }
     return exact_hosts.get((label, host))
 
