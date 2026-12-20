@@ -18,6 +18,9 @@ class DashboardCompactionTests(unittest.TestCase):
         self.assertEqual(app.compact_dashboard_status("진행 확인 대기"), "확인 대기")
         self.assertEqual(app.compact_dashboard_status("RPC 연결 확인 필요"), "RPC 확인 필요")
 
+    def test_activity_limited_status_is_explicit(self):
+        self.assertEqual(app.compact_dashboard_status("거래활동 확인 불가"), "거래활동 미확인")
+
     def test_detail_is_single_line_and_bounded(self):
         result = app.compact_dashboard_detail("블록 진행 확인 · height 123 변화 없음 600초")
         self.assertEqual(result, "height 123 정체 600초")
