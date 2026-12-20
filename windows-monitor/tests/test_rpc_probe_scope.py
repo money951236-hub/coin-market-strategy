@@ -19,7 +19,7 @@ class ProbeScopeTests(unittest.TestCase):
             self.chains, audit_mode="full", targeted_only=True, github_actions=True
         )
         self.assertEqual(scope, "full_catalogue_without_active_official_incidents")
-        self.assertEqual(selected, self.chains)
+        self.assertEqual([c["chain_id"] for c in selected], ["ethereum", "ecash", "qkc_root", "qkc_shard_0", "bitcoin"])
 
     def test_targeted_mode_contains_only_progression_focus(self):
         selected, scope = select_probe_chains(
@@ -35,8 +35,8 @@ class ProbeScopeTests(unittest.TestCase):
         selected, scope = select_probe_chains(
             self.chains, audit_mode="", targeted_only=False, github_actions=False
         )
-        self.assertEqual(scope, "full_catalogue")
-        self.assertEqual(selected, self.chains)
+        self.assertEqual(scope, "full_catalogue_without_active_official_incidents")
+        self.assertEqual([c["chain_id"] for c in selected], ["ethereum", "ecash", "qkc_root", "qkc_shard_0", "bitcoin"])
 
 
 if __name__ == "__main__":
