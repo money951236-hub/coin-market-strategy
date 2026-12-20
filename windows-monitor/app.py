@@ -336,6 +336,27 @@ def chain_row_sort_key(name, status):
     return (priority, str(name or "").casefold())
 
 
+def format_upbit_public_status_advisory(status):
+    """Format Upbit wallet-page state as exchange guidance, never as chain-health proof."""
+    if not isinstance(status, dict):
+        return ""
+    page_state = status.get("status")
+    if page_state not in ("inactive", "delayed", "mixed"):
+        return ""
+    if page_state == "mixed":
+        affected = sorted(set(
+            status.get("inactive_currencies", []) + status.get("delayed_currencies", [])
+        ))
+        state_label = "코인별 상태 혼합"
+        affected_text = f" ({', '.join(affected)})" if affected else ""
+    else:
+        state_label = "비활성" if page_state == "inactive" else "지연"
+        affected_text = ""
+    age = status.get("elapsed_minutes_max")
+    age_text = f" · 최대 {age}분 경과" if age is not None else ""
+    return f" · 업비트 입출금 페이지 참고(체인 상태와 별개): {state_label}{affected_text}{age_text}"
+
+
 def official_incident_info(chain):
     """Return only explicitly curated, active official incident metadata."""
     incident = chain.get("official_incident")
@@ -3308,23 +3329,9 @@ class App:
                         upbit_ready=bool(self.monitor and self.monitor.upbit_mapping_ready),
                         bithumb_ready=bool(self.monitor and self.monitor.bithumb_mapping_ready),
                     ) or c["ticker"]
-                    upbit_page_status = c.get("upbit_public_status")
-                    if upbit_page_status:
-                        page_state = upbit_page_status.get("status")
-                        if page_state in ("inactive", "delayed", "mixed"):
-                            if page_state == "mixed":
-                                affected = sorted(set(
-                                    upbit_page_status.get("inactive_currencies", [])
-                                    + upbit_page_status.get("delayed_currencies", [])
-                                ))
-                                state_label = "코인별 상태 혼합"
-                                affected_text = f" ({', '.join(affected)})" if affected else ""
-                            else:
-                                state_label = "비활성" if page_state == "inactive" else "지연"
-                                affected_text = ""
-                            age = upbit_page_status.get("elapsed_minutes_max")
-                            age_text = f" · 최대 {age}분 경과" if age is not None else ""
-                            ticker_display += f" · 업비트 공식페이지: {state_label}{affected_text}{age_text}"
+                    advisory = format_upbit_public_status_advisory(c.get("upbit_public_status"))
+                    if advisory:
+                        ticker_display += advisory
                     values=(c["name"],ticker_display,status,detail)
                     tag = halt_row_tag(status) or (kind if kind in ("ok","expected_frozen") else "")
                     if key in self.rows:
