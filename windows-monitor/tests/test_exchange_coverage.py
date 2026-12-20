@@ -224,6 +224,27 @@ class ExchangeCoverageAuditTests(unittest.TestCase):
         self.assertEqual(rows[0]["platform_chain_candidates"], ["ethereum"])
         self.assertEqual(rows[0]["status"], "metadata_candidate")
 
+    def test_conflicting_exchange_asset_names_do_not_select_arbitrary_metadata(self):
+        markets = {"Upbit": [
+            {"market": "KRW-AAA", "english_name": "Example Token"},
+            {"market": "BTC-AAA", "english_name": "Another Asset"},
+        ]}
+        coins = [
+            {"id": "example-token", "symbol": "aaa", "name": "Example Token"},
+            {"id": "another-asset", "symbol": "aaa", "name": "Another Asset"},
+        ]
+        contracts = {
+            "example-token": {"ethereum"},
+            "another-asset": {"tron"},
+        }
+        rows = build_metadata_candidates(markets, coins, contracts)["Upbit"]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["ticker"], "AAA")
+        self.assertEqual(rows[0]["status"], "exchange_asset_name_conflict_unresolved")
+        self.assertEqual(rows[0]["metadata_coin_ids"], [])
+        self.assertEqual(rows[0]["platform_chain_candidates"], [])
+        self.assertEqual(set(rows[0]["exchange_asset_names"]), {"Another Asset", "Example Token"})
+
     def test_all_platform_mappings_target_a_real_chain_catalog_entry(self):
         catalog = json.loads((Path(__file__).resolve().parents[1] / "chains.json").read_text(encoding="utf-8"))
         chain_ids = {chain["chain_id"] for chain in catalog["chains"]}
