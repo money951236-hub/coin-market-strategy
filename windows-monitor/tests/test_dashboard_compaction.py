@@ -1,0 +1,30 @@
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import app
+
+
+class DashboardCompactionTests(unittest.TestCase):
+    def test_status_labels_are_short_but_distinguish_halt_stages(self):
+        self.assertEqual(app.compact_dashboard_status("블록 생성 중단 의심"), "중단 의심")
+        self.assertEqual(app.compact_dashboard_status("블록 생성 60분 지연 · 중단 미확정"), "지연 · 미확정")
+        self.assertEqual(app.compact_dashboard_status("블록 생성 중단 확정"), "중단 확정")
+        self.assertEqual(app.compact_dashboard_status("공식 메인넷 중단"), "공식 중단")
+
+    def test_normal_status_labels_are_short(self):
+        self.assertEqual(app.compact_dashboard_status("블록 진행 확인"), "정상 진행")
+        self.assertEqual(app.compact_dashboard_status("진행 확인 대기"), "확인 대기")
+        self.assertEqual(app.compact_dashboard_status("RPC 연결 확인 필요"), "RPC 확인 필요")
+
+    def test_detail_is_single_line_and_bounded(self):
+        result = app.compact_dashboard_detail("블록 진행 확인 · height 123 변화 없음 600초")
+        self.assertEqual(result, "height 123 정체 600초")
+        long_result = app.compact_dashboard_detail("상세 " + "x" * 300, max_chars=40)
+        self.assertEqual(len(long_result), 40)
+        self.assertTrue(long_result.endswith("…"))
+
+
+if __name__ == "__main__":
+    unittest.main()
