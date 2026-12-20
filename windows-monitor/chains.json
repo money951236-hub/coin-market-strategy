@@ -79,7 +79,8 @@
       "stall_multiplier": 3,
       "minimum_stall_seconds": 60,
       "rpc_endpoint_providers": {
-        "https://kava-rpc.publicnode.com": "publicnode_allnodes"
+        "https://kava-rpc.publicnode.com": "publicnode_allnodes",
+        "https://rpc.kava.io": "kava_labs"
       },
       "explorer_url": "https://mintscan.io/kava"
     },
@@ -246,7 +247,8 @@
       "minimum_stall_seconds": 60,
       "expected_chain_id": 10,
       "rpc_endpoint_providers": {
-        "https://optimism-rpc.publicnode.com": "publicnode_allnodes"
+        "https://optimism-rpc.publicnode.com": "publicnode_allnodes",
+        "https://mainnet.optimism.io": "optimism_foundation"
       },
       "explorer_url": "https://optimistic.etherscan.io"
     },
@@ -309,7 +311,8 @@
       "stall_multiplier": 3,
       "minimum_stall_seconds": 60,
       "rpc_endpoint_providers": {
-        "https://solana-rpc.publicnode.com": "publicnode_allnodes"
+        "https://solana-rpc.publicnode.com": "publicnode_allnodes",
+        "https://api.mainnet.solana.com": "solana_labs"
       },
       "explorer_url": "https://solscan.io"
     },
@@ -461,7 +464,8 @@
       "minimum_stall_seconds": 60,
       "expected_chain_id": 1,
       "rpc_endpoint_providers": {
-        "https://ethereum-rpc.publicnode.com": "publicnode_allnodes"
+        "https://ethereum-rpc.publicnode.com": "publicnode_allnodes",
+        "https://eth.nodely.dev": "nodely"
       },
       "explorer_url": "https://etherscan.io"
     },
@@ -576,7 +580,8 @@
       "minimum_stall_seconds": 60,
       "expected_chain_id": 56,
       "rpc_endpoint_providers": {
-        "https://bsc-rpc.publicnode.com": "publicnode_allnodes"
+        "https://bsc-rpc.publicnode.com": "publicnode_allnodes",
+        "https://bsc-dataseed.bnbchain.org": "bnb_chain"
       },
       "explorer_url": "https://bscscan.com"
     },
