@@ -239,6 +239,13 @@ def stall_threshold_seconds(chain):
     minimum = max(0.0, finite_setting(chain.get("minimum_stall_seconds", 60), 60.0))
     return int(max(STALL_THRESHOLD_SECONDS, average * multiplier, minimum) + 0.999999)
 
+def activity_dependent_blocking_reason(chain):
+    """Return a reason to suppress block-stall alerts when activity is required but unobserved."""
+    if chain.get("activity_dependent_block_generation") and not chain.get("activity_probe_configured"):
+        return "거래활동 확인 불가 · 블록 미생성만으로 중단 판정하지 않음"
+    return None
+
+
 def stall_threshold_minutes(chain):
     """Return the chain-specific first-alert threshold rounded up to whole minutes."""
     return int(ceil(stall_threshold_seconds(chain) / 60))
@@ -2743,7 +2750,8 @@ class Monitor(threading.Thread):
                             if s.get("initial_tip_timestamp") is not None else ""
                         )
                         confidence = s.get("halt_confidence")
-                        next_alert_stage = next_stall_alert_stage(elapsed, s["stalls"], s.get("alert_stage", 0), threshold)
+                        activity_gate_reason = activity_dependent_blocking_reason(c)
+                        next_alert_stage = 0 if activity_gate_reason else next_stall_alert_stage(elapsed, s["stalls"], s.get("alert_stage", 0), threshold)
                         if next_alert_stage == 1:
                             independence_verified = bool(
                                 rpc_provider_audit(c, responding=len(good))["independence_verified"]
@@ -2780,6 +2788,8 @@ class Monitor(threading.Thread):
                             title = "블록 생성 중단 확정" if confirmed else f"블록 생성 {second_threshold_minutes}분 지연 · 중단 미확정"
                             self.emit("중단 확정" if confirmed else "장기 지연",c,f"{metric_label} {height:,} 변화 없음 {elapsed:.0f}초{tip_age_detail} · {confidence or 'RPC 근거 부족'}")
                             self.events.put(("halt",c,f"STAGE2|{title} · {second_threshold_minutes}분 이상 블록 없음 · {metric_label} {height:,}{tip_age_detail} · {confidence or 'RPC 근거 부족'}"))
+                        elif activity_gate_reason:
+                            self.events.put(("pending",c,f"{activity_gate_reason} · {metric_label} {height:,} · {provider_label} {len(good)}/{len(c.get('rpc_endpoints',[]))}"))
                         elif s.get("confirmed"):
                             # Retain verified progress status between legitimate block intervals.
                             self.events.put(("ok",c,f"블록 진행 확인 · {metric_label} {height:,} · 다음 블록 대기 중 · {provider_label} {len(good)}/{len(c.get('rpc_endpoints',[]))}"))
