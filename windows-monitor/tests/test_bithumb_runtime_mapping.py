@@ -151,7 +151,7 @@ class BithumbRuntimeMappingTests(unittest.TestCase):
 
 
 
-    def test_withdrawal_only_bithumb_asset_is_excluded_from_active_scope(self):
+    def test_withdrawal_only_bithumb_asset_remains_in_block_monitoring_scope(self):
         chains = [
             {"chain_id": "ethereum", "ticker": "ETH"},
             {"chain_id": "tron", "ticker": "TRX"},
@@ -166,13 +166,13 @@ class BithumbRuntimeMappingTests(unittest.TestCase):
             ],
         }, chains, {"LIVE", "OLD"})
 
-        self.assertEqual(result["market_asset_count"], 1)
-        self.assertEqual(result["asset_count"], 1)
+        self.assertEqual(result["market_asset_count"], 2)
+        self.assertEqual(result["asset_count"], 2)
         self.assertEqual(result["withdrawal_only_asset_count"], 1)
         self.assertEqual(chains[0]["bithumb_assets"], {"LIVE"})
-        self.assertNotIn("bithumb_assets", chains[1])
+        self.assertEqual(chains[1]["bithumb_assets"], {"OLD"})
 
-    def test_bithumb_all_withdrawal_only_snapshot_clears_old_exchange_scope(self):
+    def test_bithumb_all_withdrawal_only_snapshot_remains_in_monitoring_scope(self):
         chains = [
             {"chain_id": "ethereum", "ticker": "ETH", "bithumb_assets": {"OLD"}},
         ]
@@ -184,10 +184,10 @@ class BithumbRuntimeMappingTests(unittest.TestCase):
             ],
         }, chains, {"OLD"})
 
-        self.assertEqual(result["market_asset_count"], 0)
-        self.assertEqual(result["asset_count"], 0)
+        self.assertEqual(result["market_asset_count"], 1)
+        self.assertEqual(result["asset_count"], 1)
         self.assertEqual(result["withdrawal_only_asset_count"], 1)
-        self.assertNotIn("bithumb_assets", chains[0])
+        self.assertEqual(chains[0]["bithumb_assets"], {"OLD"})
 
 
 class CurrentExchangeListingScopeTests(unittest.TestCase):
@@ -429,7 +429,7 @@ class BithumbCoverageValidationTests(unittest.TestCase):
         self.assertEqual(chains[0]["bithumb_assets"], {"LIVE"})
         self.assertEqual(chains[1]["bithumb_assets"], {"LIVE_TRX"})
 
-    def test_coverage_error_uses_active_market_after_withdrawal_only_exclusion(self):
+    def test_coverage_error_counts_withdrawal_only_assets_in_current_market(self):
         chains = [{"chain_id": "ethereum", "ticker": "ETH", "bithumb_assets": {"LAST_GOOD"}}]
         market = {f"COIN{i}" for i in range(100)}
         payload = {
@@ -441,7 +441,7 @@ class BithumbCoverageValidationTests(unittest.TestCase):
             ],
         }
         market.add("WITHDRAW_ONLY")
-        with self.assertRaisesRegex(ValueError, r"확인 1/100"):
+        with self.assertRaisesRegex(ValueError, r"확인 2/101"):
             app.apply_bithumb_asset_networks(payload, chains, market)
         self.assertEqual(chains[0]["bithumb_assets"], {"LAST_GOOD"})
 
@@ -524,7 +524,7 @@ class BithumbCoverageValidationTests(unittest.TestCase):
 
 
 class LiveBithumbWithdrawalFlagRegressionTests(unittest.TestCase):
-    def test_realistic_public_api_string_flags_exclude_withdrawal_only_asset(self):
+    def test_realistic_public_api_withdrawal_only_asset_is_still_monitored(self):
         chains = [
             {"chain_id": "zero_g", "ticker": "0G"},
             {"chain_id": "ethereum", "ticker": "ETH"},
@@ -540,12 +540,12 @@ class LiveBithumbWithdrawalFlagRegressionTests(unittest.TestCase):
         }, chains, {"0G", "1INCH"})
 
         self.assertEqual(result["withdrawal_only_asset_count"], 1)
-        self.assertEqual(result["asset_count"], 1)
-        self.assertEqual(result["market_asset_count"], 1)
-        self.assertNotIn("bithumb_assets", chains[0])
+        self.assertEqual(result["asset_count"], 2)
+        self.assertEqual(result["market_asset_count"], 2)
+        self.assertEqual(chains[0]["bithumb_assets"], {"0G"})
         self.assertEqual(chains[1]["bithumb_assets"], {"1INCH"})
 
-    def test_mixed_network_asset_keeps_only_network_with_deposits_enabled(self):
+    def test_mixed_network_asset_keeps_all_exchange_reported_networks(self):
         chains = [
             {"chain_id": "ethereum", "ticker": "ETH"},
             {"chain_id": "tron", "ticker": "TRX"},
@@ -562,13 +562,13 @@ class LiveBithumbWithdrawalFlagRegressionTests(unittest.TestCase):
 
         self.assertEqual(result["withdrawal_only_asset_count"], 0)
         self.assertEqual(result["asset_count"], 1)
-        self.assertEqual(result["mapped_pair_count"], 1)
+        self.assertEqual(result["mapped_pair_count"], 2)
         self.assertEqual(chains[0]["bithumb_assets"], {"USDT"})
-        self.assertNotIn("bithumb_assets", chains[1])
+        self.assertEqual(chains[1]["bithumb_assets"], {"USDT"})
 
 
 class BithumbWithdrawalScopeTransitionTests(unittest.TestCase):
-    def test_active_asset_reactivates_after_withdrawal_only_status_is_lifted(self):
+    def test_withdrawal_only_asset_stays_monitored_when_wallet_status_changes(self):
         chains = [{"chain_id": "ethereum", "ticker": "ETH", "bithumb_assets": {"COIN"}}]
         withdrawn = app.apply_bithumb_asset_networks({
             "status": "0000",
@@ -576,7 +576,7 @@ class BithumbWithdrawalScopeTransitionTests(unittest.TestCase):
                       "deposit_status": "0", "withdrawal_status": "1"}],
         }, chains, {"COIN"})
         self.assertEqual(withdrawn["withdrawal_only_asset_count"], 1)
-        self.assertNotIn("bithumb_assets", chains[0])
+        self.assertEqual(chains[0]["bithumb_assets"], {"COIN"})
 
         restored = app.apply_bithumb_asset_networks({
             "status": "0000",
@@ -597,7 +597,7 @@ class BithumbWithdrawalScopeTransitionTests(unittest.TestCase):
             "data": [{"currency": "COIN", "net_type": "ETH",
                       "deposit_status": 0, "withdrawal_status": 1}],
         }, chains, {"COIN"})
-        self.assertNotIn("bithumb_assets", chains[0])
+        self.assertEqual(chains[0]["bithumb_assets"], {"COIN"})
         self.assertEqual(chains[0]["upbit_assets"], {"OTHER"})
 
 
