@@ -221,10 +221,21 @@ def canton_grofty_status(client):
 
 
 def stall_threshold_seconds(chain):
-    """Use at least 10 minutes, extending the threshold for naturally slow chains."""
-    average = max(0.0, float(chain.get("avg_block_time", 0) or 0))
-    multiplier = max(1.0, float(chain.get("stall_multiplier", 3) or 3))
-    minimum = max(0.0, float(chain.get("minimum_stall_seconds", 60) or 60))
+    """Use safe finite timing metadata and never let malformed values break monitoring."""
+    def finite_setting(value, default):
+        if value is None:
+            return default
+        if isinstance(value, bool):
+            return default
+        try:
+            number = float(value)
+        except (TypeError, ValueError, OverflowError):
+            return default
+        return number if isfinite(number) else default
+
+    average = max(0.0, finite_setting(chain.get("avg_block_time", 0), 0.0))
+    multiplier = max(1.0, finite_setting(chain.get("stall_multiplier", 3), 3.0))
+    minimum = max(0.0, finite_setting(chain.get("minimum_stall_seconds", 60), 60.0))
     return int(max(STALL_THRESHOLD_SECONDS, average * multiplier, minimum) + 0.999999)
 
 def stall_threshold_minutes(chain):
