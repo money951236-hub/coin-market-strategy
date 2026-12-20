@@ -110,30 +110,3 @@ jobs:
           path: windows-monitor/upbit_public_page_probe.json
           if-no-files-found: warn
 
-  initia-diagnostics:
-    needs: build
-    runs-on: windows-latest
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: "pip"
-          cache-dependency-path: windows-monitor/requirements.txt
-      - name: Install Initia diagnostic dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r windows-monitor/requirements.txt
-      - name: Probe Initia RPC and REST block progression over six samples
-        continue-on-error: true
-        timeout-minutes: 8
-        run: |
-          python windows-monitor/tests/probe_initia_progression.py
-      - name: Upload Initia progression diagnostic report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ChainPulse-Initia-Progression-Report
-          path: windows-monitor/initia_progression_probe.json
-          if-no-files-found: warn
