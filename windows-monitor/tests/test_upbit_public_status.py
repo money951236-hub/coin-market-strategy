@@ -151,6 +151,26 @@ class UpbitPublicStatusTests(unittest.TestCase):
         )
         self.assertIsNone(app.resolve_upbit_public_network_name("DigiByte", chains))
 
+    def test_unverified_upbit_labels_stay_unmapped_until_catalogued(self):
+        # These labels were observed in a prior public-page discovery but have
+        # no verified chain identity in the current catalogue. Never guess.
+        labels = (
+            "EthereumFair",
+            "Snow",
+            "Klayr",
+            "Ravencoin Classic",
+            "Symbol",
+        )
+        chains = [{"chain_id": "ethereum", "ticker": "ETH"}]
+        for label in labels:
+            with self.subTest(label=label):
+                self.assertIsNone(
+                    app.resolve_upbit_public_network_name(label, chains)
+                )
+                self.assertEqual(
+                    app.resolve_upbit_public_networks(label, chains), []
+                )
+
     def test_attaches_multichain_asset_and_keeps_unknown_network_unmapped(self):
         chains = [
             {"chain_id": "ethereum", "ticker": "ETH"},
