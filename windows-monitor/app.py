@@ -1483,9 +1483,7 @@ def confirm_market_ticker_snapshot(exchange, previous_tickers, current_tickers,
 
     removed = previous - current
     retention = len(current & previous) / max(1, len(previous))
-    # Any disappearance of a previously observed pair requires repeated identical
-    # snapshots, even when only one network row is missing.
-    if not removed:
+    if retention >= float(minimum_retention_ratio):
         return current, None, 0, None
 
     if pending_tickers is not None and current == set(pending_tickers):
