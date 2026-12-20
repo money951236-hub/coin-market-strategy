@@ -3352,8 +3352,6 @@ class App:
                     active_status = update_active_halt_status(self.active_halt_status, key, kind, detail)
                     default_status=("거래소 지연/비활성" if kind=="halt" and key.startswith(("Upbit:","Bithumb:")) else {"ok":"블록 진행 확인","pending":"진행 확인 대기","halt":halt_status_label(detail),"error":"RPC 연결 확인 필요","warn":"재확인 필요","expected_frozen":"예정된 종료"}.get(kind,kind))
                     status = active_status or default_status
-                    full_status = status
-                    display_status = compact_dashboard_status(full_status)
                     incident = official_incident_info(c)
                     if incident:
                         if kind == "복구":
@@ -3367,6 +3365,8 @@ class App:
                             f"공식 출처: {incident['source_url']}\n"
                             f"RPC 관측: {rpc_detail or '아직 진단 결과 없음'}"
                         )
+                    full_status = status
+                    display_status = compact_dashboard_status(full_status)
                     ticker_display = format_exchange_ticker_display(
                         c,
                         self.monitor.chains if self.monitor else [c],
