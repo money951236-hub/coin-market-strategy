@@ -254,5 +254,31 @@ class RpcProviderAuditTests(unittest.TestCase):
         self.assertTrue(halt_confirmation_verified(sei, responding=2, agreeing=2))
 
 
+    def test_new_exact_official_provider_hosts_are_recognized(self):
+        cases = [
+            ("https://forno.celo.org", "celo_clabs", "celo_clabs"),
+            ("https://rpc.polkadot.io", "polkadot_official", "polkadot_official"),
+            ("https://api.trongrid.io", "trongrid", "trongrid"),
+            ("https://graphql.mainnet.sui.io/graphql", "sui_foundation", "sui_foundation"),
+        ]
+        for endpoint, label, expected in cases:
+            with self.subTest(endpoint=endpoint):
+                self.assertEqual(rpc_endpoint_provider_identity(endpoint, label), expected)
+                self.assertIsNone(
+                    rpc_endpoint_provider_identity(endpoint + ".attacker.example", label)
+                )
+
+    def test_new_official_provider_labels_complete_live_catalogue_pairs(self):
+        import json
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        for chain_id in ("celo", "polkadot", "tron"):
+            with self.subTest(chain_id=chain_id):
+                chain = next(item for item in chains if item["chain_id"] == chain_id)
+                audit = rpc_provider_audit(chain, responding=len(chain["rpc_endpoints"]))
+                self.assertTrue(audit["independence_verified"])
+                self.assertEqual(audit["unique_provider_count"], 2)
+
+
 if __name__ == "__main__":
     unittest.main()
