@@ -228,6 +228,17 @@ class UpbitPublicStatusTests(unittest.TestCase):
             app.apply_upbit_public_wallet_status(rows, market, chains)
         self.assertEqual(chains[0]["upbit_assets"], {"LIVE"})
 
+    def test_94_percent_market_coverage_is_rejected_without_changing_existing_mapping(self):
+        chains = [{"chain_id": "ethereum", "ticker": "ETH", "upbit_assets": {"LAST_GOOD"}}]
+        market = {f"COIN{i}" for i in range(100)}
+        rows = [
+            {"currency": f"COIN{i}", "network_name": "Ethereum", "block_state": "normal"}
+            for i in range(94)
+        ]
+        with self.assertRaisesRegex(ValueError, "기존 감시 연결을 보존합니다"):
+            app.apply_upbit_public_wallet_status(rows, market, chains)
+        self.assertEqual(chains[0]["upbit_assets"], {"LAST_GOOD"})
+
     def test_exact_95_percent_market_coverage_is_accepted(self):
         chains = [{"chain_id": "ethereum", "ticker": "ETH"}]
         market = {f"COIN{i}" for i in range(100)}
