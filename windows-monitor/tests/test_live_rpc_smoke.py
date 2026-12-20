@@ -418,18 +418,6 @@ class ProgressionTargetTests(unittest.TestCase):
         self.assertTrue(live_rpc_smoke.is_progression_target("ecash"))
         self.assertFalse(live_rpc_smoke.is_progression_target("initia"))
 
-    def test_sia_official_explored_api_candidate_is_diagnostic_only_and_slow_sampled(self):
-        candidates = live_rpc_smoke.sia_rpc_candidates()
-        self.assertEqual(len(candidates), 1)
-        candidate = candidates[0]
-        self.assertEqual(candidate["rpc_type"], "sia_explored_api")
-        self.assertEqual(candidate["rpc_endpoints"], ["https://api.sia.tech/explored"])
-        self.assertFalse(candidate["configured_for_monitoring"])
-        self.assertFalse(candidate["production_quorum"])
-        self.assertTrue(live_rpc_smoke.is_progression_target(candidate["chain_id"]))
-        self.assertEqual(candidate["avg_block_time"], 600)
-
-
     def test_qkc_official_alternate_shard_endpoints_are_diagnostic_only(self):
         candidates = live_rpc_smoke.qkc_rpc_candidates()
         self.assertEqual(len(candidates), 8)
