@@ -28,6 +28,31 @@ class RpcProviderAuditTests(unittest.TestCase):
         self.assertEqual(audit["unique_provider_count"], 2)
         self.assertTrue(halt_confirmation_verified(chain, responding=2, agreeing=2))
 
+    def test_provider_identity_requires_https_and_rejects_embedded_credentials(self):
+        invalid_endpoints = [
+            ("http://cosmos-rpc.publicnode.com", "publicnode_allnodes"),
+            ("https://user@cosmos-rpc.publicnode.com", "publicnode_allnodes"),
+            ("https://user:secret@cosmos-rpc.polkachu.com", "polkachu"),
+            ("https://rpc.ankr.com:invalid", "ankr"),
+        ]
+        for endpoint, label in invalid_endpoints:
+            with self.subTest(endpoint=endpoint):
+                self.assertIsNone(rpc_endpoint_provider_identity(endpoint, label))
+
+        chain = {
+            "rpc_endpoints": [
+                "http://cosmos-rpc.publicnode.com",
+                "https://user@cosmos-rpc.polkachu.com",
+            ],
+            "rpc_endpoint_providers": {
+                "http://cosmos-rpc.publicnode.com": "publicnode_allnodes",
+                "https://user@cosmos-rpc.polkachu.com": "polkachu",
+            },
+        }
+        audit = rpc_provider_audit(chain, responding=2)
+        self.assertFalse(audit["independence_verified"])
+        self.assertEqual(audit["known_provider_count"], 0)
+
     def test_label_without_matching_documented_domain_is_not_verified(self):
         endpoint = "https://attacker-controlled.example/rpc"
         self.assertIsNone(rpc_endpoint_provider_identity(endpoint, "polkachu"))
