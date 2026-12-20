@@ -294,7 +294,7 @@ class UpbitPublicStatusTests(unittest.TestCase):
         self.assertNotIn("upbit_assets", chains[1])
 
 
-    def test_withdrawal_only_asset_is_excluded_from_active_upbit_scope(self):
+    def test_withdrawal_only_asset_remains_in_active_upbit_scope(self):
         chains = [
             {"chain_id": "ethereum", "ticker": "ETH"},
             {"chain_id": "tron", "ticker": "TRX"},
@@ -307,13 +307,13 @@ class UpbitPublicStatusTests(unittest.TestCase):
         ]
         result = app.apply_upbit_public_wallet_status(rows, {"LIVE", "OLD"}, chains)
 
-        self.assertEqual(result["market_asset_count"], 1)
-        self.assertEqual(result["asset_count"], 1)
+        self.assertEqual(result["market_asset_count"], 2)
+        self.assertEqual(result["asset_count"], 2)
         self.assertEqual(result["withdrawal_only_asset_count"], 1)
         self.assertEqual(chains[0]["upbit_assets"], {"LIVE"})
-        self.assertNotIn("upbit_assets", chains[1])
+        self.assertEqual(chains[1]["upbit_assets"], {"OLD"})
 
-    def test_withdrawal_only_network_row_is_skipped_when_asset_has_an_active_network(self):
+    def test_withdrawal_only_network_row_is_also_monitored_for_same_asset(self):
         chains = [
             {"chain_id": "ethereum", "ticker": "ETH"},
             {"chain_id": "tron", "ticker": "TRX"},
@@ -325,11 +325,11 @@ class UpbitPublicStatusTests(unittest.TestCase):
         result = app.apply_upbit_public_wallet_status(rows, {"USDT"}, chains)
 
         self.assertEqual(result["asset_count"], 1)
-        self.assertEqual(result["pair_count"], 1)
+        self.assertEqual(result["pair_count"], 2)
         self.assertEqual(chains[0]["upbit_assets"], {"USDT"})
-        self.assertNotIn("upbit_assets", chains[1])
+        self.assertEqual(chains[1]["upbit_assets"], {"USDT"})
 
-    def test_all_withdrawal_only_assets_clear_upbit_scope_without_false_refresh_failure(self):
+    def test_all_withdrawal_only_assets_remain_in_upbit_monitoring_scope(self):
         chains = [
             {"chain_id": "ethereum", "ticker": "ETH", "upbit_assets": {"OLD"}},
         ]
@@ -338,10 +338,10 @@ class UpbitPublicStatusTests(unittest.TestCase):
         ]
         result = app.apply_upbit_public_wallet_status(rows, {"OLD"}, chains)
 
-        self.assertEqual(result["market_asset_count"], 0)
-        self.assertEqual(result["asset_count"], 0)
+        self.assertEqual(result["market_asset_count"], 1)
+        self.assertEqual(result["asset_count"], 1)
         self.assertEqual(result["withdrawal_only_asset_count"], 1)
-        self.assertNotIn("upbit_assets", chains[0])
+        self.assertEqual(chains[0]["upbit_assets"], {"OLD"})
 
 
 class UpbitWithdrawalScopeTransitionTests(unittest.TestCase):
@@ -351,7 +351,7 @@ class UpbitWithdrawalScopeTransitionTests(unittest.TestCase):
             [{"currency": "COIN", "network_name": "Ethereum", "wallet_state": "withdraw_only"}],
             {"COIN"}, chains)
         self.assertEqual(withdrawn["withdrawal_only_asset_count"], 1)
-        self.assertNotIn("upbit_assets", chains[0])
+        self.assertEqual(chains[0]["upbit_assets"], {"COIN"})
 
         restored = app.apply_upbit_public_wallet_status(
             [{"currency": "COIN", "network_name": "Ethereum", "wallet_state": "working"}],
@@ -368,7 +368,7 @@ class UpbitWithdrawalScopeTransitionTests(unittest.TestCase):
         app.apply_upbit_public_wallet_status(
             [{"currency": "COIN", "network_name": "Ethereum", "wallet_state": "withdraw_only"}],
             {"COIN"}, chains)
-        self.assertNotIn("upbit_assets", chains[0])
+        self.assertEqual(chains[0]["upbit_assets"], {"COIN"})
         self.assertEqual(chains[0]["bithumb_assets"], {"OTHER"})
 
 
@@ -392,7 +392,7 @@ if __name__ == "__main__":
     unittest.main()
 
 class UpbitWalletLabelSemanticsTests(unittest.TestCase):
-    def test_withdraw_only_label_is_excluded_but_deposit_only_is_retained(self):
+    def test_withdraw_only_and_deposit_only_labels_are_both_monitored(self):
         html = """
         <table><tbody>
           <tr><th>입출금 현황</th><th>코인</th><th>네트워크</th><th>블록 상태</th><th>블록높이</th><th>블록 업데이트</th></tr>
@@ -412,8 +412,8 @@ class UpbitWalletLabelSemanticsTests(unittest.TestCase):
         ]
         result = app.apply_upbit_public_wallet_status(rows, {"AAA", "BBB"}, chains)
         self.assertEqual(result["withdrawal_only_asset_count"], 1)
-        self.assertEqual(result["asset_count"], 1)
-        self.assertNotIn("upbit_assets", chains[1])
+        self.assertEqual(result["asset_count"], 2)
+        self.assertEqual(chains[1]["upbit_assets"], {"AAA"})
         self.assertEqual(chains[0]["upbit_assets"], {"BBB"})
 
 
