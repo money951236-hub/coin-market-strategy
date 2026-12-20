@@ -87,6 +87,52 @@ class StallThresholdTests(unittest.TestCase):
         self.assertEqual(app.stall_threshold_seconds(by_id["arweave"]), 4800)
 
 
+class SiaTipTimestampTests(unittest.TestCase):
+    def test_sia_timestamp_uses_consensus_index_and_block_timestamp(self):
+        responses = [
+            FakeResponse({"height": 606946, "id": "abc123"}),
+            FakeResponse({"timestamp": "2026-12-20T13:13:10Z"}),
+        ]
+        class SequenceClient:
+            def __init__(self):
+                self.calls = []
+            def get(self, url, **kwargs):
+                self.calls.append(url)
+                return responses.pop(0)
+        client = SequenceClient()
+        chain = {
+            "rpc_type": "sia_explorer_tip",
+            "rpc_endpoints": ["https://api.siascan.com"],
+        }
+        result = app.rpc_latest_block_timestamp(client, chain, 606946)
+        self.assertEqual(result, 1797772390.0)
+        self.assertEqual(client.calls, [
+            "https://api.siascan.com/consensus/tip/606946",
+            "https://api.siascan.com/blocks/abc123",
+        ])
+
+    def test_sia_timestamp_accepts_wrapped_raw_block_shape(self):
+        responses = [
+            FakeResponse({"index": {"height": 606946, "id": "abc123"}}),
+            FakeResponse({"block": {"rawBlock": {"timestamp": "2026-12-20T13:13:10Z"}}}),
+        ]
+        class SequenceClient:
+            def __init__(self):
+                self.calls = 0
+            def get(self, url, **kwargs):
+                response = responses[self.calls]
+                self.calls += 1
+                return response
+        self.assertEqual(
+            app.rpc_latest_block_timestamp(
+                SequenceClient(),
+                {"rpc_type": "sia_explorer_tip", "rpc_endpoints": ["https://api.siascan.com"]},
+                606946,
+            ),
+            1797772390.0,
+        )
+
+
 class RpcAdapterTests(unittest.TestCase):
     def test_tendermint_validates_configured_network_identity(self):
         payload = {
