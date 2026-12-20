@@ -426,9 +426,6 @@ class ChainHeightPersistenceTests(unittest.TestCase):
             saved = json.loads(path.read_text(encoding="utf-8"))["heights"]
             self.assertEqual(saved, {"good": 1234})
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class ActivityDependentBlockGenerationTests(unittest.TestCase):
     def test_activity_dependent_chain_suppresses_stall_alerts_without_activity_probe(self):
@@ -444,3 +441,6 @@ class ActivityDependentBlockGenerationTests(unittest.TestCase):
 
     def test_ordinary_chain_does_not_use_activity_gate(self):
         self.assertIsNone(app.activity_dependent_blocking_reason({"avg_block_time": 600}))
+
+if __name__ == "__main__":
+    unittest.main()
