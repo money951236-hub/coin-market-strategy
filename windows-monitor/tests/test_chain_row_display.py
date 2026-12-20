@@ -60,6 +60,41 @@ class ChainRowDisplayTests(unittest.TestCase):
             "IOST · 빗썸",
         )
 
+    def test_ticker_display_hides_exchange_mapping_when_its_latest_snapshot_is_not_ready(self):
+        chain = {"chain_id": "ethereum", "ticker": "USDT",
+                 "upbit_assets": {"USDT"}, "bithumb_assets": {"USDT"}}
+        self.assertEqual(
+            app.format_exchange_ticker_display(
+                chain, [chain], upbit_ready=True, bithumb_ready=False
+            ),
+            "USDT",
+        )
+        self.assertEqual(
+            app.format_exchange_ticker_display(
+                chain, [chain], upbit_ready=False, bithumb_ready=True
+            ),
+            "USDT",
+        )
+        self.assertEqual(
+            app.format_exchange_ticker_display(
+                chain, [chain], upbit_ready=False, bithumb_ready=False
+            ),
+            "",
+        )
+
+    def test_stale_other_exchange_mapping_does_not_add_exchange_suffix(self):
+        upbit = {"chain_id": "iost", "ticker": "IOST",
+                 "upbit_assets": {"IOST"}, "bithumb_assets": set()}
+        stale_bithumb = {"chain_id": "bsc", "ticker": "BNB Smart Chain",
+                         "upbit_assets": set(), "bithumb_assets": {"IOST"}}
+        self.assertEqual(
+            app.format_exchange_ticker_display(
+                upbit, [upbit, stale_bithumb],
+                upbit_ready=True, bithumb_ready=False
+            ),
+            "IOST",
+        )
+
     def test_exchange_name_is_omitted_when_ticker_exists_on_only_one_exchange(self):
         chain = {"chain_id": "bitcoin", "ticker": "BTC",
                  "upbit_assets": {"BTC"}, "bithumb_assets": set()}
