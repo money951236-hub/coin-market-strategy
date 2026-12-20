@@ -59,6 +59,43 @@ class ExchangeTickerDisplayTests(unittest.TestCase):
         )
 
 
+    def test_single_missing_network_pair_requires_three_confirmations(self):
+        previous = {("USDT", "Ethereum"), ("USDT", "Tron"), ("BTC", "Bitcoin")}
+        partial = {("USDT", "Ethereum"), ("BTC", "Bitcoin")}
+        accepted, pending, count, notice = app.confirm_network_pair_snapshot(
+            "업비트", previous, partial
+        )
+        self.assertEqual(accepted, previous)
+        self.assertEqual(pending, partial)
+        self.assertEqual(count, 1)
+        self.assertIn("기존 감시 연결 보존", notice)
+
+        accepted, pending, count, notice = app.confirm_network_pair_snapshot(
+            "업비트", previous, partial, pending, count
+        )
+        self.assertEqual(accepted, previous)
+        self.assertEqual(pending, partial)
+        self.assertEqual(count, 2)
+
+        accepted, pending, count, notice = app.confirm_network_pair_snapshot(
+            "업비트", previous, partial, pending, count
+        )
+        self.assertEqual(accepted, partial)
+        self.assertIsNone(pending)
+        self.assertEqual(count, 0)
+        self.assertIn("3회 연속", notice)
+
+    def test_network_pair_addition_is_accepted_without_waiting(self):
+        previous = {("USDT", "Ethereum")}
+        current = {("USDT", "Ethereum"), ("USDT", "Tron")}
+        accepted, pending, count, notice = app.confirm_network_pair_snapshot(
+            "업비트", previous, current
+        )
+        self.assertEqual(accepted, current)
+        self.assertIsNone(pending)
+        self.assertEqual(count, 0)
+        self.assertIsNone(notice)
+
     def test_real_catalog_iost_uses_exchange_specific_networks(self):
         import json
         catalog_path = Path(__file__).resolve().parents[1] / "chains.json"
