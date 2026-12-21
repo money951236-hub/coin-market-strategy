@@ -216,7 +216,7 @@ class SiaTipTimestampTests(unittest.TestCase):
         client = SequenceClient()
         result = app.rpc_latest_block_timestamp(
             client,
-            {"rpc_type": "sia_explored_api", "rpc_endpoints": ["https://api.sia.tech/explored"]},
+            {"rpc_type": "sia_explored_api", "rpc_endpoints": ["https://explored.example/api"]},
             606951,
         )
         self.assertEqual(result, 1797772390.0)
@@ -1568,7 +1568,7 @@ class LiveRpcProgressionDiagnosticDetailTests(unittest.TestCase):
                 "sample_number": 2,
                 "sampled_at_utc": "2026-12-21T00:05:00+00:00",
                 "endpoints": [{
-                    "endpoint": "https://api.sia.tech/explored",
+                    "endpoint": "https://explored.example/api",
                     "ok": False, "skipped": False, "error": "ReadTimeout: timed out",
                 }],
             },
