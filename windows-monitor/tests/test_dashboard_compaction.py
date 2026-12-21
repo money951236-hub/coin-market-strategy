@@ -7,6 +7,19 @@ import app
 
 
 class DashboardCompactionTests(unittest.TestCase):
+    def test_dashboard_columns_expand_ticker_without_squeezing_status(self):
+        widths = app.dashboard_column_widths(1080)
+        self.assertGreaterEqual(widths["ticker"], 260)
+        self.assertGreaterEqual(widths["status"], 110)
+        self.assertGreaterEqual(widths["detail"], 180)
+        self.assertEqual(sum(widths.values()), 1080)
+
+    def test_dashboard_columns_remain_usable_at_narrow_width(self):
+        widths = app.dashboard_column_widths(700)
+        self.assertGreaterEqual(widths["ticker"], 220)
+        self.assertGreaterEqual(widths["status"], 110)
+        self.assertGreaterEqual(widths["detail"], 180)
+
     def test_status_labels_are_short_but_distinguish_halt_stages(self):
         self.assertEqual(app.compact_dashboard_status("블록 생성 중단 의심"), "중단 의심")
         self.assertEqual(app.compact_dashboard_status("블록 생성 60분 지연 · 중단 미확정"), "지연 · 미확정")
