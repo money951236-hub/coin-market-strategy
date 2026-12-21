@@ -1494,6 +1494,17 @@ class SiaDiagnosticCandidateTests(unittest.TestCase):
         self.assertTrue(live_rpc_smoke.is_progression_target(candidate["chain_id"]))
         self.assertIn(candidate, live_rpc_smoke.select_progression_targets([], [candidate]))
 
+class SiaHubDiagnosticCandidateTests(unittest.TestCase):
+    def test_siahub_candidate_is_read_only_and_not_production_quorum(self):
+        import live_rpc_smoke
+        candidate, = live_rpc_smoke.sia_hub_rpc_candidates()
+        self.assertEqual(candidate["rpc_type"], "sia_hub_consensus")
+        self.assertEqual(candidate["rpc_endpoints"], ["https://explorer.siahub.info"])
+        self.assertFalse(candidate["configured_for_monitoring"])
+        self.assertFalse(candidate["production_quorum"])
+        self.assertTrue(live_rpc_smoke.is_progression_target(candidate["chain_id"]))
+
+
 class LiveRpcProgressionDiagnosticDetailTests(unittest.TestCase):
     def test_progression_summary_retains_recent_endpoint_failure_reasons(self):
         import live_rpc_smoke
