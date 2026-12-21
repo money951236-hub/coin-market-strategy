@@ -1620,7 +1620,7 @@ def parse_confirmed_delisting_notices(exchange, payload):
         if "일정안내" in compact_title and not re.search(r"\([A-Z0-9]{2,15}\)", title):
             continue
         # Require a ticker explicitly written in parentheses in the individual notice title.
-        found = re.findall(r"\\(([A-Z0-9]{2,15})\\)", title)
+        found = re.findall(r"\(([A-Z0-9]{2,15})\)", title)
         for ticker in found:
             tickers.add(ticker.upper())
     return tickers
