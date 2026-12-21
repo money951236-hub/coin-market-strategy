@@ -57,9 +57,21 @@ class LongChainProgressionSummaryTests(unittest.TestCase):
         ]
         result = long_chain_progression.summarize_chain_samples(samples)
         self.assertTrue(result["height_changed"])
-        self.assertEqual(result["height_progression_status"], "height_progressed")
+        self.assertEqual(result["height_progression_status"], "height_increased")
         self.assertEqual(result["last_height"], 101)
-        self.assertIn("progression was observed", result["interpretation"])
+        self.assertIn("height increased", result["interpretation"])
+
+    def test_height_decrease_is_not_misreported_as_progression(self):
+        samples = [
+            self.sample(0, 100, 30, "2026-12-21T00:00:00+00:00"),
+            self.sample(1, 99, 45, "2026-12-21T00:10:00+00:00"),
+        ]
+        result = long_chain_progression.summarize_chain_samples(samples)
+        self.assertTrue(result["height_changed"])
+        self.assertTrue(result["height_decreased"])
+        self.assertFalse(result["height_increased"])
+        self.assertEqual(result["height_progression_status"], "height_decreased_or_reorg")
+        self.assertIn("possible reorganization", result["interpretation"])
 
     def test_one_successful_height_sample_is_insufficient_data(self):
         result = long_chain_progression.summarize_chain_samples([
