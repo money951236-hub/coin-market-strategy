@@ -1655,6 +1655,17 @@ def merge_notice_confirmed_delistings(exchange, payload):
     return sorted(NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE[exchange] - before)
 
 
+def reconcile_notice_confirmed_delistings(exchange, current_market_tickers):
+    """Drop stale notice exclusions once a successful market snapshot no longer lists them."""
+    if exchange not in NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE:
+        raise ValueError(f"Unsupported exchange: {exchange}")
+    current = {str(t).strip().upper() for t in (current_market_tickers or set()) if str(t).strip()}
+    previous = set(NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE[exchange])
+    NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE[exchange].intersection_update(current)
+    removed = sorted(previous - NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE[exchange])
+    return removed
+
+
 def filter_confirmed_delisted_tickers(exchange, tickers):
     """Exclude only assets with an explicit confirmed delisting notice on this exchange."""
     if exchange not in CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE:
@@ -2556,7 +2567,7 @@ class Monitor(threading.Thread):
                             if newly_confirmed:
                                 save_notice_confirmed_delistings(NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE)
                                 self.events.put(("listing_change", None,
-                                    f"{notice_exchange} 공식 거래지원 종료 공지 감지 · 감시 제외: "
+                                    f"{notice_exchange} 거래지원 종료 공지 감지 · 감시 제외: "
                                     + ", ".join(newly_confirmed)))
                         except Exception as notice_exc:
                             logging.warning("%s delisting notice refresh failed: %s",
@@ -2634,13 +2645,14 @@ class Monitor(threading.Thread):
                         upbit_markets = upbit_response.json()
                         if not isinstance(upbit_markets, list):
                             raise ValueError("업비트 현재 거래지원 종목 응답 형식이 올바르지 않습니다.")
-                        fresh_upbit_tickers = filter_confirmed_delisted_tickers(
-                            "Upbit", {
-                                str(item.get("market", "")).split("-", 1)[-1].upper()
-                                for item in upbit_markets
-                                if isinstance(item, dict) and item.get("market")
-                            }
-                        )
+                        raw_upbit_tickers = {
+                            str(item.get("market", "")).split("-", 1)[-1].upper()
+                            for item in upbit_markets
+                            if isinstance(item, dict) and item.get("market")
+                        }
+                        if reconcile_notice_confirmed_delistings("Upbit", raw_upbit_tickers):
+                            save_notice_confirmed_delistings(NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE)
+                        fresh_upbit_tickers = filter_confirmed_delisted_tickers("Upbit", raw_upbit_tickers)
                         accepted_upbit_tickers, pending_upbit_market_tickers, pending_upbit_market_confirmations, snapshot_notice = confirm_market_ticker_snapshot(
                             "업비트", previous_upbit_market_tickers, fresh_upbit_tickers,
                             pending_upbit_market_tickers, pending_upbit_market_confirmations,
@@ -2687,13 +2699,14 @@ class Monitor(threading.Thread):
                         bithumb_markets = bithumb_market_response.json()
                         if not isinstance(bithumb_markets, list):
                             raise ValueError("빗썸 현재 거래지원 종목 응답 형식이 올바르지 않습니다.")
-                        bithumb_market_tickers = filter_confirmed_delisted_tickers(
-                            "Bithumb", {
-                                str(item.get("market", "")).split("-", 1)[-1].upper()
-                                for item in bithumb_markets
-                                if isinstance(item, dict) and item.get("market")
-                            }
-                        )
+                        raw_bithumb_tickers = {
+                            str(item.get("market", "")).split("-", 1)[-1].upper()
+                            for item in bithumb_markets
+                            if isinstance(item, dict) and item.get("market")
+                        }
+                        if reconcile_notice_confirmed_delistings("Bithumb", raw_bithumb_tickers):
+                            save_notice_confirmed_delistings(NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE)
+                        bithumb_market_tickers = filter_confirmed_delisted_tickers("Bithumb", raw_bithumb_tickers)
                         accepted_bithumb_tickers, pending_bithumb_market_tickers, pending_bithumb_market_confirmations, snapshot_notice = confirm_market_ticker_snapshot(
                             "빗썸", previous_bithumb_market_tickers, bithumb_market_tickers,
                             pending_bithumb_market_tickers, pending_bithumb_market_confirmations,
