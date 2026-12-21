@@ -409,6 +409,11 @@ def summarize_progression_samples(samples):
                 if not item.get("ok") and not item.get("skipped")
             ),
             "credential_skips": sum(1 for item in observations if item.get("skipped")),
+            "last_errors": [
+                item.get("error", "")
+                for item in observations
+                if not item.get("ok") and not item.get("skipped") and item.get("error")
+            ][-3:],
         }
 
     def consensus_height(sample):
