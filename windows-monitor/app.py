@@ -1698,7 +1698,7 @@ def save_notice_confirmed_delistings(values, path=NOTICE_CONFIRMED_DELISTINGS_FI
         for exchange in ("Upbit", "Bithumb")
     }
     return _atomic_save_json_with_backup({
-        "version": 2, "exchanges": normalized,
+        "version": 1, "exchanges": normalized,
         "active_notice_keys": active_keys, "dismissed_notice_keys": dismissed_keys,
     }, path)
 
