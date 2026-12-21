@@ -1,3 +1,4 @@
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -6,6 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app import (
     halt_confirmation_verified,
+    stall_threshold_seconds,
     rpc_endpoint_provider_identity,
     rpc_provider_audit,
 )
@@ -23,6 +25,25 @@ class RpcProviderAuditTests(unittest.TestCase):
         self.assertEqual(audit["known_provider_count"], 1)
         self.assertEqual(audit["unique_provider_count"], 1)
         self.assertFalse(audit["independence_verified"])
+
+
+    def test_bsv_uses_kallubi_as_independent_second_endpoint(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        config = json.loads(config_path.read_text(encoding="utf-8"))
+        bsv = next(chain for chain in config["chains"] if chain["chain_id"] == "bsv")
+        endpoint = "https://node.kallubi-bsv-explorer.de/v1/bsv/main"
+        self.assertIn(endpoint, bsv["rpc_endpoints"])
+        self.assertEqual(bsv["rpc_type_by_endpoint"][endpoint], "bsv_chain_info")
+        self.assertEqual(rpc_endpoint_provider_identity(endpoint, bsv["rpc_endpoint_providers"][endpoint]), "kallubi")
+        audit = rpc_provider_audit(bsv, responding=2)
+        self.assertTrue(audit["independence_verified"])
+        self.assertTrue(halt_confirmation_verified(bsv, responding=2, agreeing=2))
+
+    def test_siacoin_stall_threshold_has_margin_for_observed_long_block_gaps(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        config = json.loads(config_path.read_text(encoding="utf-8"))
+        siacoin = next(chain for chain in config["chains"] if chain["chain_id"] == "siacoin")
+        self.assertEqual(stall_threshold_seconds(siacoin), 2700)
 
     def test_documented_publicnode_and_polkachu_domains_are_distinct(self):
         chain = {
