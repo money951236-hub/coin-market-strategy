@@ -23,7 +23,7 @@ from audit_exchange_coverage import (
     build_exchange_network_review_csv_rows,
 )
 
-from app import export_unmapped_network_csv, build_unmapped_network_rows, filter_unmapped_network_rows, save_manual_network_review, load_manual_network_reviews, delete_manual_network_review, filter_confirmed_delisted_tickers, parse_confirmed_delisting_notices, merge_notice_confirmed_delistings, NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE
+from app import export_unmapped_network_csv, build_unmapped_network_rows, filter_unmapped_network_rows, save_manual_network_review, load_manual_network_reviews, delete_manual_network_review, filter_confirmed_delisted_tickers, parse_confirmed_delisting_notices, merge_notice_confirmed_delistings, reconcile_notice_confirmed_delistings, NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE
 
 
 class ExchangeCoverageAuditTests(unittest.TestCase):
@@ -647,6 +647,16 @@ class ConfirmedDelistingNoticeParserTests(unittest.TestCase):
             parse_confirmed_delisting_notices("Upbit", payload),
             {"WAVES"},
         )
+
+    def test_reconcile_clears_old_exclusion_after_asset_leaves_exchange(self):
+        before = set(NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE["Upbit"])
+        try:
+            NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE["Upbit"].add("TST")
+            self.assertEqual(reconcile_notice_confirmed_delistings("Upbit", {"BTC", "ETH"}), ["TST"])
+            self.assertIn("TST", filter_confirmed_delisted_tickers("Upbit", {"TST"}))
+        finally:
+            NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE["Upbit"].clear()
+            NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE["Upbit"].update(before)
 
     def test_notice_merge_is_exchange_specific_and_filter_applies_it(self):
         before = set(NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE["Upbit"])
