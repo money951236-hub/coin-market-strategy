@@ -23,7 +23,7 @@ from audit_exchange_coverage import (
     build_exchange_network_review_csv_rows,
 )
 
-from app import export_unmapped_network_csv, build_unmapped_network_rows, filter_unmapped_network_rows, save_manual_network_review, load_manual_network_reviews, delete_manual_network_review, filter_confirmed_delisted_tickers, parse_confirmed_delisting_notices, merge_notice_confirmed_delistings, reconcile_notice_confirmed_delistings, NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE
+from app import export_unmapped_network_csv, build_unmapped_network_rows, filter_unmapped_network_rows, save_manual_network_review, load_manual_network_reviews, delete_manual_network_review, filter_confirmed_delisted_tickers, parse_confirmed_delisting_notices, merge_notice_confirmed_delistings, reconcile_notice_confirmed_delistings, NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE, NOTICE_ACTIVE_KEYS_BY_EXCHANGE, NOTICE_DISMISSED_KEYS_BY_EXCHANGE
 
 
 class ExchangeCoverageAuditTests(unittest.TestCase):
@@ -657,6 +657,28 @@ class ConfirmedDelistingNoticeParserTests(unittest.TestCase):
         finally:
             NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE["Upbit"].clear()
             NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE["Upbit"].update(before)
+
+    def test_dismissed_old_notice_does_not_block_relisted_asset(self):
+        exchange = "Upbit"
+        old_set = set(NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE[exchange])
+        old_active = {ticker: set(keys) for ticker, keys in NOTICE_ACTIVE_KEYS_BY_EXCHANGE[exchange].items()}
+        old_dismissed = set(NOTICE_DISMISSED_KEYS_BY_EXCHANGE[exchange])
+        notice = {"title": "테스트코인(TST) 거래지원 종료 안내", "uuid": "notice-old-123"}
+        try:
+            self.assertEqual(merge_notice_confirmed_delistings(exchange, [notice]), ["TST"])
+            self.assertEqual(reconcile_notice_confirmed_delistings(exchange, {"BTC", "ETH"}), ["TST"])
+            self.assertEqual(merge_notice_confirmed_delistings(exchange, [notice]), [])
+            self.assertIn("TST", filter_confirmed_delisted_tickers(exchange, {"TST"}))
+            new_notice = {"title": "테스트코인(TST) 거래지원 종료 안내", "uuid": "notice-new-456"}
+            self.assertEqual(merge_notice_confirmed_delistings(exchange, [new_notice]), ["TST"])
+            self.assertNotIn("TST", filter_confirmed_delisted_tickers(exchange, {"TST"}))
+        finally:
+            NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE[exchange].clear()
+            NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE[exchange].update(old_set)
+            NOTICE_ACTIVE_KEYS_BY_EXCHANGE[exchange].clear()
+            NOTICE_ACTIVE_KEYS_BY_EXCHANGE[exchange].update(old_active)
+            NOTICE_DISMISSED_KEYS_BY_EXCHANGE[exchange].clear()
+            NOTICE_DISMISSED_KEYS_BY_EXCHANGE[exchange].update(old_dismissed)
 
     def test_notice_merge_is_exchange_specific_and_filter_applies_it(self):
         before = set(NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE["Upbit"])
