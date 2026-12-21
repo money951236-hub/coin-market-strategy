@@ -11,12 +11,12 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: chainpulse-long-progression-v12
-  cancel-in-progress: true
+  group: chainpulse-long-progression-v13
+  cancel-in-progress: false
 jobs:
   observe:
     runs-on: ubuntu-latest
-    timeout-minutes: 34
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -40,8 +40,8 @@ jobs:
           name: ChainPulse-Public-Explorer-API-Probe
           path: windows-monitor/public_explorer_api_probe.json
           if-no-files-found: warn
-      - name: Observe eCash and Validity for approximately 30 minutes
-        timeout-minutes: 32
+      - name: Observe eCash, Siacoin, BSV, and Validity for approximately 60 minutes
+        timeout-minutes: 70
         run: |
           python windows-monitor/tests/long_chain_progression.py
       - name: Upload long-window RPC report
