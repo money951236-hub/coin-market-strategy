@@ -689,6 +689,14 @@ def rpc_height(client, kind, url, headers=None, expected_chain_id=None, expected
         if height is None:
             raise ValueError(f"Sia explorer tip response missing height: {str(payload)[:180]}")
         return require_nonnegative_integer(height, field="RPC block height")
+    if kind == "sia_hub_consensus":
+        r = client.get(url.rstrip("/") + "/api/consensus")
+        r.raise_for_status()
+        payload = r.json()
+        height = payload.get("height") if isinstance(payload, dict) else None
+        if height is None:
+            raise ValueError(f"SiaHub consensus response missing height: {str(payload)[:180]}")
+        return require_nonnegative_integer(height, field="RPC block height")
     if kind == "sia_explored_api":
         r = client.get(url.rstrip("/") + "/consensus/tip")
         r.raise_for_status()
