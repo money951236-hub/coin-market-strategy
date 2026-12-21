@@ -23,7 +23,7 @@ from audit_exchange_coverage import (
     build_exchange_network_review_csv_rows,
 )
 
-from app import export_unmapped_network_csv, build_unmapped_network_rows, filter_unmapped_network_rows, save_manual_network_review, load_manual_network_reviews, delete_manual_network_review
+from app import export_unmapped_network_csv, build_unmapped_network_rows, filter_unmapped_network_rows, save_manual_network_review, load_manual_network_reviews, delete_manual_network_review, filter_confirmed_delisted_tickers
 
 
 class ExchangeCoverageAuditTests(unittest.TestCase):
@@ -603,3 +603,27 @@ class ExchangeCoverageAuditTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ConfirmedDelistingFilterTests(unittest.TestCase):
+    def test_upbit_confirmed_delistings_are_excluded_but_mapo_is_not_assumed(self):
+        current = {"BTC", "AHT", "CVC", "REI", "WAVES", "MAPO", "PYR", "EVR"}
+        self.assertEqual(
+            filter_confirmed_delisted_tickers("Upbit", current),
+            {"BTC", "MAPO", "PYR"},
+        )
+
+    def test_bithumb_confirmed_delistings_are_excluded(self):
+        current = {"BTC", "AHT", "CVC", "REI", "WAVES", "MAPO", "PYR", "EVR"}
+        self.assertEqual(
+            filter_confirmed_delisted_tickers("Bithumb", current),
+            {"BTC"},
+        )
+
+    def test_delisting_filter_normalizes_tickers_and_rejects_unknown_exchange(self):
+        self.assertEqual(
+            filter_confirmed_delisted_tickers("Bithumb", [" btc ", "pyr", "Waves"]),
+            {"BTC"},
+        )
+        with self.assertRaises(ValueError):
+            filter_confirmed_delisted_tickers("Other", {"BTC"})
