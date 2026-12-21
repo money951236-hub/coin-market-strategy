@@ -1481,3 +1481,16 @@ class BithumbCurrentListingFilterTests(unittest.TestCase):
         payload = {"status": "0000", "data": {"NEW": [{"net_type": "ETH"}]}}
         app.apply_bithumb_asset_networks(payload, chains, {"NEW"})
         self.assertEqual(chains[0]["bithumb_assets"], {"NEW"})
+
+
+class SiaDiagnosticCandidateTests(unittest.TestCase):
+    def test_official_sia_candidate_is_read_only_and_not_production_quorum(self):
+        import live_rpc_smoke
+        candidate, = live_rpc_smoke.sia_rpc_candidates()
+        self.assertEqual(candidate["rpc_type"], "sia_explored_api")
+        self.assertEqual(candidate["rpc_endpoints"], ["https://api.sia.tech/explored"])
+        self.assertFalse(candidate["configured_for_monitoring"])
+        self.assertFalse(candidate["production_quorum"])
+        self.assertTrue(live_rpc_smoke.is_progression_target(candidate["chain_id"]))
+        self.assertIn(candidate, live_rpc_smoke.select_progression_targets([], [candidate]))
+
