@@ -23,7 +23,7 @@ from audit_exchange_coverage import (
     build_exchange_network_review_csv_rows,
 )
 
-from app import export_unmapped_network_csv, build_unmapped_network_rows, filter_unmapped_network_rows, save_manual_network_review, load_manual_network_reviews, delete_manual_network_review, filter_confirmed_delisted_tickers, parse_confirmed_delisting_notices, merge_notice_confirmed_delistings, reconcile_notice_confirmed_delistings, NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE, NOTICE_ACTIVE_KEYS_BY_EXCHANGE, NOTICE_DISMISSED_KEYS_BY_EXCHANGE, save_notice_confirmed_delistings, load_notice_confirmed_delistings
+from app import export_unmapped_network_csv, build_unmapped_network_rows, filter_unmapped_network_rows, save_manual_network_review, load_manual_network_reviews, delete_manual_network_review, filter_confirmed_delisted_tickers, parse_confirmed_delisting_notices, merge_notice_confirmed_delistings, reconcile_notice_confirmed_delistings, parse_explicit_relisting_notices, merge_explicit_relisting_notices, NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE, NOTICE_ACTIVE_KEYS_BY_EXCHANGE, NOTICE_DISMISSED_KEYS_BY_EXCHANGE, NOTICE_RELISTED_ASSETS_BY_EXCHANGE, CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE, save_notice_confirmed_delistings, load_notice_confirmed_delistings
 
 
 class ExchangeCoverageAuditTests(unittest.TestCase):
@@ -710,6 +710,40 @@ class ConfirmedDelistingNoticeParserTests(unittest.TestCase):
             NOTICE_ACTIVE_KEYS_BY_EXCHANGE[exchange].update(old_active)
             NOTICE_DISMISSED_KEYS_BY_EXCHANGE[exchange].clear()
             NOTICE_DISMISSED_KEYS_BY_EXCHANGE[exchange].update(old_dismissed)
+
+    def test_relisting_requires_explicit_phrase_and_ticker(self):
+        payload = [
+            {"title": "테스트코인(TST) 거래지원 개시 안내"},
+            {"title": "다른코인(OTH) 재상장 안내"},
+            {"title": "테스트코인(TST) 거래지원 재개 안내"},
+            {"title": "거래지원 개시 일정 안내"},
+        ]
+        self.assertEqual(parse_explicit_relisting_notices("Upbit", payload), {"TST", "OTH"})
+
+    def test_explicit_relisting_clears_static_and_dynamic_exclusions(self):
+        exchange = "Upbit"
+        old_static = set(CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE[exchange])
+        old_dynamic = set(NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE[exchange])
+        old_relisted = set(NOTICE_RELISTED_ASSETS_BY_EXCHANGE[exchange])
+        try:
+            CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE[exchange].add("TST")
+            NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE[exchange].add("TST")
+            restored = merge_explicit_relisting_notices(
+                exchange, [{"title": "테스트코인(TST) 재상장 안내", "uuid": "listing-2"}]
+            )
+            self.assertEqual(restored, ["TST"])
+            self.assertEqual(filter_confirmed_delisted_tickers(exchange, {"TST"}), {"TST"})
+            merge_notice_confirmed_delistings(
+                exchange, [{"title": "테스트코인(TST) 거래지원 종료 안내", "uuid": "delist-3"}]
+            )
+            self.assertEqual(filter_confirmed_delisted_tickers(exchange, {"TST"}), set())
+        finally:
+            CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE[exchange].clear()
+            CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE[exchange].update(old_static)
+            NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE[exchange].clear()
+            NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE[exchange].update(old_dynamic)
+            NOTICE_RELISTED_ASSETS_BY_EXCHANGE[exchange].clear()
+            NOTICE_RELISTED_ASSETS_BY_EXCHANGE[exchange].update(old_relisted)
 
     def test_notice_merge_is_exchange_specific_and_filter_applies_it(self):
         before = set(NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE["Upbit"])
