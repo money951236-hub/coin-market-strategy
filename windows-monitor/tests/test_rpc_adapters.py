@@ -56,6 +56,43 @@ class SuiAnkrConfigTests(unittest.TestCase):
         self.assertEqual(app.rpc_height(client, "sui_graphql", "https://rpc.ankr.com/premium-http/sui_graphql/test-secret"), 123456)
 
 
+class ActivityDependentAlertGuardTests(unittest.TestCase):
+    def test_payprotocol_height_stagnation_alone_never_escalates(self):
+        chain = {
+            "chain_id": "payprotocol",
+            "activity_dependent_block_generation": True,
+            "activity_probe_configured": False,
+        }
+        self.assertIsNotNone(app.activity_dependent_blocking_reason(chain))
+        self.assertIsNone(app.next_chain_stall_alert_stage(
+            chain, elapsed=7200, observations=30, current_stage=0
+        ))
+        self.assertIsNone(app.next_chain_stall_alert_stage(
+            chain, elapsed=14400, observations=60, current_stage=1
+        ))
+
+    def test_activity_probe_enables_normal_chain_stall_thresholds(self):
+        chain = {
+            "chain_id": "payprotocol",
+            "activity_dependent_block_generation": True,
+            "activity_probe_configured": True,
+        }
+        self.assertIsNone(app.activity_dependent_blocking_reason(chain))
+        self.assertEqual(
+            app.next_chain_stall_alert_stage(
+                chain, elapsed=600, observations=3, current_stage=0
+            ),
+            1,
+        )
+
+    def test_payprotocol_config_keeps_unverified_activity_probe_disabled(self):
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        payprotocol = next(chain for chain in chains if chain["chain_id"] == "payprotocol")
+        self.assertTrue(payprotocol["activity_dependent_block_generation"])
+        self.assertFalse(payprotocol["activity_probe_configured"])
+
+
 class StallThresholdTests(unittest.TestCase):
     def test_threshold_is_never_shorter_than_ten_minutes(self):
         self.assertEqual(app.stall_threshold_seconds({"avg_block_time": 2}), 600)
