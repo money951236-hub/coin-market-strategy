@@ -54,6 +54,99 @@ def sample_chains(chains):
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
         return list(pool.map(probe_chain_endpoints_parallel, chains))
 
+
+def summarize_chain_samples(samples):
+    """Summarize observed heights and tip ages without turning a flat window into a halt verdict."""
+    ordered = sorted(samples, key=lambda item: item.get("sample_number", 0))
+    heights = []
+    for sample in ordered:
+        value = (sample.get("height_consensus") or {}).get("latest_height")
+        try:
+            heights.append(int(str(value)) if value is not None else None)
+        except (TypeError, ValueError):
+            heights.append(None)
+    valid_heights = [height for height in heights if height is not None]
+    height_changed = len(set(valid_heights)) > 1
+    if height_changed:
+        progression_status = "height_progressed"
+    elif len(valid_heights) >= 2:
+        progression_status = "height_stable_in_observed_window"
+    else:
+        progression_status = "insufficient_data"
+
+    sample_times = [
+        datetime.fromisoformat(item["sampled_at_utc"])
+        for item in ordered if item.get("sampled_at_utc")
+    ]
+    tip_ages_by_sample = []
+    endpoint_observations = {}
+    rpc_failures = credential_skips = 0
+    for sample in ordered:
+        ages = []
+        for endpoint in sample.get("endpoints", []):
+            host = endpoint.get("provider_identity", {}).get("endpoint_host")
+            if not host:
+                from urllib.parse import urlparse
+                host = urlparse(endpoint.get("endpoint", "")).hostname or "unknown-endpoint"
+            observations = endpoint_observations.setdefault(host, [])
+            observations.append(endpoint)
+            if endpoint.get("ok") and isinstance(endpoint.get("tip_age_seconds"), (int, float)):
+                ages.append(float(endpoint["tip_age_seconds"]))
+            if not endpoint.get("ok") and endpoint.get("skipped"):
+                credential_skips += 1
+            elif not endpoint.get("ok"):
+                rpc_failures += 1
+        tip_ages_by_sample.append(max(ages) if ages else None)
+
+    endpoint_summaries = {}
+    for host, observations in endpoint_observations.items():
+        good = [item for item in observations if item.get("ok")]
+        endpoint_heights = []
+        for item in good:
+            try:
+                endpoint_heights.append(int(str(item.get("height"))))
+            except (TypeError, ValueError):
+                pass
+        tip_ages = [
+            float(item["tip_age_seconds"]) for item in good
+            if isinstance(item.get("tip_age_seconds"), (int, float))
+        ]
+        endpoint_summaries[host] = {
+            "successful_samples": len(good),
+            "initial_height": endpoint_heights[0] if endpoint_heights else None,
+            "final_height": endpoint_heights[-1] if endpoint_heights else None,
+            "height_changed": len(set(endpoint_heights)) > 1 if len(endpoint_heights) >= 2 else None,
+            "latest_tip_age_seconds": tip_ages[-1] if tip_ages else None,
+            "maximum_tip_age_seconds": max(tip_ages) if tip_ages else None,
+            "rpc_failures": sum(1 for item in observations if not item.get("ok") and not item.get("skipped")),
+            "credential_skips": sum(1 for item in observations if item.get("skipped")),
+        }
+
+    valid_tip_ages = [age for age in tip_ages_by_sample if age is not None]
+    return {
+        "sample_count": len(ordered),
+        "samples_with_height": len(valid_heights),
+        "first_height": valid_heights[0] if valid_heights else None,
+        "last_height": valid_heights[-1] if valid_heights else None,
+        "height_changed": height_changed if len(valid_heights) >= 2 else None,
+        "height_progression_status": progression_status,
+        "actual_window_seconds": round((max(sample_times) - min(sample_times)).total_seconds(), 1)
+            if len(sample_times) >= 2 else 0,
+        "first_observed_tip_age_seconds": valid_tip_ages[0] if valid_tip_ages else None,
+        "last_observed_tip_age_seconds": valid_tip_ages[-1] if valid_tip_ages else None,
+        "maximum_observed_tip_age_seconds": max(valid_tip_ages) if valid_tip_ages else None,
+        "rpc_failures": rpc_failures,
+        "credential_skips": credential_skips,
+        "endpoints": endpoint_summaries,
+        "interpretation": (
+            "Height progression was observed." if height_changed else
+            "Height remained unchanged in this observation window; this alone does not prove a chain halt."
+            if len(valid_heights) >= 2 else
+            "Insufficient successful height samples to assess progression."
+        ),
+    }
+
+
 def main():
     config = json.loads((ROOT / "chains.json").read_text(encoding="utf-8"))
     # Initia is intentionally excluded while its official security incident remains active.
@@ -153,19 +246,10 @@ def main():
         round((max(all_times) - min(all_times)).total_seconds(), 1)
         if len(all_times) >= 2 else 0
     )
-    for samples in report["chains"].values():
-        times = [datetime.fromisoformat(s["sampled_at_utc"]) for s in samples]
-        heights = [s["height_consensus"].get("latest_height") for s in samples]
-        report["chain_summaries"] = report.get("chain_summaries", {})
-        report["chain_summaries"][next(
-            key for key, value in report["chains"].items() if value is samples
-        )] = {
-            "first_height": next((h for h in heights if h is not None), None),
-            "last_height": next((h for h in reversed(heights) if h is not None), None),
-            "height_changed": len({h for h in heights if h is not None}) > 1,
-            "actual_window_seconds": round((max(times) - min(times)).total_seconds(), 1)
-                if len(times) >= 2 else 0,
-        }
+    report["chain_summaries"] = {
+        chain_id: summarize_chain_samples(samples)
+        for chain_id, samples in report["chains"].items()
+    }
     report["completed_at_utc"] = iso_now()
     save()
     print(json.dumps(report.get("chain_summaries", {}), ensure_ascii=False, indent=2))
