@@ -711,6 +711,27 @@ class ConfirmedDelistingNoticeParserTests(unittest.TestCase):
             NOTICE_DISMISSED_KEYS_BY_EXCHANGE[exchange].clear()
             NOTICE_DISMISSED_KEYS_BY_EXCHANGE[exchange].update(old_dismissed)
 
+    def test_relisted_asset_state_survives_persistence(self):
+        import tempfile
+        exchange = "Bithumb"
+        old_relisted = set(NOTICE_RELISTED_ASSETS_BY_EXCHANGE[exchange])
+        old_active = {ticker: set(keys) for ticker, keys in NOTICE_ACTIVE_KEYS_BY_EXCHANGE[exchange].items()}
+        try:
+            NOTICE_RELISTED_ASSETS_BY_EXCHANGE[exchange].clear()
+            NOTICE_RELISTED_ASSETS_BY_EXCHANGE[exchange].add("TST")
+            with tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "notice_state.json"
+                save_notice_confirmed_delistings(NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE, path)
+                NOTICE_RELISTED_ASSETS_BY_EXCHANGE[exchange].clear()
+                load_notice_confirmed_delistings(path)
+                self.assertIn("TST", NOTICE_RELISTED_ASSETS_BY_EXCHANGE[exchange])
+                self.assertEqual(filter_confirmed_delisted_tickers(exchange, {"TST"}), {"TST"})
+        finally:
+            NOTICE_RELISTED_ASSETS_BY_EXCHANGE[exchange].clear()
+            NOTICE_RELISTED_ASSETS_BY_EXCHANGE[exchange].update(old_relisted)
+            NOTICE_ACTIVE_KEYS_BY_EXCHANGE[exchange].clear()
+            NOTICE_ACTIVE_KEYS_BY_EXCHANGE[exchange].update(old_active)
+
     def test_relisting_requires_explicit_phrase_and_ticker(self):
         payload = [
             {"title": "테스트코인(TST) 거래지원 개시 안내"},
