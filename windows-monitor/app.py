@@ -2500,6 +2500,8 @@ class Monitor(threading.Thread):
     def run(self):
         self.events.put(("info",None,"업비트·빗썸 현재 상장 목록 확인 중 · 확인된 네트워크만 감시합니다."))
         last_mapping_refresh = 0.0
+        last_notice_refresh = -NOTICE_REFRESH_SECONDS
+        NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE.update(load_notice_confirmed_delistings())
         last_upbit_page_refresh = -UPBIT_PUBLIC_REFRESH_SECONDS
         upbit_status_future = None
         saved_market_snapshots = load_market_ticker_snapshots()
@@ -2533,6 +2535,33 @@ class Monitor(threading.Thread):
             while not self.stop.is_set():
                 started=time.monotonic()
                 now_mono=time.monotonic()
+                if now_mono - last_notice_refresh >= NOTICE_REFRESH_SECONDS:
+                    notice_sources = (
+                        ("Bithumb", "https://api.bithumb.com/v1/notices", {"count": 20}),
+                        # Upbit's web notice-list endpoint is not a documented Open API.
+                        # Poll it conservatively and keep all exclusions on explicit-title matches only.
+                        ("Upbit", "https://api-manager.upbit.com/api/v1/announcements",
+                         {"os": "web", "page": 1, "per_page": 30, "category": "trade"}),
+                    )
+                    for notice_exchange, notice_url, notice_params in notice_sources:
+                        try:
+                            notice_response = self.client.get(
+                                notice_url, params=notice_params, timeout=8.0,
+                                headers={"Accept": "application/json", "User-Agent": "ChainPulse-Windows/0.2"},
+                            )
+                            notice_response.raise_for_status()
+                            newly_confirmed = merge_notice_confirmed_delistings(
+                                notice_exchange, notice_response.json()
+                            )
+                            if newly_confirmed:
+                                save_notice_confirmed_delistings(NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE)
+                                self.events.put(("listing_change", None,
+                                    f"{notice_exchange} 공식 거래지원 종료 공지 감지 · 감시 제외: "
+                                    + ", ".join(newly_confirmed)))
+                        except Exception as notice_exc:
+                            logging.warning("%s delisting notice refresh failed: %s",
+                                            notice_exchange, notice_exc)
+                    last_notice_refresh = now_mono
                 if upbit_status_future is not None and upbit_status_future.done():
                     try:
                         public_rows = upbit_status_future.result()
