@@ -263,6 +263,24 @@ def sia_rpc_candidates():
     }]
 
 
+def sia_hub_rpc_candidates():
+    """SiaHub public consensus endpoint; diagnostic-only independent SC candidate."""
+    return [{
+        "chain_id": "siacoin_siahub_candidate",
+        "name": "Sia Mainnet · SiaHub consensus API candidate",
+        "ticker": "SC",
+        "rpc_type": "sia_hub_consensus",
+        "rpc_endpoints": ["https://explorer.siahub.info"],
+        "provider": "SiaHub",
+        "rpc_endpoint_providers": {
+            "https://explorer.siahub.info": "siahub",
+        },
+        "configured_for_monitoring": False,
+        "production_quorum": False,
+        "meaning": "Public read-only consensus height endpoint. Diagnostic candidate only until repeated progression and independent operation are verified.",
+    }]
+
+
 def bsv_rpc_candidates():
     """Kallubi's documented read-only BSV mainnet node; diagnostic only until validated."""
     return [{
@@ -283,7 +301,7 @@ def bsv_rpc_candidates():
 
 def is_progression_target(chain_id):
     """Networks receiving repeated live progression samples in CI."""
-    return chain_id in {"ecash", "siacoin", "siacoin_official_explored_candidate", "bsv", "bsv_kallubi_candidate"} or chain_id.startswith(("qkc_", "worldchain_"))
+    return chain_id in {"ecash", "siacoin", "siacoin_official_explored_candidate", "siacoin_siahub_candidate", "bsv", "bsv_kallubi_candidate"} or chain_id.startswith(("qkc_", "worldchain_"))
 
 def select_progression_targets(chains, candidate_chains=None):
     """Select slow PoW chains plus explicitly supported fast diagnostic candidates."""
