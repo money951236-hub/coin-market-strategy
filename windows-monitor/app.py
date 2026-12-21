@@ -1575,6 +1575,26 @@ def resolve_exchange_networks(item, chains):
 # exchange listing response or legacy public-status row still contains its ticker.
 EXPLICITLY_EXCLUDED_ASSETS = {"EVR"}
 
+# Confirmed exchange delistings are removed from monitoring as soon as the
+# official termination notice is published; other exchanges remain independent.
+CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE = {
+    "Upbit": {"AHT", "CVC", "REI", "WAVES"},
+    "Bithumb": {"AHT", "CVC", "MAPO", "PYR", "REI", "WAVES"},
+}
+
+
+def filter_confirmed_delisted_tickers(exchange, tickers):
+    """Exclude only assets with a confirmed delisting notice on this exchange."""
+    if exchange not in CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE:
+        raise ValueError(f"Unsupported exchange: {exchange}")
+    normalized = {
+        str(ticker).strip().upper()
+        for ticker in (tickers or set())
+        if str(ticker).strip()
+    }
+    return normalized - EXPLICITLY_EXCLUDED_ASSETS - CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE[exchange]
+
+
 
 
 
@@ -2509,11 +2529,13 @@ class Monitor(threading.Thread):
                         upbit_markets = upbit_response.json()
                         if not isinstance(upbit_markets, list):
                             raise ValueError("업비트 현재 거래지원 종목 응답 형식이 올바르지 않습니다.")
-                        fresh_upbit_tickers = {
-                            str(item.get("market", "")).split("-", 1)[-1].upper()
-                            for item in upbit_markets
-                            if isinstance(item, dict) and item.get("market")
-                        }
+                        fresh_upbit_tickers = filter_confirmed_delisted_tickers(
+                            "Upbit", {
+                                str(item.get("market", "")).split("-", 1)[-1].upper()
+                                for item in upbit_markets
+                                if isinstance(item, dict) and item.get("market")
+                            }
+                        )
                         accepted_upbit_tickers, pending_upbit_market_tickers, pending_upbit_market_confirmations, snapshot_notice = confirm_market_ticker_snapshot(
                             "업비트", previous_upbit_market_tickers, fresh_upbit_tickers,
                             pending_upbit_market_tickers, pending_upbit_market_confirmations,
@@ -2560,11 +2582,13 @@ class Monitor(threading.Thread):
                         bithumb_markets = bithumb_market_response.json()
                         if not isinstance(bithumb_markets, list):
                             raise ValueError("빗썸 현재 거래지원 종목 응답 형식이 올바르지 않습니다.")
-                        bithumb_market_tickers = {
-                            str(item.get("market", "")).split("-", 1)[-1].upper()
-                            for item in bithumb_markets
-                            if isinstance(item, dict) and item.get("market")
-                        }
+                        bithumb_market_tickers = filter_confirmed_delisted_tickers(
+                            "Bithumb", {
+                                str(item.get("market", "")).split("-", 1)[-1].upper()
+                                for item in bithumb_markets
+                                if isinstance(item, dict) and item.get("market")
+                            }
+                        )
                         accepted_bithumb_tickers, pending_bithumb_market_tickers, pending_bithumb_market_confirmations, snapshot_notice = confirm_market_ticker_snapshot(
                             "빗썸", previous_bithumb_market_tickers, bithumb_market_tickers,
                             pending_bithumb_market_tickers, pending_bithumb_market_confirmations,
