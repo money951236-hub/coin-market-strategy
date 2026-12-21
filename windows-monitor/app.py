@@ -23,6 +23,7 @@ MARKET_SNAPSHOT_FILE = APP_DIR / "market_snapshots.json"
 CHAIN_HEIGHTS_FILE = APP_DIR / "last_chain_heights.json"
 MANUAL_NETWORK_REVIEWS_FILE = APP_DIR / "manual_network_reviews.json"
 UNMAPPED_NETWORK_SNAPSHOTS_FILE = APP_DIR / "unmapped_network_snapshots.json"
+NOTICE_CONFIRMED_DELISTINGS_FILE = APP_DIR / "notice_confirmed_delistings.json"
 UPBIT_NETWORK_PAIR_SNAPSHOT_FILE = APP_DIR / "upbit_network_pairs.json"
 POLL_SECONDS = 10
 UPBIT_PUBLIC_REFRESH_SECONDS = 300
@@ -1581,10 +1582,81 @@ CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE = {
     "Upbit": {"AHT", "CVC", "REI", "WAVES"},
     "Bithumb": {"AHT", "CVC", "MAPO", "PYR", "REI", "WAVES"},
 }
+NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE = {"Upbit": set(), "Bithumb": set()}
+NOTICE_REFRESH_SECONDS = 900
+
+
+def _notice_items(payload):
+    """Accept documented list responses and common wrapped JSON response shapes."""
+    if isinstance(payload, list):
+        return [item for item in payload if isinstance(item, dict)]
+    if not isinstance(payload, dict):
+        return []
+    for key in ("notices", "items", "data", "result"):
+        value = payload.get(key)
+        if isinstance(value, list):
+            return [item for item in value if isinstance(item, dict)]
+        if isinstance(value, dict):
+            nested = _notice_items(value)
+            if nested:
+                return nested
+    return []
+
+
+def parse_confirmed_delisting_notices(exchange, payload):
+    """Extract tickers only from explicit 'trading support termination' notice titles."""
+    if exchange not in CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE:
+        raise ValueError(f"Unsupported exchange: {exchange}")
+    tickers = set()
+    for item in _notice_items(payload):
+        title = str(item.get("title") or item.get("subject") or "").strip()
+        category = str(item.get("category") or item.get("notice_type") or "").strip().lower()
+        if not title:
+            continue
+        compact_title = re.sub(r"\\s+", "", title)
+        if "거래지원종료" not in compact_title:
+            continue
+        # The broad annual schedule/caution notices are not individual delisting decisions.
+        if "일정안내" in compact_title and not re.search(r"\\([A-Z0-9]{2,15}\\)", title):
+            continue
+        # Require a ticker explicitly written in parentheses in the individual notice title.
+        found = re.findall(r"\\(([A-Z0-9]{2,15})\\)", title)
+        for ticker in found:
+            tickers.add(ticker.upper())
+    return tickers
+
+
+def load_notice_confirmed_delistings(path=NOTICE_CONFIRMED_DELISTINGS_FILE):
+    try:
+        payload = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        return {"Upbit": set(), "Bithumb": set()}
+    exchanges = payload.get("exchanges", {}) if isinstance(payload, dict) else {}
+    return {
+        exchange: {str(t).strip().upper() for t in exchanges.get(exchange, []) if str(t).strip()}
+        for exchange in ("Upbit", "Bithumb")
+    }
+
+
+def save_notice_confirmed_delistings(values, path=NOTICE_CONFIRMED_DELISTINGS_FILE):
+    normalized = {
+        exchange: sorted({str(t).strip().upper() for t in (values or {}).get(exchange, set()) if str(t).strip()})
+        for exchange in ("Upbit", "Bithumb")
+    }
+    return _atomic_save_json_with_backup({"version": 1, "exchanges": normalized}, path)
+
+
+def merge_notice_confirmed_delistings(exchange, payload):
+    if exchange not in CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE:
+        raise ValueError(f"Unsupported exchange: {exchange}")
+    discovered = parse_confirmed_delisting_notices(exchange, payload)
+    before = set(NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE[exchange])
+    NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE[exchange].update(discovered)
+    return sorted(NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE[exchange] - before)
 
 
 def filter_confirmed_delisted_tickers(exchange, tickers):
-    """Exclude only assets with a confirmed delisting notice on this exchange."""
+    """Exclude only assets with an explicit confirmed delisting notice on this exchange."""
     if exchange not in CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE:
         raise ValueError(f"Unsupported exchange: {exchange}")
     normalized = {
@@ -1592,7 +1664,11 @@ def filter_confirmed_delisted_tickers(exchange, tickers):
         for ticker in (tickers or set())
         if str(ticker).strip()
     }
-    return normalized - EXPLICITLY_EXCLUDED_ASSETS - CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE[exchange]
+    excluded = (
+        CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE[exchange]
+        | NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE[exchange]
+    )
+    return normalized - EXPLICITLY_EXCLUDED_ASSETS - excluded
 
 
 
