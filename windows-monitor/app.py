@@ -1613,11 +1613,11 @@ def parse_confirmed_delisting_notices(exchange, payload):
         category = str(item.get("category") or item.get("notice_type") or "").strip().lower()
         if not title:
             continue
-        compact_title = re.sub(r"\\s+", "", title)
+        compact_title = re.sub(r"\s+", "", title)
         if "거래지원종료" not in compact_title:
             continue
         # The broad annual schedule/caution notices are not individual delisting decisions.
-        if "일정안내" in compact_title and not re.search(r"\\([A-Z0-9]{2,15}\\)", title):
+        if "일정안내" in compact_title and not re.search(r"\([A-Z0-9]{2,15}\)", title):
             continue
         # Require a ticker explicitly written in parentheses in the individual notice title.
         found = re.findall(r"\\(([A-Z0-9]{2,15})\\)", title)
