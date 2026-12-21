@@ -290,6 +290,17 @@ def halt_row_tag(status):
     return ""
 
 
+
+def dashboard_column_widths(available_width):
+    """Allocate dashboard space responsively without letting ticker labels crowd status."""
+    width = max(620, int(available_width or 0))
+    network = max(150, min(220, int(width * 0.18)))
+    status = max(110, min(145, int(width * 0.12)))
+    ticker = max(220, min(340, int(width * 0.26)))
+    detail = max(180, width - network - status - ticker)
+    return {"chain": network, "ticker": ticker, "status": status, "detail": detail}
+
+
 def compact_dashboard_status(status):
     """Use short labels in the narrow dashboard column; keep full status for alerts."""
     label = str(status or "")
@@ -3165,9 +3176,11 @@ class App:
         ttk.Label(root,text="중요: 아래 목록은 프로그램에 등록된 네트워크만 감시합니다. 거래소 상장 코인 전체의 입출금 네트워크가 확인된 것은 아니며, 매핑이 확인되지 않은 코인은 감시 대상에 포함되지 않을 수 있습니다.",wraplength=1040,foreground="#9a5b00",padding=(10,4)).pack(anchor="w")
         cols=("chain","ticker","status","detail")
         self.tree=ttk.Treeview(root,columns=cols,show="headings",height=24)
-        for col,title,width in [("chain","네트워크 / 자산",210),("ticker","티커",195),("status","상태",145),("detail","상세 정보",500)]:
-            self.tree.heading(col,text=title); self.tree.column(col,width=width,anchor="w",stretch=(col != "status"))
+        for col,title in [("chain","네트워크 / 자산"),("ticker","티커"),("status","상태"),("detail","상세 정보")]:
+            self.tree.heading(col,text=title)
         self.tree.pack(fill="both",expand=True,padx=10,pady=10)
+        self.tree.bind("<Configure>", self.resize_dashboard_columns, add="+")
+        self.root.after_idle(lambda: self.resize_dashboard_columns())
         self.tree.bind("<Double-1>", self.open_selected_block_explorer)
         self.tree.tag_configure("halt",foreground="#b00020")
         self.tree.tag_configure("halt_suspected",foreground="#7c2d12",background="#fed7aa")  # Orange stage-1 suspected-halt highlight.
@@ -3181,6 +3194,14 @@ class App:
         self.tree.tag_configure("candidate",foreground="#8a6d00")
         ttk.Label(root,text=f"10초마다 블록 높이 확인 · 체인별 기준시간 동안 변화가 없으면 경고 (최소 10분) · 기록: {LOGFILE}",padding=8).pack(anchor="w")
         self.root.after(300,self.drain); self.root.protocol("WM_DELETE_WINDOW",self.close)
+    def resize_dashboard_columns(self, event=None):
+        """Keep ticker space generous while preserving readable status/detail columns."""
+        if not hasattr(self, "tree"):
+            return
+        widths = dashboard_column_widths(event.width if event is not None else self.tree.winfo_width())
+        for column, width in widths.items():
+            self.tree.column(column, width=width, minwidth=min(width, 90), stretch=(column == "detail"))
+
     def open_selected_block_explorer(self, event=None):
         selection = self.tree.selection()
         if not selection:
