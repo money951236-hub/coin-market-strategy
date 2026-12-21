@@ -43,7 +43,7 @@ class RpcProviderAuditTests(unittest.TestCase):
         config_path = Path(__file__).resolve().parents[1] / "chains.json"
         config = json.loads(config_path.read_text(encoding="utf-8"))
         siacoin = next(chain for chain in config["chains"] if chain["chain_id"] == "siacoin")
-        self.assertEqual(stall_threshold_seconds(siacoin), 2700)
+        self.assertEqual(stall_threshold_seconds(siacoin), 3600)
 
     def test_documented_publicnode_and_polkachu_domains_are_distinct(self):
         chain = {
