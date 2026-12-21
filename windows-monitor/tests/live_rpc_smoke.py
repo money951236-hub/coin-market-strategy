@@ -526,7 +526,7 @@ def main():
             "endpoints": endpoints,
         })
 
-    slow_targets = [c for c in target_chains if c.get("chain_id") in {"ecash", "siacoin", "siacoin_official_explored_candidate", "bsv", "bsv_kallubi_candidate"}]
+    slow_targets = [c for c in target_chains if c.get("chain_id") in {"ecash", "siacoin", "siacoin_official_explored_candidate", "siacoin_siahub_candidate", "bsv", "bsv_kallubi_candidate"}]
     fast_targets = [c for c in target_chains if c.get("chain_id") not in {"ecash", "siacoin", "siacoin_official_explored_candidate", "bsv", "bsv_kallubi_candidate"}]
     for sample_number in (1, 2):
         if slow_targets:
