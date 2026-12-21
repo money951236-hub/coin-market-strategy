@@ -1585,6 +1585,7 @@ CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE = {
 NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE = {"Upbit": set(), "Bithumb": set()}
 NOTICE_ACTIVE_KEYS_BY_EXCHANGE = {"Upbit": {}, "Bithumb": {}}
 NOTICE_DISMISSED_KEYS_BY_EXCHANGE = {"Upbit": set(), "Bithumb": set()}
+NOTICE_RELISTED_ASSETS_BY_EXCHANGE = {"Upbit": set(), "Bithumb": set()}
 NOTICE_REFRESH_SECONDS = 900
 
 
@@ -1661,6 +1662,39 @@ def parse_confirmed_delisting_notices(exchange, payload):
     return {record["ticker"] for record in _confirmed_delisting_notice_records(exchange, payload)}
 
 
+def parse_explicit_relisting_notices(exchange, payload):
+    """Extract tickers only from explicit relisting or trading-support-start notices."""
+    if exchange not in CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE:
+        raise ValueError(f"Unsupported exchange: {exchange}")
+    tickers = set()
+    phrases = ("재상장", "거래지원개시", "거래지원시작")
+    for item in _notice_items(payload):
+        title = str(item.get("title") or item.get("subject") or "").strip()
+        compact_title = re.sub(r"\s+", "", title)
+        if any(phrase in compact_title for phrase in phrases):
+            tickers.update(t.upper() for t in re.findall(r"\(([A-Z0-9]{2,15})\)", title))
+    return tickers
+
+
+def merge_explicit_relisting_notices(exchange, payload):
+    """Clear historical delisting exclusions only on explicit relisting notices."""
+    if exchange not in CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE:
+        raise ValueError(f"Unsupported exchange: {exchange}")
+    changed = []
+    for ticker in sorted(parse_explicit_relisting_notices(exchange, payload)):
+        was_excluded = (
+            ticker in CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE[exchange]
+            or ticker in NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE[exchange]
+        )
+        CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE[exchange].discard(ticker)
+        NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE[exchange].discard(ticker)
+        NOTICE_ACTIVE_KEYS_BY_EXCHANGE[exchange].pop(ticker, None)
+        NOTICE_RELISTED_ASSETS_BY_EXCHANGE[exchange].add(ticker)
+        if was_excluded:
+            changed.append(ticker)
+    return changed
+
+
 def load_notice_confirmed_delistings(path=NOTICE_CONFIRMED_DELISTINGS_FILE):
     try:
         payload = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -1677,6 +1711,10 @@ def load_notice_confirmed_delistings(path=NOTICE_CONFIRMED_DELISTINGS_FILE):
         }
         NOTICE_DISMISSED_KEYS_BY_EXCHANGE[exchange] = {
             str(key) for key in (dismissed.get(exchange, []) or [])
+        }
+        relisted = payload.get("relisted", {}) if isinstance(payload, dict) else {}
+        NOTICE_RELISTED_ASSETS_BY_EXCHANGE[exchange] = {
+            str(t).strip().upper() for t in (relisted.get(exchange, []) or []) if str(t).strip()
         }
     return {
         exchange: {str(t).strip().upper() for t in exchanges.get(exchange, []) if str(t).strip()}
@@ -1697,9 +1735,11 @@ def save_notice_confirmed_delistings(values, path=NOTICE_CONFIRMED_DELISTINGS_FI
         exchange: sorted(NOTICE_DISMISSED_KEYS_BY_EXCHANGE[exchange])
         for exchange in ("Upbit", "Bithumb")
     }
+    relisted = {exchange: sorted(NOTICE_RELISTED_ASSETS_BY_EXCHANGE[exchange]) for exchange in ("Upbit", "Bithumb")}
     return _atomic_save_json_with_backup({
-        "version": 1, "exchanges": normalized,
+        "version": 2, "exchanges": normalized,
         "active_notice_keys": active_keys, "dismissed_notice_keys": dismissed_keys,
+        "relisted": relisted,
     }, path)
 
 
@@ -1711,6 +1751,8 @@ def merge_notice_confirmed_delistings(exchange, payload):
         ticker, key = record["ticker"], record["key"]
         if key in NOTICE_DISMISSED_KEYS_BY_EXCHANGE[exchange]:
             continue
+        NOTICE_RELISTED_ASSETS_BY_EXCHANGE[exchange].discard(ticker)
+        CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE[exchange].discard(ticker)
         NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE[exchange].add(ticker)
         NOTICE_ACTIVE_KEYS_BY_EXCHANGE[exchange].setdefault(ticker, set()).add(key)
     return sorted(NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE[exchange] - before)
@@ -1743,7 +1785,7 @@ def filter_confirmed_delisted_tickers(exchange, tickers):
     excluded = (
         CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE[exchange]
         | NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE[exchange]
-    )
+    ) - NOTICE_RELISTED_ASSETS_BY_EXCHANGE[exchange]
     return normalized - EXPLICITLY_EXCLUDED_ASSETS - excluded
 
 
