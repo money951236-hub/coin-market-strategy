@@ -1793,6 +1793,11 @@ def reconcile_notice_confirmed_delistings(exchange, current_market_tickers, prev
     )
     CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE[exchange].difference_update(restored_static)
     NOTICE_RELISTED_ASSETS_BY_EXCHANGE[exchange].update(restored_static)
+    if snapshot_is_plausible:
+        # A relisting exception is valid only while a complete market snapshot
+        # confirms the ticker is still listed. Prune stale exceptions after a
+        # confirmed disappearance so a later delisting cannot be masked.
+        NOTICE_RELISTED_ASSETS_BY_EXCHANGE[exchange].intersection_update(current)
     return sorted(removed | restored_static)
 
 
