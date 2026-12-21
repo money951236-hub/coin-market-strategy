@@ -2214,8 +2214,8 @@
       "tickers_affected": [
         "SC"
       ],
-      "stall_multiplier": 4.5,
-      "minimum_stall_seconds": 2700,
+      "stall_multiplier": 6,
+      "minimum_stall_seconds": 3600,
       "explorer_url": "https://siascan.com"
     },
     {
