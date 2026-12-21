@@ -601,10 +601,6 @@ class ExchangeCoverageAuditTests(unittest.TestCase):
         self.assertEqual(rows[0]["review_status"], "unverified_manual_review_required")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class ConfirmedDelistingFilterTests(unittest.TestCase):
     def test_upbit_confirmed_delistings_are_excluded_but_mapo_is_not_assumed(self):
         current = {"BTC", "AHT", "CVC", "REI", "WAVES", "MAPO", "PYR", "EVR"}
@@ -627,3 +623,7 @@ class ConfirmedDelistingFilterTests(unittest.TestCase):
         )
         with self.assertRaises(ValueError):
             filter_confirmed_delisted_tickers("Other", {"BTC"})
+
+
+if __name__ == "__main__":
+    unittest.main()
