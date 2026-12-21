@@ -17,7 +17,7 @@ class StallThresholdTests(unittest.TestCase):
         # smoothing mechanism, not a strict per-block deadline.
         self.assertEqual(app.stall_threshold_seconds(by_id["ecash"]), 3600)
         self.assertEqual(app.stall_threshold_seconds(by_id["bsv"]), 1800)
-        self.assertEqual(app.stall_threshold_seconds(by_id["siacoin"]), 2700)
+        self.assertEqual(app.stall_threshold_seconds(by_id["siacoin"]), 3600)
 
     def test_payprotocol_profile_is_not_mistaken_for_a_ten_minute_pow_chain(self):
         import json
