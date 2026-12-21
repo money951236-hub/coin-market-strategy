@@ -2668,14 +2668,23 @@ class Monitor(threading.Thread):
                                 headers={"Accept": "application/json", "User-Agent": "ChainPulse-Windows/0.2"},
                             )
                             notice_response.raise_for_status()
+                            notice_payload = notice_response.json()
                             newly_confirmed = merge_notice_confirmed_delistings(
-                                notice_exchange, notice_response.json()
+                                notice_exchange, notice_payload
                             )
-                            if newly_confirmed:
+                            newly_relisted = merge_explicit_relisting_notices(
+                                notice_exchange, notice_payload
+                            )
+                            if newly_confirmed or newly_relisted:
                                 save_notice_confirmed_delistings(NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE)
+                            if newly_confirmed:
                                 self.events.put(("listing_change", None,
                                     f"{notice_exchange} 거래지원 종료 공지 감지 · 감시 제외: "
                                     + ", ".join(newly_confirmed)))
+                            if newly_relisted:
+                                self.events.put(("listing_change", None,
+                                    f"{notice_exchange} 재상장/거래지원 개시 공지 감지 · 감시 복구: "
+                                    + ", ".join(newly_relisted)))
                         except Exception as notice_exc:
                             logging.warning("%s delisting notice refresh failed: %s",
                                             notice_exchange, notice_exc)
