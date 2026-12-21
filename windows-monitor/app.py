@@ -1770,7 +1770,12 @@ def reconcile_notice_confirmed_delistings(exchange, current_market_tickers):
             NOTICE_ACTIVE_KEYS_BY_EXCHANGE[exchange].pop(ticker, set())
         )
     NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE[exchange].intersection_update(current)
-    return sorted(removed)
+    # A successful current-market snapshot is authoritative for whether the
+    # asset is currently tradable; clear legacy hard-coded exclusions on relisting.
+    restored_static = CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE[exchange] & current
+    CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE[exchange].difference_update(current)
+    NOTICE_RELISTED_ASSETS_BY_EXCHANGE[exchange].update(restored_static)
+    return sorted(removed | restored_static)
 
 
 def filter_confirmed_delisted_tickers(exchange, tickers):
