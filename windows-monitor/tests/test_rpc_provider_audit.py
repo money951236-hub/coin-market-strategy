@@ -12,6 +12,18 @@ from app import (
 
 
 class RpcProviderAuditTests(unittest.TestCase):
+    def test_kallubi_bsv_node_is_recognized_as_its_own_documented_operator(self):
+        endpoint = "https://node.kallubi-bsv-explorer.de/v1/bsv/main"
+        self.assertEqual(rpc_endpoint_provider_identity(endpoint, "kallubi"), "kallubi")
+        chain = {
+            "rpc_endpoints": [endpoint],
+            "rpc_endpoint_providers": {endpoint: "kallubi"},
+        }
+        audit = rpc_provider_audit(chain, responding=1)
+        self.assertEqual(audit["known_provider_count"], 1)
+        self.assertEqual(audit["unique_provider_count"], 1)
+        self.assertFalse(audit["independence_verified"])
+
     def test_documented_publicnode_and_polkachu_domains_are_distinct(self):
         chain = {
             "rpc_endpoints": [
