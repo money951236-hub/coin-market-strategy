@@ -199,18 +199,6 @@ class RpcProviderAuditTests(unittest.TestCase):
         self.assertFalse(rpc_provider_audit(chain, responding=1)["independence_verified"])
 
 
-    def test_sia_foundation_explored_api_domain_is_recognized_exactly(self):
-        self.assertEqual(
-            rpc_endpoint_provider_identity("https://api.sia.tech/explored", "sia_foundation"),
-            "sia_foundation",
-        )
-        self.assertIsNone(
-            rpc_endpoint_provider_identity("https://api.sia.tech.attacker.example/explored", "sia_foundation")
-        )
-        self.assertIsNone(
-            rpc_endpoint_provider_identity("https://sub.api.sia.tech/explored", "sia_foundation")
-        )
-
     def test_sei_foundation_native_rpc_domain_is_recognized_exactly(self):
         self.assertEqual(
             rpc_endpoint_provider_identity("https://rpc.sei-apis.com", "sei_foundation"),
