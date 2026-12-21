@@ -1583,6 +1583,8 @@ CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE = {
     "Bithumb": {"AHT", "CVC", "MAPO", "PYR", "REI", "WAVES"},
 }
 NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE = {"Upbit": set(), "Bithumb": set()}
+NOTICE_ACTIVE_KEYS_BY_EXCHANGE = {"Upbit": {}, "Bithumb": {}}
+NOTICE_DISMISSED_KEYS_BY_EXCHANGE = {"Upbit": set(), "Bithumb": set()}
 NOTICE_REFRESH_SECONDS = 900
 
 
@@ -1626,12 +1628,56 @@ def parse_confirmed_delisting_notices(exchange, payload):
     return tickers
 
 
+def _confirmed_delisting_notice_records(exchange, payload):
+    if exchange not in CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE:
+        raise ValueError(f"Unsupported exchange: {exchange}")
+    records = []
+    for item in _notice_items(payload):
+        title = str(item.get("title") or item.get("subject") or "").strip()
+        if not title:
+            continue
+        compact_title = re.sub(r"\s+", "", title)
+        if "거래지원종료" not in compact_title:
+            continue
+        if "일정안내" in compact_title and not re.search(r"\([A-Z0-9]{2,15}\)", title):
+            continue
+        tickers = sorted(set(re.findall(r"\([A-Z0-9]{2,15}\)", title)))
+        if not tickers:
+            continue
+        published = str(item.get("published_at") or item.get("first_listed_at") or item.get("listed_at") or "")
+        identity = (
+            item.get("uuid") or item.get("id") or item.get("notice_id")
+            or item.get("pc_url") or item.get("url")
+            or f"{title}|{published}"
+        )
+        key = f"{exchange}:{identity}"
+        for ticker in tickers:
+            records.append({"ticker": ticker.upper(), "key": key})
+    return records
+
+
+def parse_confirmed_delisting_notices(exchange, payload):
+    """Extract tickers only from explicit 'trading support termination' notice titles."""
+    return {record["ticker"] for record in _confirmed_delisting_notice_records(exchange, payload)}
+
+
 def load_notice_confirmed_delistings(path=NOTICE_CONFIRMED_DELISTINGS_FILE):
     try:
         payload = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError, TypeError):
         return {"Upbit": set(), "Bithumb": set()}
     exchanges = payload.get("exchanges", {}) if isinstance(payload, dict) else {}
+    for exchange in ("Upbit", "Bithumb"):
+        active = payload.get("active_notice_keys", {}) if isinstance(payload, dict) else {}
+        dismissed = payload.get("dismissed_notice_keys", {}) if isinstance(payload, dict) else {}
+        NOTICE_ACTIVE_KEYS_BY_EXCHANGE[exchange] = {
+            str(ticker).strip().upper(): set(keys)
+            for ticker, keys in (active.get(exchange, {}) or {}).items()
+            if str(ticker).strip() and isinstance(keys, list)
+        }
+        NOTICE_DISMISSED_KEYS_BY_EXCHANGE[exchange] = {
+            str(key) for key in (dismissed.get(exchange, []) or [])
+        }
     return {
         exchange: {str(t).strip().upper() for t in exchanges.get(exchange, []) if str(t).strip()}
         for exchange in ("Upbit", "Bithumb")
@@ -1643,27 +1689,46 @@ def save_notice_confirmed_delistings(values, path=NOTICE_CONFIRMED_DELISTINGS_FI
         exchange: sorted({str(t).strip().upper() for t in (values or {}).get(exchange, set()) if str(t).strip()})
         for exchange in ("Upbit", "Bithumb")
     }
-    return _atomic_save_json_with_backup({"version": 1, "exchanges": normalized}, path)
+    active_keys = {
+        exchange: {ticker: sorted(keys) for ticker, keys in NOTICE_ACTIVE_KEYS_BY_EXCHANGE[exchange].items()}
+        for exchange in ("Upbit", "Bithumb")
+    }
+    dismissed_keys = {
+        exchange: sorted(NOTICE_DISMISSED_KEYS_BY_EXCHANGE[exchange])
+        for exchange in ("Upbit", "Bithumb")
+    }
+    return _atomic_save_json_with_backup({
+        "version": 2, "exchanges": normalized,
+        "active_notice_keys": active_keys, "dismissed_notice_keys": dismissed_keys,
+    }, path)
 
 
 def merge_notice_confirmed_delistings(exchange, payload):
     if exchange not in CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE:
         raise ValueError(f"Unsupported exchange: {exchange}")
-    discovered = parse_confirmed_delisting_notices(exchange, payload)
     before = set(NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE[exchange])
-    NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE[exchange].update(discovered)
+    for record in _confirmed_delisting_notice_records(exchange, payload):
+        ticker, key = record["ticker"], record["key"]
+        if key in NOTICE_DISMISSED_KEYS_BY_EXCHANGE[exchange]:
+            continue
+        NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE[exchange].add(ticker)
+        NOTICE_ACTIVE_KEYS_BY_EXCHANGE[exchange].setdefault(ticker, set()).add(key)
     return sorted(NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE[exchange] - before)
 
 
 def reconcile_notice_confirmed_delistings(exchange, current_market_tickers):
-    """Drop stale notice exclusions once a successful market snapshot no longer lists them."""
+    """Retire notice IDs when a successful market snapshot removes a ticker."""
     if exchange not in NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE:
         raise ValueError(f"Unsupported exchange: {exchange}")
     current = {str(t).strip().upper() for t in (current_market_tickers or set()) if str(t).strip()}
     previous = set(NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE[exchange])
+    removed = previous - current
+    for ticker in removed:
+        NOTICE_DISMISSED_KEYS_BY_EXCHANGE[exchange].update(
+            NOTICE_ACTIVE_KEYS_BY_EXCHANGE[exchange].pop(ticker, set())
+        )
     NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE[exchange].intersection_update(current)
-    removed = sorted(previous - NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE[exchange])
-    return removed
+    return sorted(removed)
 
 
 def filter_confirmed_delisted_tickers(exchange, tickers):
