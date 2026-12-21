@@ -497,7 +497,7 @@ def main():
     with concurrent.futures.ThreadPoolExecutor(max_workers=16) as pool:
         results = list(pool.map(probe, chains))
 
-    candidate_chains = qkc_rpc_candidates() + worldchain_rpc_candidates() + bsv_rpc_candidates() + sia_rpc_candidates()
+    candidate_chains = qkc_rpc_candidates() + worldchain_rpc_candidates() + bsv_rpc_candidates() + sia_rpc_candidates() + sia_hub_rpc_candidates()
     # These are independent, read-only diagnostic probes. Run them concurrently
     # so one slow public endpoint cannot delay the remaining candidates.
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, len(candidate_chains))) as pool:
