@@ -732,6 +732,20 @@ class ConfirmedDelistingNoticeParserTests(unittest.TestCase):
             NOTICE_ACTIVE_KEYS_BY_EXCHANGE[exchange].clear()
             NOTICE_ACTIVE_KEYS_BY_EXCHANGE[exchange].update(old_active)
 
+    def test_current_market_snapshot_clears_legacy_static_delisting(self):
+        exchange = "Upbit"
+        old_static = set(CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE[exchange])
+        old_relisted = set(NOTICE_RELISTED_ASSETS_BY_EXCHANGE[exchange])
+        try:
+            CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE[exchange].add("TST")
+            self.assertEqual(reconcile_notice_confirmed_delistings(exchange, {"BTC", "TST"}), ["TST"])
+            self.assertEqual(filter_confirmed_delisted_tickers(exchange, {"TST"}), {"TST"})
+        finally:
+            CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE[exchange].clear()
+            CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE[exchange].update(old_static)
+            NOTICE_RELISTED_ASSETS_BY_EXCHANGE[exchange].clear()
+            NOTICE_RELISTED_ASSETS_BY_EXCHANGE[exchange].update(old_relisted)
+
     def test_relisting_requires_explicit_phrase_and_ticker(self):
         payload = [
             {"title": "테스트코인(TST) 거래지원 개시 안내"},
