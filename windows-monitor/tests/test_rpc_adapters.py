@@ -72,7 +72,7 @@ class StallThresholdTests(unittest.TestCase):
         self.assertEqual(ecash["rpc_type"], "bitcoin_esplora")
         self.assertEqual(initia["rpc_type"], "tendermint")
         self.assertEqual(app.stall_threshold_seconds(by_id["bsv"]), 1800)
-        self.assertEqual(app.stall_threshold_seconds(by_id["siacoin"]), 1800)
+        self.assertEqual(app.stall_threshold_seconds(by_id["siacoin"]), 2700)
         self.assertEqual(app.stall_threshold_seconds(by_id["payprotocol"]), 600)
         self.assertEqual(by_id["payprotocol"]["rpc_type"], "payprotocol_blockheight")
         self.assertGreaterEqual(len(ecash["rpc_endpoints"]), 2)
