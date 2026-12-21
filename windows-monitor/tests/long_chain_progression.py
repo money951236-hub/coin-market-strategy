@@ -60,7 +60,9 @@ def main():
     report = {
         "started_at_utc": iso_now(),
         "sample_interval_seconds": SAMPLE_INTERVAL_SECONDS,
-        "planned_samples_per_chain": RECHECKS + 1,\n        "target_chain_ids": sorted(TARGETS),\n        "target_duration_seconds": RECHECKS * SAMPLE_INTERVAL_SECONDS,
+        "planned_samples_per_chain": RECHECKS + 1,
+        "target_chain_ids": sorted(TARGETS),
+        "target_duration_seconds": RECHECKS * SAMPLE_INTERVAL_SECONDS,
         "probe_strategy": "one worker per RPC endpoint; endpoint results are reassembled in configured order",
         "meaning": (
             "Long-window diagnostic only (approximately 60 minutes). RPC agreement and block timestamps "
