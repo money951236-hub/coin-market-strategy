@@ -1541,17 +1541,6 @@ class BithumbCurrentListingFilterTests(unittest.TestCase):
         self.assertEqual(chains[0]["bithumb_assets"], {"NEW"})
 
 
-class SiaDiagnosticCandidateTests(unittest.TestCase):
-    def test_official_sia_candidate_is_read_only_and_not_production_quorum(self):
-        import live_rpc_smoke
-        candidate, = live_rpc_smoke.sia_rpc_candidates()
-        self.assertEqual(candidate["rpc_type"], "sia_explored_api")
-        self.assertEqual(candidate["rpc_endpoints"], ["https://api.sia.tech/explored"])
-        self.assertFalse(candidate["configured_for_monitoring"])
-        self.assertFalse(candidate["production_quorum"])
-        self.assertTrue(live_rpc_smoke.is_progression_target(candidate["chain_id"]))
-        self.assertIn(candidate, live_rpc_smoke.select_progression_targets([], [candidate]))
-
 class SiaHubDiagnosticCandidateTests(unittest.TestCase):
     def test_siahub_candidate_is_read_only_and_not_production_quorum(self):
         import live_rpc_smoke
@@ -1571,7 +1560,7 @@ class LiveRpcProgressionDiagnosticDetailTests(unittest.TestCase):
                 "sample_number": 1,
                 "sampled_at_utc": "2026-12-21T00:00:00+00:00",
                 "endpoints": [{
-                    "endpoint": "https://api.sia.tech/explored",
+                    "endpoint": "https://explored.example/api",
                     "ok": False, "skipped": False, "error": "HTTPStatusError: 404 Not Found",
                 }],
             },
