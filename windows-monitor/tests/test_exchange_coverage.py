@@ -23,7 +23,7 @@ from audit_exchange_coverage import (
     build_exchange_network_review_csv_rows,
 )
 
-from app import export_unmapped_network_csv, build_unmapped_network_rows, filter_unmapped_network_rows, save_manual_network_review, load_manual_network_reviews, delete_manual_network_review, filter_confirmed_delisted_tickers
+from app import export_unmapped_network_csv, build_unmapped_network_rows, filter_unmapped_network_rows, save_manual_network_review, load_manual_network_reviews, delete_manual_network_review, filter_confirmed_delisted_tickers, parse_confirmed_delisting_notices, merge_notice_confirmed_delistings, NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE
 
 
 class ExchangeCoverageAuditTests(unittest.TestCase):
@@ -623,6 +623,43 @@ class ConfirmedDelistingFilterTests(unittest.TestCase):
         )
         with self.assertRaises(ValueError):
             filter_confirmed_delisted_tickers("Other", {"BTC"})
+
+
+
+class ConfirmedDelistingNoticeParserTests(unittest.TestCase):
+    def test_bithumb_individual_termination_notice_extracts_multiple_tickers(self):
+        payload = [
+            {"title": "아하토큰(AHT), 시빅(CVC) 거래지원 종료", "category": "거래지원종료"},
+            {"title": "레이(REI) 거래지원 종료", "category": "거래지원종료"},
+        ]
+        self.assertEqual(
+            parse_confirmed_delisting_notices("Bithumb", payload),
+            {"AHT", "CVC", "REI"},
+        )
+
+    def test_upbit_trade_notice_requires_explicit_termination_and_ticker(self):
+        payload = {"data": {"notices": [
+            {"title": "[거래] 웨이브(WAVES) 거래지원 종료 안내", "category": "거래"},
+            {"title": "[거래] 아하토큰(AHT) 거래 유의 종목 지정 안내", "category": "거래"},
+            {"title": "[거래] 거래유의종목 및 거래지원 종료 일정 안내", "category": "거래"},
+        ]}}
+        self.assertEqual(
+            parse_confirmed_delisting_notices("Upbit", payload),
+            {"WAVES"},
+        )
+
+    def test_notice_merge_is_exchange_specific_and_filter_applies_it(self):
+        before = set(NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE["Upbit"])
+        try:
+            newly = merge_notice_confirmed_delistings(
+                "Upbit", [{"title": "테스트코인(TST) 거래지원 종료 안내"}]
+            )
+            self.assertEqual(newly, ["TST"])
+            self.assertNotIn("TST", filter_confirmed_delisted_tickers("Bithumb", {"TST"}))
+            self.assertEqual(filter_confirmed_delisted_tickers("Upbit", {"TST"}), set())
+        finally:
+            NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE["Upbit"].clear()
+            NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE["Upbit"].update(before)
 
 
 if __name__ == "__main__":
