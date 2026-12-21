@@ -1494,3 +1494,32 @@ class SiaDiagnosticCandidateTests(unittest.TestCase):
         self.assertTrue(live_rpc_smoke.is_progression_target(candidate["chain_id"]))
         self.assertIn(candidate, live_rpc_smoke.select_progression_targets([], [candidate]))
 
+class LiveRpcProgressionDiagnosticDetailTests(unittest.TestCase):
+    def test_progression_summary_retains_recent_endpoint_failure_reasons(self):
+        import live_rpc_smoke
+        samples = [
+            {
+                "sample_number": 1,
+                "sampled_at_utc": "2026-12-21T00:00:00+00:00",
+                "endpoints": [{
+                    "endpoint": "https://api.sia.tech/explored",
+                    "ok": False, "skipped": False, "error": "HTTPStatusError: 404 Not Found",
+                }],
+            },
+            {
+                "sample_number": 2,
+                "sampled_at_utc": "2026-12-21T00:05:00+00:00",
+                "endpoints": [{
+                    "endpoint": "https://api.sia.tech/explored",
+                    "ok": False, "skipped": False, "error": "ReadTimeout: timed out",
+                }],
+            },
+        ]
+        summary = live_rpc_smoke.summarize_progression_samples(samples)
+        endpoint, = summary["endpoints"].values()
+        self.assertEqual(endpoint["rpc_failures"], 2)
+        self.assertEqual(endpoint["last_errors"], [
+            "HTTPStatusError: 404 Not Found",
+            "ReadTimeout: timed out",
+        ])
+
