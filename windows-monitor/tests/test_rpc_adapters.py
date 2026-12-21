@@ -170,15 +170,15 @@ class SiaTipTimestampTests(unittest.TestCase):
         )
 
 
-    def test_official_sia_explored_api_reads_consensus_tip_height(self):
+    def test_sia_explored_adapter_reads_consensus_tip_height(self):
         client = FakeClient(get_response=FakeResponse({"height": 606951, "id": "tip-id"}))
         self.assertEqual(
-            app.rpc_height(client, "sia_explored_api", "https://api.sia.tech/explored"),
+            app.rpc_height(client, "sia_explored_api", "https://explored.example/api"),
             606951,
         )
         self.assertEqual(
             client.last_get_args[0],
-            "https://api.sia.tech/explored/consensus/tip",
+            "https://explored.example/api/consensus/tip",
         )
 
     def test_siahub_consensus_api_reads_height(self):
@@ -202,7 +202,7 @@ class SiaTipTimestampTests(unittest.TestCase):
             app.rpc_height(client, "sia_hub_consensus", "https://explorer.siahub.info")
 
 
-    def test_official_sia_explored_api_reads_block_timestamp(self):
+    def test_sia_explored_adapter_reads_block_timestamp(self):
         responses = [
             FakeResponse({"height": 606951, "id": "abc123"}),
             FakeResponse({"timestamp": "2026-12-20T13:13:10Z"}),
@@ -221,8 +221,8 @@ class SiaTipTimestampTests(unittest.TestCase):
         )
         self.assertEqual(result, 1797772390.0)
         self.assertEqual(client.calls, [
-            "https://api.sia.tech/explored/consensus/tip/606951",
-            "https://api.sia.tech/explored/blocks/abc123",
+            "https://explored.example/api/consensus/tip/606951",
+            "https://explored.example/api/blocks/abc123",
         ])
 
 
