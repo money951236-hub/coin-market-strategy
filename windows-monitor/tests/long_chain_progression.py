@@ -1,4 +1,4 @@
-"""Extended 30-minute public RPC progression check for eCash and Validity.
+"""Extended 60-minute public RPC progression check for eCash, Siacoin, BSV, and Validity.
 
 This is diagnostic-only. A stable height over a limited window is not a halt
 verdict; this report records actual sample timestamps and provider agreement.
@@ -18,9 +18,9 @@ sys.path.insert(0, str(ROOT))
 from live_rpc_smoke import probe
 
 OUT = ROOT / "long_chain_progression_report.json"
-TARGETS = {"ecash", "validity"}
+TARGETS = {"ecash", "siacoin", "bsv", "validity"}
 SAMPLE_INTERVAL_SECONDS = 60
-RECHECKS = 30  # initial sample + 30 rechecks = approximately 30 minutes
+RECHECKS = 60  # initial sample + 60 one-minute rechecks = approximately 60 minutes
 
 
 def iso_now():
@@ -55,15 +55,15 @@ def sample_chains(chains):
 
 def main():
     config = json.loads((ROOT / "chains.json").read_text(encoding="utf-8"))
-    # Initia is intentionally excluded while its official security incident remains active.
+    # Initia is intentionally excluded while its official security incident remains active.\n    # eCash gets a full 60-minute window; Siacoin and BSV exceed their 30-minute\n    # first-alert thresholds within the same uninterrupted run.
     chains = [c for c in config["chains"] if c.get("chain_id") in TARGETS]
     report = {
         "started_at_utc": iso_now(),
         "sample_interval_seconds": SAMPLE_INTERVAL_SECONDS,
-        "planned_samples_per_chain": RECHECKS + 1,
+        "planned_samples_per_chain": RECHECKS + 1,\n        "target_chain_ids": sorted(TARGETS),\n        "target_duration_seconds": RECHECKS * SAMPLE_INTERVAL_SECONDS,
         "probe_strategy": "one worker per RPC endpoint; endpoint results are reassembled in configured order",
         "meaning": (
-            "Long-window diagnostic only. RPC agreement and block timestamps "
+            "Long-window diagnostic only (approximately 60 minutes). RPC agreement and block timestamps "
             "are evidence, not a standalone consensus-level halt determination."
         ),
         "chains": {c["chain_id"]: [] for c in chains},
