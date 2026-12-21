@@ -815,3 +815,32 @@ class ConfirmedDelistingNoticeParserTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RelistingExceptionLifecycleTests(unittest.TestCase):
+    def test_complete_market_snapshot_prunes_stale_relisting_exemption(self):
+        exchange = "Upbit"
+        old_relisted = set(NOTICE_RELISTED_ASSETS_BY_EXCHANGE[exchange])
+        old_static = set(CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE[exchange])
+        old_notice = set(NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE[exchange])
+        try:
+            current = {f"COIN{i}" for i in range(100)}
+            current.add("BBB")
+            previous = set(current) | {"AAA"}
+            NOTICE_RELISTED_ASSETS_BY_EXCHANGE[exchange] = {"AAA", "BBB"}
+            CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE[exchange] = {"AAA", "BBB"}
+            NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE[exchange] = set()
+
+            app_reconciled = reconcile_notice_confirmed_delistings(
+                exchange, current, previous
+            )
+
+            self.assertIn("BBB", app_reconciled)
+            self.assertNotIn("AAA", NOTICE_RELISTED_ASSETS_BY_EXCHANGE[exchange])
+            self.assertIn("BBB", NOTICE_RELISTED_ASSETS_BY_EXCHANGE[exchange])
+            filtered = filter_confirmed_delisted_tickers(exchange, {"AAA", "BBB"})
+            self.assertEqual(filtered, {"BBB"})
+        finally:
+            NOTICE_RELISTED_ASSETS_BY_EXCHANGE[exchange] = old_relisted
+            CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE[exchange] = old_static
+            NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE[exchange] = old_notice
