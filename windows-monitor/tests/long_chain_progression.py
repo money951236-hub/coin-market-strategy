@@ -66,9 +66,15 @@ def summarize_chain_samples(samples):
         except (TypeError, ValueError):
             heights.append(None)
     valid_heights = [height for height in heights if height is not None]
-    height_changed = len(set(valid_heights)) > 1
-    if height_changed:
-        progression_status = "height_progressed"
+    height_changed = len(set(valid_heights)) > 1 if len(valid_heights) >= 2 else None
+    first_height = valid_heights[0] if valid_heights else None
+    last_height = valid_heights[-1] if valid_heights else None
+    height_increased = last_height > first_height if len(valid_heights) >= 2 else None
+    height_decreased = last_height < first_height if len(valid_heights) >= 2 else None
+    if height_increased:
+        progression_status = "height_increased"
+    elif height_decreased:
+        progression_status = "height_decreased_or_reorg"
     elif len(valid_heights) >= 2:
         progression_status = "height_stable_in_observed_window"
     else:
@@ -116,6 +122,8 @@ def summarize_chain_samples(samples):
             "initial_height": endpoint_heights[0] if endpoint_heights else None,
             "final_height": endpoint_heights[-1] if endpoint_heights else None,
             "height_changed": len(set(endpoint_heights)) > 1 if len(endpoint_heights) >= 2 else None,
+            "height_increased": endpoint_heights[-1] > endpoint_heights[0] if len(endpoint_heights) >= 2 else None,
+            "height_decreased": endpoint_heights[-1] < endpoint_heights[0] if len(endpoint_heights) >= 2 else None,
             "latest_tip_age_seconds": tip_ages[-1] if tip_ages else None,
             "maximum_tip_age_seconds": max(tip_ages) if tip_ages else None,
             "rpc_failures": sum(1 for item in observations if not item.get("ok") and not item.get("skipped")),
@@ -126,9 +134,11 @@ def summarize_chain_samples(samples):
     return {
         "sample_count": len(ordered),
         "samples_with_height": len(valid_heights),
-        "first_height": valid_heights[0] if valid_heights else None,
-        "last_height": valid_heights[-1] if valid_heights else None,
-        "height_changed": height_changed if len(valid_heights) >= 2 else None,
+        "first_height": first_height,
+        "last_height": last_height,
+        "height_changed": height_changed,
+        "height_increased": height_increased,
+        "height_decreased": height_decreased,
         "height_progression_status": progression_status,
         "actual_window_seconds": round((max(sample_times) - min(sample_times)).total_seconds(), 1)
             if len(sample_times) >= 2 else 0,
@@ -139,7 +149,9 @@ def summarize_chain_samples(samples):
         "credential_skips": credential_skips,
         "endpoints": endpoint_summaries,
         "interpretation": (
-            "Height progression was observed." if height_changed else
+            "Block height increased during the observation window." if height_increased else
+            "Block height decreased during the observation window; possible reorganization or endpoint inconsistency requires review."
+            if height_decreased else
             "Height remained unchanged in this observation window; this alone does not prove a chain halt."
             if len(valid_heights) >= 2 else
             "Insufficient successful height samples to assess progression."
