@@ -74,6 +74,20 @@ class LongChainProgressionSummaryTests(unittest.TestCase):
         self.assertEqual(result["height_progression_status"], "height_decreased_or_reorg")
         self.assertIn("possible reorganization", result["interpretation"])
 
+    def test_height_advance_gaps_measure_long_stop_start_cycles(self):
+        samples = [
+            self.sample(0, 100, 30, "2026-12-21T00:00:00+00:00"),
+            self.sample(1, 101, 30, "2026-12-21T00:05:00+00:00"),
+            self.sample(2, 101, 330, "2026-12-21T00:10:00+00:00"),
+            self.sample(3, 101, 630, "2026-12-21T00:15:00+00:00"),
+            self.sample(4, 102, 30, "2026-12-21T00:25:00+00:00"),
+        ]
+        result = long_chain_progression.summarize_chain_samples(samples)
+        self.assertEqual(result["height_advance_observations"], 2)
+        self.assertEqual(result["maximum_seconds_between_height_advances"], 1200.0)
+        self.assertEqual(result["last_height_advance_at_utc"], "2026-12-21T00:25:00+00:00")
+        self.assertEqual(result["seconds_since_last_height_advance_at_end"], 0.0)
+
     def test_one_successful_height_sample_is_insufficient_data(self):
         result = long_chain_progression.summarize_chain_samples([
             self.sample(0, 100, 60, "2026-12-21T00:00:00+00:00")
