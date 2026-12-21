@@ -19,7 +19,7 @@ import live_rpc_smoke
 from live_rpc_smoke import probe
 
 OUT = ROOT / "long_chain_progression_report.json"
-TARGETS = {"ecash", "siacoin", "bsv", "bsv_kallubi_candidate", "validity"}
+TARGETS = {"ecash", "siacoin", "bsv", "validity"}
 SAMPLE_INTERVAL_SECONDS = 60
 RECHECKS = 60  # initial sample + 60 one-minute rechecks = approximately 60 minutes
 
@@ -162,10 +162,9 @@ def summarize_chain_samples(samples):
 def main():
     config = json.loads((ROOT / "chains.json").read_text(encoding="utf-8"))
     # Initia is intentionally excluded while its official security incident remains active.
-    # Kallubi is a diagnostic-only BSV node candidate, not yet in production config.
-    # Observe it for a full hour before considering it for production quorum.
+    # Kallubi is already configured as a BSV endpoint in chains.json.
+    # Probe the configured BSV chain once; do not add a duplicate candidate row.
     chains = [c for c in config["chains"] if c.get("chain_id") in TARGETS]
-    chains.extend(live_rpc_smoke.bsv_rpc_candidates())
     report = {
         "started_at_utc": iso_now(),
         "sample_interval_seconds": SAMPLE_INTERVAL_SECONDS,
