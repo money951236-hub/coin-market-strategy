@@ -46,7 +46,7 @@ jobs:
     runs-on: windows-latest
     concurrency:
       group: chainpulse-live-diagnostics-v1
-      cancel-in-progress: true
+      cancel-in-progress: false
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
