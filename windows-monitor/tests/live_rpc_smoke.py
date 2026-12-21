@@ -254,6 +254,9 @@ def bsv_rpc_candidates():
         "rpc_type": "bsv_chain_info",
         "rpc_endpoints": ["https://node.kallubi-bsv-explorer.de/v1/bsv/main"],
         "provider": "Kallubi",
+        "rpc_endpoint_providers": {
+            "https://node.kallubi-bsv-explorer.de/v1/bsv/main": "kallubi",
+        },
         "configured_for_monitoring": False,
         "production_quorum": False,
         "meaning": "Documented read-only BSV mainnet node API. Candidate only; must show repeated height progression and operator independence before production use.",
