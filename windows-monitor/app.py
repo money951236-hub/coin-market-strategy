@@ -1641,7 +1641,7 @@ def _confirmed_delisting_notice_records(exchange, payload):
             continue
         if "일정안내" in compact_title and not re.search(r"\([A-Z0-9]{2,15}\)", title):
             continue
-        tickers = sorted(set(re.findall(r"\([A-Z0-9]{2,15}\)", title)))
+        tickers = sorted(set(re.findall(r"\(([A-Z0-9]{2,15})\)", title)))
         if not tickers:
             continue
         published = str(item.get("published_at") or item.get("first_listed_at") or item.get("listed_at") or "")
