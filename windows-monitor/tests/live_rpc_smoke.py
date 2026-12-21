@@ -158,7 +158,7 @@ def probe(chain, timeout_seconds=3.0):
                 # For eligible networks, capture the timestamp of the observed tip as
                 # well as its height. Reachability and matching heights alone
                 # cannot explain a persistent stall alert.
-                if rpc_type in ("bitcoin_esplora", "bitcoin_jsonrpc", "tendermint", "sia_explorer_tip"):
+                if rpc_type in ("bitcoin_esplora", "bitcoin_jsonrpc", "bsv_chain_info", "tendermint", "sia_explorer_tip"):
                     timestamp_chain = {
                         "rpc_type": rpc_type,
                         "rpc_endpoints": [endpoint],
@@ -245,9 +245,24 @@ def map_bithumb_network_catalog(catalog, configured_chains):
 
 
 
+def bsv_rpc_candidates():
+    """Kallubi's documented read-only BSV mainnet node; diagnostic only until validated."""
+    return [{
+        "chain_id": "bsv_kallubi_candidate",
+        "name": "Bitcoin SV Mainnet · Kallubi independent-node candidate",
+        "ticker": "BSV",
+        "rpc_type": "bsv_chain_info",
+        "rpc_endpoints": ["https://node.kallubi-bsv-explorer.de/v1/bsv/main"],
+        "provider": "Kallubi",
+        "configured_for_monitoring": False,
+        "production_quorum": False,
+        "meaning": "Documented read-only BSV mainnet node API. Candidate only; must show repeated height progression and operator independence before production use.",
+    }]
+
+
 def is_progression_target(chain_id):
     """Networks receiving repeated live progression samples in CI."""
-    return chain_id in {"ecash", "siacoin", "bsv"} or chain_id.startswith(("qkc_", "worldchain_"))
+    return chain_id in {"ecash", "siacoin", "bsv", "bsv_kallubi_candidate"} or chain_id.startswith(("qkc_", "worldchain_"))
 
 def select_progression_targets(chains, candidate_chains=None):
     """Select slow PoW chains plus explicitly supported fast diagnostic candidates."""
@@ -438,7 +453,7 @@ def main():
     with concurrent.futures.ThreadPoolExecutor(max_workers=16) as pool:
         results = list(pool.map(probe, chains))
 
-    candidate_chains = qkc_rpc_candidates() + worldchain_rpc_candidates()
+    candidate_chains = qkc_rpc_candidates() + worldchain_rpc_candidates() + bsv_rpc_candidates()
     # These are independent, read-only diagnostic probes. Run them concurrently
     # so one slow public endpoint cannot delay the remaining candidates.
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, len(candidate_chains))) as pool:
@@ -467,7 +482,7 @@ def main():
             "endpoints": endpoints,
         })
 
-    slow_targets = [c for c in target_chains if c.get("chain_id") in {"ecash", "siacoin", "bsv"}]
+    slow_targets = [c for c in target_chains if c.get("chain_id") in {"ecash", "siacoin", "bsv", "bsv_kallubi_candidate"}]
     fast_targets = [c for c in target_chains if c.get("chain_id") not in {"ecash", "siacoin", "bsv"}]
     for sample_number in (1, 2):
         if slow_targets:
