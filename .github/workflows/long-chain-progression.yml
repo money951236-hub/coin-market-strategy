@@ -41,7 +41,7 @@ jobs:
           name: ChainPulse-Public-Explorer-API-Probe
           path: windows-monitor/public_explorer_api_probe.json
           if-no-files-found: warn
-      - name: Observe eCash, Siacoin, BSV, and Validity for approximately 60 minutes
+      - name: Observe eCash, Siacoin, BSV (including Kallubi), and Validity for approximately 60 minutes
         timeout-minutes: 70
         run: |
           python windows-monitor/tests/long_chain_progression.py
