@@ -1308,7 +1308,6 @@ def rpc_endpoint_provider_identity(endpoint, label):
         ("nodely", "eth.nodely.dev"): "nodely",
         ("solana_labs", "api.mainnet.solana.com"): "solana_labs",
         ("kallubi", "node.kallubi-bsv-explorer.de"): "kallubi",
-        ("sia_foundation", "api.sia.tech"): "sia_foundation",
         ("optimism_foundation", "mainnet.optimism.io"): "optimism_foundation",
         ("bnb_chain", "bsc-dataseed.bnbchain.org"): "bnb_chain",
         ("celo_clabs", "forno.celo.org"): "celo_clabs",
