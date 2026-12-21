@@ -245,6 +245,24 @@ def map_bithumb_network_catalog(catalog, configured_chains):
 
 
 
+def sia_rpc_candidates():
+    """Official Sia Foundation explored API; diagnostic-only second source for Siacoin."""
+    return [{
+        "chain_id": "siacoin_official_explored_candidate",
+        "name": "Sia Mainnet · Sia Foundation explored API candidate",
+        "ticker": "SC",
+        "rpc_type": "sia_explored_api",
+        "rpc_endpoints": ["https://api.sia.tech/explored"],
+        "provider": "Sia Foundation",
+        "rpc_endpoint_providers": {
+            "https://api.sia.tech/explored": "sia_foundation",
+        },
+        "configured_for_monitoring": False,
+        "production_quorum": False,
+        "meaning": "Official Sia Foundation read-only consensus API. Diagnostic candidate only until live height progression and independent operation are verified.",
+    }]
+
+
 def bsv_rpc_candidates():
     """Kallubi's documented read-only BSV mainnet node; diagnostic only until validated."""
     return [{
@@ -265,7 +283,7 @@ def bsv_rpc_candidates():
 
 def is_progression_target(chain_id):
     """Networks receiving repeated live progression samples in CI."""
-    return chain_id in {"ecash", "siacoin", "bsv", "bsv_kallubi_candidate"} or chain_id.startswith(("qkc_", "worldchain_"))
+    return chain_id in {"ecash", "siacoin", "siacoin_official_explored_candidate", "bsv", "bsv_kallubi_candidate"} or chain_id.startswith(("qkc_", "worldchain_"))
 
 def select_progression_targets(chains, candidate_chains=None):
     """Select slow PoW chains plus explicitly supported fast diagnostic candidates."""
@@ -456,7 +474,7 @@ def main():
     with concurrent.futures.ThreadPoolExecutor(max_workers=16) as pool:
         results = list(pool.map(probe, chains))
 
-    candidate_chains = qkc_rpc_candidates() + worldchain_rpc_candidates() + bsv_rpc_candidates()
+    candidate_chains = qkc_rpc_candidates() + worldchain_rpc_candidates() + bsv_rpc_candidates() + sia_rpc_candidates()
     # These are independent, read-only diagnostic probes. Run them concurrently
     # so one slow public endpoint cannot delay the remaining candidates.
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, len(candidate_chains))) as pool:
@@ -485,7 +503,7 @@ def main():
             "endpoints": endpoints,
         })
 
-    slow_targets = [c for c in target_chains if c.get("chain_id") in {"ecash", "siacoin", "bsv", "bsv_kallubi_candidate"}]
+    slow_targets = [c for c in target_chains if c.get("chain_id") in {"ecash", "siacoin", "siacoin_official_explored_candidate", "bsv", "bsv_kallubi_candidate"}]
     fast_targets = [c for c in target_chains if c.get("chain_id") not in {"ecash", "siacoin", "bsv", "bsv_kallubi_candidate"}]
     for sample_number in (1, 2):
         if slow_targets:
