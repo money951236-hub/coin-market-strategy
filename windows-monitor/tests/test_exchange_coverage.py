@@ -746,6 +746,21 @@ class ConfirmedDelistingNoticeParserTests(unittest.TestCase):
             NOTICE_RELISTED_ASSETS_BY_EXCHANGE[exchange].clear()
             NOTICE_RELISTED_ASSETS_BY_EXCHANGE[exchange].update(old_relisted)
 
+    def test_suspiciously_small_market_snapshot_cannot_clear_static_exclusion(self):
+        exchange = "Bithumb"
+        old_static = set(CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE[exchange])
+        old_relisted = set(NOTICE_RELISTED_ASSETS_BY_EXCHANGE[exchange])
+        try:
+            CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE[exchange].add("TST")
+            result = reconcile_notice_confirmed_delistings(exchange, {"BTC", "TST"}, {"BTC", "ETH", "SOL"})
+            self.assertEqual(result, [])
+            self.assertIn("TST", CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE[exchange])
+        finally:
+            CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE[exchange].clear()
+            CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE[exchange].update(old_static)
+            NOTICE_RELISTED_ASSETS_BY_EXCHANGE[exchange].clear()
+            NOTICE_RELISTED_ASSETS_BY_EXCHANGE[exchange].update(old_relisted)
+
     def test_relisting_requires_explicit_phrase_and_ticker(self):
         payload = [
             {"title": "테스트코인(TST) 거래지원 개시 안내"},
