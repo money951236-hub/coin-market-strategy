@@ -738,7 +738,11 @@ class ConfirmedDelistingNoticeParserTests(unittest.TestCase):
         old_relisted = set(NOTICE_RELISTED_ASSETS_BY_EXCHANGE[exchange])
         try:
             CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE[exchange].add("TST")
-            self.assertEqual(reconcile_notice_confirmed_delistings(exchange, {"BTC", "TST"}), ["TST"])
+            previous = {f"OLD{i:03d}" for i in range(120)}
+            current = set(previous) | {"TST"}
+            self.assertEqual(
+                reconcile_notice_confirmed_delistings(exchange, current, previous), ["TST"]
+            )
             self.assertEqual(filter_confirmed_delisted_tickers(exchange, {"TST"}), {"TST"})
         finally:
             CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE[exchange].clear()
