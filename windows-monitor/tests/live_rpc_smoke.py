@@ -301,7 +301,7 @@ def bsv_rpc_candidates():
 
 def is_progression_target(chain_id):
     """Networks receiving repeated live progression samples in CI."""
-    return chain_id in {"ecash", "siacoin", "siacoin_official_explored_candidate", "siacoin_siahub_candidate", "bsv", "bsv_kallubi_candidate"} or chain_id.startswith(("qkc_", "worldchain_"))
+    return chain_id in {"ecash", "siacoin", "siacoin_siahub_candidate", "bsv", "bsv_kallubi_candidate"} or chain_id.startswith(("qkc_", "worldchain_"))
 
 def select_progression_targets(chains, candidate_chains=None):
     """Select slow PoW chains plus explicitly supported fast diagnostic candidates."""
@@ -497,7 +497,7 @@ def main():
     with concurrent.futures.ThreadPoolExecutor(max_workers=16) as pool:
         results = list(pool.map(probe, chains))
 
-    candidate_chains = qkc_rpc_candidates() + worldchain_rpc_candidates() + bsv_rpc_candidates() + sia_rpc_candidates() + sia_hub_rpc_candidates()
+    candidate_chains = qkc_rpc_candidates() + worldchain_rpc_candidates() + bsv_rpc_candidates() + sia_hub_rpc_candidates()
     # These are independent, read-only diagnostic probes. Run them concurrently
     # so one slow public endpoint cannot delay the remaining candidates.
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, len(candidate_chains))) as pool:
@@ -526,8 +526,8 @@ def main():
             "endpoints": endpoints,
         })
 
-    slow_targets = [c for c in target_chains if c.get("chain_id") in {"ecash", "siacoin", "siacoin_official_explored_candidate", "siacoin_siahub_candidate", "bsv", "bsv_kallubi_candidate"}]
-    fast_targets = [c for c in target_chains if c.get("chain_id") not in {"ecash", "siacoin", "siacoin_official_explored_candidate", "siacoin_siahub_candidate", "bsv", "bsv_kallubi_candidate"}]
+    slow_targets = [c for c in target_chains if c.get("chain_id") in {"ecash", "siacoin", "siacoin_siahub_candidate", "bsv", "bsv_kallubi_candidate"}]
+    fast_targets = [c for c in target_chains if c.get("chain_id") not in {"ecash", "siacoin", "siacoin_siahub_candidate", "bsv", "bsv_kallubi_candidate"}]
     for sample_number in (1, 2):
         if slow_targets:
             time.sleep(300)
