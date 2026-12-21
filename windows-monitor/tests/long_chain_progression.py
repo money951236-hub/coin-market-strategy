@@ -84,6 +84,24 @@ def summarize_chain_samples(samples):
         datetime.fromisoformat(item["sampled_at_utc"])
         for item in ordered if item.get("sampled_at_utc")
     ]
+
+    height_advance_times = []
+    previous_height = None
+    for item, height in zip(ordered, heights):
+        if height is not None and previous_height is not None and height > previous_height:
+            if item.get("sampled_at_utc"):
+                height_advance_times.append(datetime.fromisoformat(item["sampled_at_utc"]))
+        if height is not None:
+            previous_height = height
+    height_advance_gaps = [
+        (current - previous).total_seconds()
+        for previous, current in zip(height_advance_times, height_advance_times[1:])
+    ]
+    last_height_advance_at = height_advance_times[-1].isoformat() if height_advance_times else None
+    seconds_since_last_height_advance = (
+        (max(sample_times) - height_advance_times[-1]).total_seconds()
+        if sample_times and height_advance_times else None
+    )
     tip_ages_by_sample = []
     endpoint_observations = {}
     rpc_failures = credential_skips = 0
@@ -140,6 +158,11 @@ def summarize_chain_samples(samples):
         "height_increased": height_increased,
         "height_decreased": height_decreased,
         "height_progression_status": progression_status,
+        "height_advance_observations": len(height_advance_times),
+        "maximum_seconds_between_height_advances": round(max(height_advance_gaps), 1) if height_advance_gaps else None,
+        "median_seconds_between_height_advances": round(sorted(height_advance_gaps)[len(height_advance_gaps) // 2], 1) if height_advance_gaps else None,
+        "last_height_advance_at_utc": last_height_advance_at,
+        "seconds_since_last_height_advance_at_end": round(seconds_since_last_height_advance, 1) if seconds_since_last_height_advance is not None else None,
         "actual_window_seconds": round((max(sample_times) - min(sample_times)).total_seconds(), 1)
             if len(sample_times) >= 2 else 0,
         "first_observed_tip_age_seconds": valid_tip_ages[0] if valid_tip_ages else None,
