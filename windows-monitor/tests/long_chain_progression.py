@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TESTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TESTS))
 sys.path.insert(0, str(ROOT))
+import live_rpc_smoke
 from live_rpc_smoke import probe
 
 OUT = ROOT / "long_chain_progression_report.json"
