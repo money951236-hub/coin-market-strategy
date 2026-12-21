@@ -1758,7 +1758,7 @@ def merge_notice_confirmed_delistings(exchange, payload):
     return sorted(NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE[exchange] - before)
 
 
-def reconcile_notice_confirmed_delistings(exchange, current_market_tickers):
+def reconcile_notice_confirmed_delistings(exchange, current_market_tickers, previous_market_tickers=None):
     """Retire notice IDs when a successful market snapshot removes a ticker."""
     if exchange not in NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE:
         raise ValueError(f"Unsupported exchange: {exchange}")
@@ -1772,8 +1772,18 @@ def reconcile_notice_confirmed_delistings(exchange, current_market_tickers):
     NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE[exchange].intersection_update(current)
     # A successful current-market snapshot is authoritative for whether the
     # asset is currently tradable; clear legacy hard-coded exclusions on relisting.
-    restored_static = CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE[exchange] & current
-    CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE[exchange].difference_update(current)
+    previous_market = {
+        str(t).strip().upper() for t in (previous_market_tickers or set()) if str(t).strip()
+    }
+    snapshot_is_plausible = len(current) >= 100
+    if previous_market:
+        retention = len(current & previous_market) / max(1, len(previous_market))
+        snapshot_is_plausible = snapshot_is_plausible and retention > 0.80
+    restored_static = (
+        CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE[exchange] & current
+        if snapshot_is_plausible else set()
+    )
+    CONFIRMED_DELISTED_ASSETS_BY_EXCHANGE[exchange].difference_update(restored_static)
     NOTICE_RELISTED_ASSETS_BY_EXCHANGE[exchange].update(restored_static)
     return sorted(removed | restored_static)
 
@@ -2771,7 +2781,7 @@ class Monitor(threading.Thread):
                             for item in upbit_markets
                             if isinstance(item, dict) and item.get("market")
                         }
-                        if reconcile_notice_confirmed_delistings("Upbit", raw_upbit_tickers):
+                        if reconcile_notice_confirmed_delistings("Upbit", raw_upbit_tickers, previous_upbit_market_tickers):
                             save_notice_confirmed_delistings(NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE)
                         fresh_upbit_tickers = filter_confirmed_delisted_tickers("Upbit", raw_upbit_tickers)
                         accepted_upbit_tickers, pending_upbit_market_tickers, pending_upbit_market_confirmations, snapshot_notice = confirm_market_ticker_snapshot(
@@ -2825,7 +2835,7 @@ class Monitor(threading.Thread):
                             for item in bithumb_markets
                             if isinstance(item, dict) and item.get("market")
                         }
-                        if reconcile_notice_confirmed_delistings("Bithumb", raw_bithumb_tickers):
+                        if reconcile_notice_confirmed_delistings("Bithumb", raw_bithumb_tickers, previous_bithumb_market_tickers):
                             save_notice_confirmed_delistings(NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE)
                         bithumb_market_tickers = filter_confirmed_delisted_tickers("Bithumb", raw_bithumb_tickers)
                         accepted_bithumb_tickers, pending_bithumb_market_tickers, pending_bithumb_market_confirmations, snapshot_notice = confirm_market_ticker_snapshot(
