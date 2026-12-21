@@ -1892,7 +1892,8 @@
       "ticker": "BSV",
       "rpc_type": "bitcoin_jsonrpc",
       "rpc_endpoints": [
-        "https://bsv-rpc.publicnode.com"
+        "https://bsv-rpc.publicnode.com",
+        "https://node.kallubi-bsv-explorer.de/v1/bsv/main"
       ],
       "avg_block_time": 600,
       "tickers_affected": [
@@ -1901,9 +1902,13 @@
       "stall_multiplier": 3,
       "minimum_stall_seconds": 1800,
       "rpc_endpoint_providers": {
-        "https://bsv-rpc.publicnode.com": "publicnode_allnodes"
+        "https://bsv-rpc.publicnode.com": "publicnode_allnodes",
+        "https://node.kallubi-bsv-explorer.de/v1/bsv/main": "kallubi"
       },
-      "explorer_url": "https://www.whatsonchain.com"
+      "explorer_url": "https://www.whatsonchain.com",
+      "rpc_type_by_endpoint": {
+        "https://node.kallubi-bsv-explorer.de/v1/bsv/main": "bsv_chain_info"
+      }
     },
     {
       "chain_id": "xpr",
@@ -2209,8 +2214,8 @@
       "tickers_affected": [
         "SC"
       ],
-      "stall_multiplier": 3,
-      "minimum_stall_seconds": 1800,
+      "stall_multiplier": 4.5,
+      "minimum_stall_seconds": 2700,
       "explorer_url": "https://siascan.com"
     },
     {
