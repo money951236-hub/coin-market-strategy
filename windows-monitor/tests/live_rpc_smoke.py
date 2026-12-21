@@ -245,24 +245,6 @@ def map_bithumb_network_catalog(catalog, configured_chains):
 
 
 
-def sia_rpc_candidates():
-    """Official Sia Foundation explored API; diagnostic-only second source for Siacoin."""
-    return [{
-        "chain_id": "siacoin_official_explored_candidate",
-        "name": "Sia Mainnet · Sia Foundation explored API candidate",
-        "ticker": "SC",
-        "rpc_type": "sia_explored_api",
-        "rpc_endpoints": ["https://api.sia.tech/explored"],
-        "provider": "Sia Foundation",
-        "rpc_endpoint_providers": {
-            "https://api.sia.tech/explored": "sia_foundation",
-        },
-        "configured_for_monitoring": False,
-        "production_quorum": False,
-        "meaning": "Official Sia Foundation read-only consensus API. Diagnostic candidate only until live height progression and independent operation are verified.",
-    }]
-
-
 def sia_hub_rpc_candidates():
     """SiaHub public consensus endpoint; diagnostic-only candidate, independence unverified."""
     return [{
