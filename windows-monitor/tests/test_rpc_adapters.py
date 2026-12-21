@@ -378,6 +378,22 @@ class RpcAdapterTests(unittest.TestCase):
         client = FakeClient(get_response=FakeResponse(text="900000"))
         self.assertEqual(app.rpc_height(client, "bitcoin_esplora", "https://explorer.example/"), 900000)
 
+    def test_bsv_chain_info_reads_mainnet_block_height(self):
+        client = FakeClient(get_response=FakeResponse({"chain": "main", "blocks": 980700}))
+        self.assertEqual(
+            app.rpc_height(client, "bsv_chain_info", "https://node.kallubi-bsv-explorer.de/v1/bsv/main"),
+            980700,
+        )
+        self.assertEqual(
+            client.last_get_args[0],
+            "https://node.kallubi-bsv-explorer.de/v1/bsv/main/chain/info",
+        )
+
+    def test_bsv_chain_info_rejects_missing_height(self):
+        client = FakeClient(get_response=FakeResponse({"chain": "main"}))
+        with self.assertRaisesRegex(ValueError, "missing blocks"):
+            app.rpc_height(client, "bsv_chain_info", "https://bsv.example/v1/bsv/main")
+
     def test_tendermint_status(self):
         payload = {"result": {"sync_info": {"latest_block_height": "12345"}}}
         self.assertEqual(app.rpc_height(FakeClient(get_response=FakeResponse(payload)), "tendermint", "https://rpc.example"), 12345)
@@ -1407,6 +1423,30 @@ class ExplorerTipTimestampTests(unittest.TestCase):
             "rpc_endpoints": ["https://api.kissmyhash.com/api/v1/explorer/compat/dgb"],
         }
         self.assertIsNone(app.rpc_latest_block_timestamp(ExplorerClient(), chain, 100))
+
+
+    def test_bsv_chain_info_tip_timestamp_reads_block_by_height(self):
+        class ExplorerClient:
+            def __init__(self):
+                self.calls = []
+            def get(self, url, **kwargs):
+                self.calls.append(url)
+                return FakeResponse({"height": 980700, "time": 1797772390})
+
+        client = ExplorerClient()
+        timestamp = app.rpc_latest_block_timestamp(
+            client,
+            {
+                "rpc_type": "bsv_chain_info",
+                "rpc_endpoints": ["https://node.kallubi-bsv-explorer.de/v1/bsv/main"],
+            },
+            980700,
+        )
+        self.assertEqual(timestamp, 1797772390)
+        self.assertEqual(
+            client.calls,
+            ["https://node.kallubi-bsv-explorer.de/v1/bsv/main/block/height/980700"],
+        )
 
 
 class BithumbCurrentListingFilterTests(unittest.TestCase):
