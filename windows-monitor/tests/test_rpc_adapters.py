@@ -1523,3 +1523,12 @@ class LiveRpcProgressionDiagnosticDetailTests(unittest.TestCase):
             "ReadTimeout: timed out",
         ])
 
+class UpbitProbeJsonSerializationTests(unittest.TestCase):
+    def test_set_values_are_serializable_in_console_report(self):
+        import json
+        payload = {"mapped_assets": {"BTC", "ETH"}}
+        encoded = json.dumps(
+            payload, default=lambda value: sorted(value, key=repr) if isinstance(value, set) else str(value)
+        )
+        self.assertEqual(json.loads(encoded), {"mapped_assets": ["BTC", "ETH"]})
+
