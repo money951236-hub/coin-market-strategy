@@ -22,5 +22,54 @@ class LongChainProgressionScopeTests(unittest.TestCase):
         self.assertFalse(kallubi[0]["production_quorum"])
 
 
+class LongChainProgressionSummaryTests(unittest.TestCase):
+    def sample(self, number, height, tip_age, sampled_at):
+        return {
+            "sample_number": number,
+            "sampled_at_utc": sampled_at,
+            "height_consensus": {"latest_height": str(height)},
+            "endpoints": [{
+                "endpoint": "https://rpc.example",
+                "ok": True,
+                "height": str(height),
+                "tip_age_seconds": tip_age,
+            }],
+        }
+
+    def test_stable_height_and_aging_tip_are_reported_without_halt_verdict(self):
+        samples = [
+            self.sample(0, 100, 120, "2026-12-21T00:00:00+00:00"),
+            self.sample(1, 100, 720, "2026-12-21T00:10:00+00:00"),
+        ]
+        result = long_chain_progression.summarize_chain_samples(samples)
+        self.assertEqual(result["height_progression_status"], "height_stable_in_observed_window")
+        self.assertFalse(result["height_changed"])
+        self.assertEqual(result["first_observed_tip_age_seconds"], 120)
+        self.assertEqual(result["last_observed_tip_age_seconds"], 720)
+        self.assertEqual(result["maximum_observed_tip_age_seconds"], 720)
+        self.assertIn("does not prove a chain halt", result["interpretation"])
+        self.assertEqual(result["endpoints"]["rpc.example"]["successful_samples"], 2)
+
+    def test_height_increase_is_reported_as_observed_progression(self):
+        samples = [
+            self.sample(0, 100, 500, "2026-12-21T00:00:00+00:00"),
+            self.sample(1, 101, 15, "2026-12-21T00:10:00+00:00"),
+        ]
+        result = long_chain_progression.summarize_chain_samples(samples)
+        self.assertTrue(result["height_changed"])
+        self.assertEqual(result["height_progression_status"], "height_progressed")
+        self.assertEqual(result["last_height"], 101)
+        self.assertIn("progression was observed", result["interpretation"])
+
+    def test_one_successful_height_sample_is_insufficient_data(self):
+        result = long_chain_progression.summarize_chain_samples([
+            self.sample(0, 100, 60, "2026-12-21T00:00:00+00:00")
+        ])
+        self.assertIsNone(result["height_changed"])
+        self.assertEqual(result["height_progression_status"], "insufficient_data")
+        self.assertEqual(result["sample_count"], 1)
+
+
+
 if __name__ == "__main__":
     unittest.main()
