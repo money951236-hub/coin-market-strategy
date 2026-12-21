@@ -765,6 +765,14 @@ def rpc_height(client, kind, url, headers=None, expected_chain_id=None, expected
         if payload.get("error") or payload.get("result") is None:
             raise ValueError(f"Bitcoin SV RPC response missing block count: {str(payload)[:180]}")
         return require_nonnegative_integer(payload["result"], field="RPC block height")
+    if kind == "bsv_chain_info":
+        r = client.get(url.rstrip("/") + "/chain/info")
+        r.raise_for_status()
+        payload = r.json()
+        height = payload.get("blocks") if isinstance(payload, dict) else None
+        if height is None:
+            raise ValueError(f"BSV chain-info response missing blocks: {str(payload)[:180]}")
+        return require_nonnegative_integer(height, field="BSV mainnet block height")
     if kind == "bitcoin_esplora":
         r = client.get(url + "/blocks/tip/height"); r.raise_for_status()
         return require_nonnegative_integer(r.text.strip(), field="explorer block height")
@@ -1042,6 +1050,12 @@ def rpc_latest_block_timestamp(client, chain, height):
                     "jsonrpc":"2.0","method":"getblock","params":[block_hash],"id":2})
                 block_response.raise_for_status()
                 raw_time = block_response.json().get("result", {}).get("time")
+            elif kind == "bsv_chain_info":
+                response = client.get(
+                    endpoint.rstrip("/") + f"/block/height/{int(height)}"
+                )
+                response.raise_for_status()
+                raw_time = response.json().get("time")
             elif kind == "kissmyhash_compat":
                 response = client.get(
                     endpoint,
