@@ -655,7 +655,7 @@ class ConfirmedDelistingNoticeParserTests(unittest.TestCase):
                 "Upbit", [{"title": "테스트코인(TST) 거래지원 종료 안내"}]
             )
             self.assertEqual(newly, ["TST"])
-            self.assertNotIn("TST", filter_confirmed_delisted_tickers("Bithumb", {"TST"}))
+            self.assertIn("TST", filter_confirmed_delisted_tickers("Bithumb", {"TST"}))
             self.assertEqual(filter_confirmed_delisted_tickers("Upbit", {"TST"}), set())
         finally:
             NOTICE_CONFIRMED_DELISTINGS_BY_EXCHANGE["Upbit"].clear()
