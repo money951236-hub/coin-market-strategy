@@ -6,12 +6,13 @@ on:
     paths:
       - "windows-monitor/chains.json"
       - "windows-monitor/tests/long_chain_progression.py"
+      - "windows-monitor/tests/test_long_chain_progression_scope.py"
       - "windows-monitor/tests/probe_validity_public_api.py"
       - ".github/workflows/long-chain-progression.yml"
 permissions:
   contents: read
 concurrency:
-  group: chainpulse-long-progression-v13
+  group: chainpulse-long-progression-v14
   cancel-in-progress: false
 jobs:
   observe:
