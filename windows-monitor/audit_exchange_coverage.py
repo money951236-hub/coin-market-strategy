@@ -241,6 +241,14 @@ def normalize_name(value):
 def build_metadata_candidates(exchange_markets, coinpaprika_coins, contracts_by_coin):
     """Match exact asset name+symbol; conflicting exchange names remain unresolved."""
     result = {}
+    # Index once: scanning the full CoinPaprika catalog for every exchange ticker
+    # made this audit quadratic and could stall before the RPC diagnostics began.
+    coins_by_symbol_and_name = defaultdict(list)
+    for coin in coinpaprika_coins:
+        symbol = str(coin.get("symbol", "")).strip().upper()
+        normalized_coin_name = normalize_name(coin.get("name"))
+        if symbol and normalized_coin_name:
+            coins_by_symbol_and_name[(symbol, normalized_coin_name)].append(coin)
     for exchange, markets in exchange_markets.items():
         names_by_ticker = defaultdict(dict)
         for item in markets:
@@ -263,11 +271,7 @@ def build_metadata_candidates(exchange_markets, coinpaprika_coins, contracts_by_
                 })
                 continue
             name = names[0]
-            exact = [
-                coin for coin in coinpaprika_coins
-                if str(coin.get("symbol", "")).upper() == ticker
-                and normalize_name(coin.get("name")) == normalize_name(name)
-            ]
+            exact = coins_by_symbol_and_name.get((ticker, normalize_name(name)), [])
             coin_ids = sorted(coin.get("id", "") for coin in exact if coin.get("id"))
             platform_ids = sorted({
                 chain_id
