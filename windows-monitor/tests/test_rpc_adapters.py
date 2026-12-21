@@ -144,6 +144,27 @@ class SiaTipTimestampTests(unittest.TestCase):
             "https://api.sia.tech/explored/consensus/tip",
         )
 
+    def test_siahub_consensus_api_reads_height(self):
+        client = FakeClient(get_response=FakeResponse({
+            "height": 607123,
+            "currentblock": "block-id",
+            "synced": True,
+        }))
+        self.assertEqual(
+            app.rpc_height(client, "sia_hub_consensus", "https://explorer.siahub.info"),
+            607123,
+        )
+        self.assertEqual(
+            client.last_get_args[0],
+            "https://explorer.siahub.info/api/consensus",
+        )
+
+    def test_siahub_consensus_api_rejects_missing_height(self):
+        client = FakeClient(get_response=FakeResponse({"synced": True}))
+        with self.assertRaisesRegex(ValueError, "missing height"):
+            app.rpc_height(client, "sia_hub_consensus", "https://explorer.siahub.info")
+
+
     def test_official_sia_explored_api_reads_block_timestamp(self):
         responses = [
             FakeResponse({"height": 606951, "id": "abc123"}),
