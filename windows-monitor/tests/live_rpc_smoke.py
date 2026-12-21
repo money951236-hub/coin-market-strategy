@@ -264,7 +264,7 @@ def sia_rpc_candidates():
 
 
 def sia_hub_rpc_candidates():
-    """SiaHub public consensus endpoint; diagnostic-only independent SC candidate."""
+    """SiaHub public consensus endpoint; diagnostic-only candidate, independence unverified."""
     return [{
         "chain_id": "siacoin_siahub_candidate",
         "name": "Sia Mainnet · SiaHub consensus API candidate",
@@ -527,7 +527,7 @@ def main():
         })
 
     slow_targets = [c for c in target_chains if c.get("chain_id") in {"ecash", "siacoin", "siacoin_official_explored_candidate", "siacoin_siahub_candidate", "bsv", "bsv_kallubi_candidate"}]
-    fast_targets = [c for c in target_chains if c.get("chain_id") not in {"ecash", "siacoin", "siacoin_official_explored_candidate", "bsv", "bsv_kallubi_candidate"}]
+    fast_targets = [c for c in target_chains if c.get("chain_id") not in {"ecash", "siacoin", "siacoin_official_explored_candidate", "siacoin_siahub_candidate", "bsv", "bsv_kallubi_candidate"}]
     for sample_number in (1, 2):
         if slow_targets:
             time.sleep(300)
