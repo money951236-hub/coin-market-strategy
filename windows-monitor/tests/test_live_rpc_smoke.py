@@ -416,7 +416,21 @@ class ProgressionTargetTests(unittest.TestCase):
     def test_unrelated_chains_are_not_added_to_targeted_diagnostic(self):
         self.assertFalse(live_rpc_smoke.is_progression_target("ethereum"))
         self.assertTrue(live_rpc_smoke.is_progression_target("ecash"))
+        self.assertTrue(live_rpc_smoke.is_progression_target("bsv_kallubi_candidate"))
         self.assertFalse(live_rpc_smoke.is_progression_target("initia"))
+
+    def test_kallubi_bsv_candidate_is_read_only_diagnostic_and_slow_sampled(self):
+        candidates = live_rpc_smoke.bsv_rpc_candidates()
+        self.assertEqual(len(candidates), 1)
+        candidate = candidates[0]
+        self.assertEqual(candidate["rpc_type"], "bsv_chain_info")
+        self.assertEqual(
+            candidate["rpc_endpoints"],
+            ["https://node.kallubi-bsv-explorer.de/v1/bsv/main"],
+        )
+        self.assertFalse(candidate["configured_for_monitoring"])
+        self.assertFalse(candidate["production_quorum"])
+        self.assertTrue(live_rpc_smoke.is_progression_target(candidate["chain_id"]))
 
     def test_qkc_official_alternate_shard_endpoints_are_diagnostic_only(self):
         candidates = live_rpc_smoke.qkc_rpc_candidates()
