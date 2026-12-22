@@ -414,6 +414,25 @@ class ProgressionSummaryTests(unittest.TestCase):
         self.assertEqual(result["observed_window_seconds"], 600.0)
         self.assertFalse(result["height_progressed"])
 
+    def test_reports_tip_timestamp_age_and_progress_without_changing_halt_classification(self):
+        samples = [
+            self.sample(0, "2026-12-20T00:00:00+00:00", [
+                {"endpoint": "https://rpc.example", "ok": True, "height": "100",
+                 "tip_timestamp_utc": "2026-12-19T23:50:00+00:00", "tip_age_seconds": 600.0},
+            ]),
+            self.sample(1, "2026-12-20T00:10:00+00:00", [
+                {"endpoint": "https://rpc.example", "ok": True, "height": "100",
+                 "tip_timestamp_utc": "2026-12-19T23:50:00+00:00", "tip_age_seconds": 1200.0},
+            ]),
+        ]
+        result = live_rpc_smoke.summarize_progression_samples(samples)
+        endpoint = result["endpoints"]["rpc.example"]
+        self.assertFalse(result["height_progressed"])
+        self.assertFalse(endpoint["tip_timestamp_progressed"])
+        self.assertEqual(endpoint["latest_tip_age_seconds"], 1200.0)
+        self.assertEqual(result["tip_timestamp_summary"]["freshest_tip_age_seconds"], 1200.0)
+        self.assertIn("never independently triggers", result["tip_timestamp_summary"]["meaning"])
+
     def test_consensus_progress_requires_majority_at_both_ends(self):
         samples = [
             self.sample(0, "2026-12-20T00:00:00+00:00", [
