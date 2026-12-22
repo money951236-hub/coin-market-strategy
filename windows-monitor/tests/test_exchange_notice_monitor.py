@@ -5,7 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from exchange_notice_monitor import (
-    OFFICIAL_ANNOUNCEMENT_FEEDS, OFFICIAL_ANNOUNCEMENT_APIS,
+    OFFICIAL_ANNOUNCEMENT_FEEDS, OFFICIAL_ANNOUNCEMENT_APIS, OFFICIAL_ANNOUNCEMENT_PAGES,
     Exchange, parse_cmc_exchange_rankings, select_target_exchanges,
     parse_notice_page, discover_official_site, discover_notice_pages,
     discover_notice_feeds, parse_notice_feed, parse_bitget_announcements, parse_gate_announcement_message,
@@ -21,6 +21,11 @@ class ExchangeNoticeMonitorTests(unittest.TestCase):
         )
         self.assertIn("bitget", OFFICIAL_ANNOUNCEMENT_APIS)
         self.assertIn("/api/v3/public/annoucements", OFFICIAL_ANNOUNCEMENT_APIS["bitget"])
+
+    def test_crypto_com_uses_official_announcements_page(self):
+        expected = "https://crypto.com/exchange-pro/en-US/announcements/list"
+        self.assertEqual(OFFICIAL_ANNOUNCEMENT_PAGES["crypto.com"], expected)
+        self.assertEqual(OFFICIAL_ANNOUNCEMENT_PAGES["crypto.com exchange"], expected)
 
     def test_rankings_preserve_order_and_profile_links(self):
         page = """
