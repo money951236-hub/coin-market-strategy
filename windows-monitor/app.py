@@ -1258,7 +1258,7 @@ def halt_alert_window_title(detail):
 
 def update_active_halt_status(active_status, chain_id, kind, detail):
     """Keep a triggered halt status visible until a real recovery event arrives."""
-    if kind in ("복구", "ok"):
+    if kind == "복구":
         active_status.pop(chain_id, None)
     elif kind == "halt" and str(detail or "").startswith(("STAGE1|", "STAGE2|")):
         active_status[chain_id] = halt_status_label(detail)
@@ -3742,7 +3742,7 @@ class App:
                 if c:
                     key=c["chain_id"]
                     self.chain_by_id[key] = c
-                    if kind in ("복구", "ok"):
+                    if kind == "복구":
                         reset_halt_alert_cycle(self.displayed_halt_stages, self.active_halt_status, key)
                     active_status = update_active_halt_status(self.active_halt_status, key, kind, detail)
                     default_status=("거래소 지연/비활성" if kind=="halt" and key.startswith(("Upbit:","Bithumb:")) else {"ok":"블록 진행 확인","pending":"진행 확인 대기","activity_limited":"거래활동 확인 불가","halt":halt_status_label(detail),"error":"RPC 연결 확인 필요","warn":"재확인 필요","expected_frozen":"예정된 종료"}.get(kind,kind))
