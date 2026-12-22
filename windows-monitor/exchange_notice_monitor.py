@@ -389,8 +389,11 @@ def parse_bingx_announcements(document: str) -> list[Notice]:
         payload = json.loads(document)
     except (ValueError, TypeError):
         return []
-    if not isinstance(payload, dict) or str(payload.get("code")) != "0":
-        return []
+    if not isinstance(payload, dict):
+        raise ValueError("BingX announcement API returned a non-object response")
+    if str(payload.get("code")) != "0":
+        message = _clean(str(payload.get("msg") or "unknown API error"))
+        raise ValueError(f"BingX announcement API error {payload.get('code')}: {message}")
     data = payload.get("data") or {}
     items = data.get("list", []) if isinstance(data, dict) else []
     if not isinstance(items, list):
