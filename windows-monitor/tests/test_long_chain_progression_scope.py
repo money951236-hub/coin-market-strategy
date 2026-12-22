@@ -88,6 +88,16 @@ class LongChainProgressionSummaryTests(unittest.TestCase):
         self.assertEqual(result["last_height_advance_at_utc"], "2026-12-21T00:25:00+00:00")
         self.assertEqual(result["seconds_since_last_height_advance_at_end"], 0.0)
 
+    def test_even_number_of_advance_gaps_uses_arithmetic_median(self):
+        samples = [
+            self.sample(0, 100, 30, "2026-12-21T00:00:00+00:00"),
+            self.sample(1, 101, 30, "2026-12-21T00:05:00+00:00"),
+            self.sample(2, 102, 30, "2026-12-21T00:15:00+00:00"),
+            self.sample(3, 103, 30, "2026-12-21T00:30:00+00:00"),
+        ]
+        result = long_chain_progression.summarize_chain_samples(samples)
+        self.assertEqual(result["maximum_seconds_between_height_advances"], 900.0)
+        self.assertEqual(result["median_seconds_between_height_advances"], 600.0)
     def test_one_successful_height_sample_is_insufficient_data(self):
         result = long_chain_progression.summarize_chain_samples([
             self.sample(0, 100, 60, "2026-12-21T00:00:00+00:00")
