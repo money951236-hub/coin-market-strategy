@@ -177,7 +177,7 @@ def discover_notice_pages(client: httpx.Client, official_url: str) -> list[str]:
     parser.feed(response.text)
     root_host = _host(official_url)
     found = []
-    keywords = ("announcement", "announcements", "notice", "notices", "news")
+    keywords = ("announcement", "announcements", "notice", "notices", "news", "support")
     for label, href in parser.links:
         url = _safe_http_url(href, official_url)
         if not url:
