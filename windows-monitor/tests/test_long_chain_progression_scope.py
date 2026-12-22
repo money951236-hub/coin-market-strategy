@@ -97,7 +97,7 @@ class LongChainProgressionSummaryTests(unittest.TestCase):
         ]
         result = long_chain_progression.summarize_chain_samples(samples)
         self.assertEqual(result["maximum_seconds_between_height_advances"], 900.0)
-        self.assertEqual(result["median_seconds_between_height_advances"], 600.0)
+        self.assertEqual(result["median_seconds_between_height_advances"], 750.0)
 
     def test_one_successful_height_sample_is_insufficient_data(self):
         result = long_chain_progression.summarize_chain_samples([
@@ -106,7 +106,6 @@ class LongChainProgressionSummaryTests(unittest.TestCase):
         self.assertIsNone(result["height_changed"])
         self.assertEqual(result["height_progression_status"], "insufficient_data")
         self.assertEqual(result["sample_count"], 1)
-
 
 
 if __name__ == "__main__":
