@@ -6,6 +6,7 @@ verdict; this report records actual sample timestamps and provider agreement.
 import concurrent.futures
 import json
 import os
+import statistics
 import sys
 import time
 from datetime import datetime, timezone
@@ -160,7 +161,7 @@ def summarize_chain_samples(samples):
         "height_progression_status": progression_status,
         "height_advance_observations": len(height_advance_times),
         "maximum_seconds_between_height_advances": round(max(height_advance_gaps), 1) if height_advance_gaps else None,
-        "median_seconds_between_height_advances": round(__import__("statistics").median(height_advance_gaps), 1) if height_advance_gaps else None,
+        "median_seconds_between_height_advances": round(statistics.median(height_advance_gaps), 1) if height_advance_gaps else None,
         "last_height_advance_at_utc": last_height_advance_at,
         "seconds_since_last_height_advance_at_end": round(seconds_since_last_height_advance, 1) if seconds_since_last_height_advance is not None else None,
         "actual_window_seconds": round((max(sample_times) - min(sample_times)).total_seconds(), 1)
