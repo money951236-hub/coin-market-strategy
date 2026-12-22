@@ -23,7 +23,7 @@ import httpx
 
 CMC_RANKINGS_URL = "https://coinmarketcap.com/rankings/exchanges/"
 RANK_REFRESH_SECONDS = 6 * 60 * 60
-DEFAULT_NOTICE_POLL_SECONDS = 30
+DEFAULT_NOTICE_POLL_SECONDS = 15
 MIN_NOTICE_POLL_SECONDS = 15
 MAX_NOTICE_POLL_SECONDS = 15 * 60
 EXCLUDED_EXCHANGES = {
@@ -107,7 +107,7 @@ def parse_cmc_exchange_rankings(document: str, limit: int = 500) -> list[Exchang
         if not name or slug in seen:
             continue
         seen.add(slug)
-        rows.append(Exchange(name=name, profile_url=f"https://coinmarketcap.com/exchanges/{slug}/", rank=len(rows) + 1))
+        rows.append(Exchange(name=name, profile_url=f"https://coinmarketcap.com/exchange/{slug}/", rank=len(rows) + 1))
         if len(rows) >= limit:
             break
     return rows
@@ -202,6 +202,7 @@ class ExchangeNoticeMonitor(threading.Thread):
             follow_redirects=True,
         )
         self.poll_intervals: dict[str, int] = {}
+        self.bootstrapped_pages: set[str] = set()
 
     def _load_seen(self) -> set[str]:
         try:
@@ -279,8 +280,13 @@ class ExchangeNoticeMonitor(threading.Thread):
                             if notice.notice_id in self.seen:
                                 continue
                             self.seen.add(notice.notice_id)
+                            if page not in self.bootstrapped_pages:
+                                continue
                             self._save_seen()
                             self.events.put(("notice", None, notice))
+                        if page not in self.bootstrapped_pages:
+                            self.bootstrapped_pages.add(page)
+                            self._save_seen()
                         self.poll_intervals[page] = max(MIN_NOTICE_POLL_SECONDS, interval)
                     except Exception as exc:
                         logging.warning("notice poll failed for %s: %s", page, exc)
