@@ -91,6 +91,53 @@ class ConfiguredRpcIdentityProbeTests(unittest.TestCase):
 
 
 
+
+class SiaApiSurfaceConsistencyTests(unittest.TestCase):
+    def test_same_provider_matching_surfaces_are_never_independent_quorum(self):
+        payloads = [
+            {"index": {"height": 607300}},
+            {"height": 607300},
+        ]
+        class FakeResponse:
+            def __init__(self, payload): self.payload = payload
+            def raise_for_status(self): return None
+            def json(self): return self.payload
+        class FakeClient:
+            def __init__(self, *args, **kwargs): self.calls = 0
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def get(self, url):
+                response = FakeResponse(payloads[self.calls])
+                self.calls += 1
+                return response
+        with patch.object(live_rpc_smoke.httpx, "Client", FakeClient):
+            result = live_rpc_smoke.probe_sia_api_surface_consistency()
+        self.assertEqual(result["status"], "MATCH")
+        self.assertEqual(result["height_difference"], 0)
+        self.assertFalse(result["independent_provider"])
+        self.assertFalse(result["production_quorum"])
+
+    def test_mismatched_surfaces_are_reported_without_claiming_chain_halt(self):
+        payloads = [{"index": {"height": 607300}}, {"height": 607298}]
+        class FakeResponse:
+            def __init__(self, payload): self.payload = payload
+            def raise_for_status(self): return None
+            def json(self): return self.payload
+        class FakeClient:
+            def __init__(self, *args, **kwargs): self.calls = 0
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def get(self, url):
+                response = FakeResponse(payloads[self.calls])
+                self.calls += 1
+                return response
+        with patch.object(live_rpc_smoke.httpx, "Client", FakeClient):
+            result = live_rpc_smoke.probe_sia_api_surface_consistency()
+        self.assertEqual(result["status"], "MISMATCH")
+        self.assertEqual(result["height_difference"], 2)
+        self.assertFalse(result["production_quorum"])
+
+
 class BitcoinSvTipTimestampProbeTests(unittest.TestCase):
     def test_bitcoin_jsonrpc_progression_probe_captures_tip_timestamp(self):
         class FakeClient:
