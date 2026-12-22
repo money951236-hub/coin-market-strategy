@@ -327,6 +327,23 @@ def compact_dashboard_status(status):
     return label
 
 
+def compact_rpc_provider_audit(chain):
+    """Show a terse static provider-identity warning without implying live quorum."""
+    audit = rpc_provider_audit(chain)
+    if audit["endpoint_count"] < 2:
+        return ""
+    parts = []
+    if audit["unique_provider_count"] < audit["known_provider_count"]:
+        parts.append("동일 운영사 중복")
+    if audit["unknown_endpoint_count"]:
+        parts.append(f"운영사 미확인 {audit['unknown_endpoint_count']}")
+    if audit["gateway_endpoint_count"]:
+        parts.append(f"게이트웨이 제외 {audit['gateway_endpoint_count']}")
+    if not parts and audit["unique_provider_count"] >= 2:
+        parts.append(f"운영사 식별 {audit['unique_provider_count']}곳")
+    return " · ".join(parts)
+
+
 def compact_dashboard_detail(detail, max_chars=112):
     """Keep the table readable while retaining full diagnostics in logs and alert popups."""
     import re
@@ -3754,7 +3771,11 @@ class App:
                     advisory = format_upbit_public_status_advisory(c.get("upbit_public_status"))
                     if advisory:
                         ticker_display += advisory
-                    values=(c["name"],ticker_display,display_status,compact_dashboard_detail(detail))
+                    detail_display = compact_dashboard_detail(detail, max_chars=82)
+                    provider_audit_label = compact_rpc_provider_audit(c)
+                    if provider_audit_label:
+                        detail_display = f"{detail_display} · {provider_audit_label}" if detail_display else provider_audit_label
+                    values=(c["name"],ticker_display,display_status,detail_display)
                     tag = halt_row_tag(full_status) or (kind if kind in ("ok","expected_frozen") else "")
                     if key in self.rows:
                         self.tree.item(self.rows[key],values=values,tags=(tag,))
