@@ -635,7 +635,8 @@ def main():
             ),
             "observations": progression.get(candidate["chain_id"], []),
         } for candidate in candidate_chains],
-        "siacoin_api_surface_consistency": sia_api_surface_consistency,\n        "bithumb_public_network_info": bithumb_network_info,
+        "siacoin_api_surface_consistency": sia_api_surface_consistency,
+        "bithumb_public_network_info": bithumb_network_info,
         "bithumb_network_mapping": {
             "total_network_types": len(bithumb_mapping),
             "mapped_count": len(bithumb_mapped),
@@ -725,6 +726,7 @@ def main():
               f"{len(bithumb_single_mapped)} single-chain + {len(bithumb_family_mapped)} network-family mappings; "
               f"{len(bithumb_unmapped)} truly unmapped.", "",
               f"Targeted slow-PoW (eCash/Siacoin/Bitcoin SV) and faster diagnostic progression snapshots: 3 samples; slow-PoW chains rechecked every 5 minutes; measured window {actual_observation_window:.1f} seconds.", "",
+              f"Siacoin SiaScan API surface check: {sia_api_surface_consistency.get('status', 'UNAVAILABLE')} · consensus {sia_api_surface_consistency.get('surfaces', {}).get('consensus_tip', {}).get('height', 'n/a')} · explorer {sia_api_surface_consistency.get('surfaces', {}).get('explorer_tip', {}).get('height', 'n/a')} · same provider, not independent quorum.", "",
               "Detailed endpoint report: live_rpc_report.json"]
     summary = "\n".join(lines) + "\n"
     print(summary)
