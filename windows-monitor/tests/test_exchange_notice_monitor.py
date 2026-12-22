@@ -45,7 +45,8 @@ class ExchangeNoticeMonitorTests(unittest.TestCase):
             Exchange("Coinbase Exchange", "https://coinmarketcap.com/exchanges/coinbase-exchange/", 2),
             Exchange("Bitget", "https://coinmarketcap.com/exchanges/bitget/", 3),
             Exchange("Upbit", "https://coinmarketcap.com/exchanges/upbit/", 4),
-            Exchange("Gate", "https://coinmarketcap.com/exchanges/gate/", 5),
+            Exchange("OKX", "https://coinmarketcap.com/exchanges/okx/", 5),
+            Exchange("Gate", "https://coinmarketcap.com/exchanges/gate/", 6),
         ]
         selected = select_target_exchanges(ranked, 2)
         self.assertEqual([row.name for row in selected], ["Bitget", "Gate"])
