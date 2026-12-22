@@ -33,7 +33,7 @@ MAX_NOTICE_POLL_SECONDS = 15 * 60
 EXCLUDED_EXCHANGES = {
     "binance", "bybit", "huobi", "huobi global", "htx", "bithumb", "upbit",
     "coinone", "korbit", "coinbase", "coinbase exchange", "kucoin", "okx", "mexc",
-    "mexc global", "bitmex",
+    "mexc global", "bitmex", "gate", "gate.io",
 }
 STATE_FILE = Path(os.getenv("LOCALAPPDATA", str(Path.home()))) / "ChainPulse" / "exchange_notice_state.json"
 USER_AGENT = "ChainPulse-ExchangeNoticeMonitor/1.0 (+https://coinmarketcap.com/rankings/exchanges/)";
@@ -362,6 +362,80 @@ def parse_notice_page(exchange: str, page_url: str, document: str) -> list[Notic
     return notices
 
 
+class GateAnnouncementWatcher(threading.Thread):
+    """Receive Gate's official announcement push stream over WebSocket."""
+    URL = "wss://api.gateio.ws/ws/v4/ann"
+
+    def __init__(self, monitor):
+        super().__init__(daemon=True, name="GateAnnouncementWatcher")
+        self.monitor = monitor
+        self.bootstrapped = False
+
+    def run(self):
+        try:
+            import websocket
+        except ImportError:
+            self.monitor.events.put(("notice_status", None, "Gate · WebSocket 모듈을 사용할 수 없음"))
+            return
+        while not self.monitor.stop_event.is_set():
+            connection = None
+            try:
+                connection = websocket.create_connection(self.URL, timeout=12)
+                request = {
+                    "time": int(time.time()),
+                    "channel": "announcement.summary_all",
+                    "event": "subscribe",
+                    "payload": ["en"]
+                }
+                connection.send(json.dumps(request))
+                while not self.monitor.stop_event.is_set():
+                    raw = connection.recv()
+                    if not raw:
+                        continue
+                    try:
+                        payload = json.loads(raw)
+                    except (ValueError, TypeError):
+                        continue
+                    if payload.get("event") != "update":
+                        continue
+                    result = payload.get("result") or {}
+                    title = _clean(str(result.get("title") or ""))
+                    url = _safe_http_url(str(result.get("origin_url") or ""))
+                    if not title or len(title) < 5 or not url:
+                        continue
+                    host = _host(url)
+                    if host not in ("gate.com", "gate.io") and not host.endswith((".gate.com", ".gate.io")):
+                        continue
+                    identity = hashlib.sha256(url.encode("utf-8")).hexdigest()[:24]
+                    published = result.get("published_at")
+                    try:
+                        published = datetime.fromtimestamp(float(published), timezone.utc).isoformat()
+                    except (TypeError, ValueError, OverflowError, OSError):
+                        published = ""
+                    if identity in self.monitor.seen:
+                        continue
+                    self.monitor.seen.add(identity)
+                    self.monitor._save_seen()
+                    # Gate sends the latest cached item immediately after subscribing.
+                    # Record that baseline silently; alert only subsequent new updates.
+                    if not self.bootstrapped:
+                        self.bootstrapped = True
+                        continue
+                    notice = Notice("Gate", title, published, url, identity)
+                    self.monitor.events.put(("notice", None, notice))
+            except Exception as exc:
+                if not self.monitor.stop_event.is_set():
+                    logging.warning("Gate announcement WebSocket disconnected: %s", exc)
+                    self.monitor.events.put(("notice_status", None, "Gate · 실시간 연결 재시도 중"))
+                    self.monitor.stop_event.wait(5)
+            finally:
+                if connection is not None:
+                    try:
+                        connection.close()
+                    except Exception:
+                        pass
+
+
 class ExchangeNoticeMonitor(threading.Thread):
     """Background watcher; events are ('notice', Notice) or ('status', text)."""
 
@@ -380,6 +454,7 @@ class ExchangeNoticeMonitor(threading.Thread):
         self.bootstrapped_pages: set[str] = set()
         self.feed_pages: set[str] = set()
         self.api_pages: set[str] = set()
+        self.gate_watcher = None
 
     def _load_seen(self) -> set[str]:
         try:
