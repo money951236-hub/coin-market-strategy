@@ -48,6 +48,7 @@ OFFICIAL_ANNOUNCEMENT_PAGES = {
 
 OFFICIAL_ANNOUNCEMENT_APIS = {
     "bitget": "https://api.bitget.com/api/v3/public/annoucements?language=en_US&limit=10",
+    "bingx": "https://open-api.bingx.com/openApi/content/v1/announcement?contentType=LatestAnnouncements&language=en-us&page=1&pageSize=10",
 }
 
 
@@ -375,6 +376,47 @@ def parse_notice_page(exchange: str, page_url: str, document: str) -> list[Notic
     return notices
 
 
+def parse_bingx_announcements(document: str) -> list[Notice]:
+    """Parse BingX's documented public announcement API response."""
+    try:
+        payload = json.loads(document)
+    except (ValueError, TypeError):
+        return []
+    if not isinstance(payload, dict) or str(payload.get("code")) != "0":
+        return []
+    data = payload.get("data") or {}
+    items = data.get("list", []) if isinstance(data, dict) else []
+    if not isinstance(items, list):
+        return []
+    notices = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        title = _clean(str(item.get("title") or ""))
+        url = _safe_http_url(str(item.get("url") or item.get("link") or ""))
+        if not title or len(title) < 5 or not url:
+            continue
+        host = _host(url)
+        if host != "bingx.com" and not host.endswith(".bingx.com"):
+            continue
+        identity = str(item.get("id") or item.get("articleId") or url)
+        raw_time = item.get("releaseTime") or item.get("time") or item.get("publishTime") or ""
+        published = _clean(str(raw_time))
+        try:
+            stamp = float(raw_time)
+            if stamp > 10_000_000_000:
+                stamp /= 1000
+            published = datetime.fromtimestamp(stamp, timezone.utc).isoformat()
+        except (TypeError, ValueError, OverflowError, OSError):
+            try:
+                published = datetime.fromisoformat(published.replace("Z", "+00:00")).isoformat()
+            except ValueError:
+                pass
+        notice_id = hashlib.sha256(identity.encode("utf-8")).hexdigest()[:24]
+        notices.append(Notice("BingX", title, published, url, notice_id))
+    return notices
+
+
 def parse_gate_announcement_message(document: str) -> Notice | None:
     """Parse one Gate announcement.summary_all WebSocket update."""
     try:
@@ -622,7 +664,10 @@ class ExchangeNoticeMonitor(threading.Thread):
                         body = self._get_text(page)
                         exchange = page_owner[page]
                         if page in self.api_pages:
-                            parsed_notices = parse_bitget_announcements(body)
+                            if page.startswith("https://open-api.bingx.com/"):
+                                parsed_notices = parse_bingx_announcements(body)
+                            else:
+                                parsed_notices = parse_bitget_announcements(body)
                         elif page in self.feed_pages:
                             parsed_notices = parse_notice_feed(exchange, page, body)
                         else:
