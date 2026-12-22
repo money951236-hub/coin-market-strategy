@@ -37,7 +37,11 @@ EXCLUDED_EXCHANGES = {
 }
 STATE_FILE = Path(os.getenv("LOCALAPPDATA", str(Path.home()))) / "ChainPulse" / "exchange_notice_state.json"
 USER_AGENT = "ChainPulse-ExchangeNoticeMonitor/1.0 (+https://coinmarketcap.com/rankings/exchanges/)";
-OFFICIAL_ANNOUNCEMENT_FEEDS = {\n    "kraken": "https://blog.kraken.com/feed/",\n}\n\nOFFICIAL_ANNOUNCEMENT_APIS = {
+OFFICIAL_ANNOUNCEMENT_FEEDS = {
+    "kraken": "https://blog.kraken.com/feed/",
+}
+
+OFFICIAL_ANNOUNCEMENT_APIS = {
     "bitget": "https://api.bitget.com/api/v3/public/annoucements?language=en_US&limit=10",
 }
 
