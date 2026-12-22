@@ -190,7 +190,7 @@ def classify_network_upgrade_notice(title: str) -> str | None:
     # Require both a schedule phrase and a concrete block/epoch/date value.
     schedule_phrases = (
         "scheduled", "schedule", "activation", "activates", "at block",
-        "block height", "mainnet on", "upgrade on", "will take place",
+        "at height", "block height", "mainnet on", "upgrade on", "will take place",
         "will occur", "will be activated", "begins at", "planned for",
         "일정 확정", "일정 안내", "블록 높이", "블록에서", "활성화",
         "업그레이드 예정",
