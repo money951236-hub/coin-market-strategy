@@ -51,6 +51,19 @@ class ExchangeNoticeMonitorTests(unittest.TestCase):
         selected = select_target_exchanges(ranked, 2)
         self.assertEqual([row.name for row in selected], ["Bitget", "Gate"])
 
+    def test_excluded_exchange_families_reject_suffix_variants(self):
+        ranked = [
+            Exchange("KuCoin Futures", "https://coinmarketcap.com/exchanges/kucoin-futures/", 1),
+            Exchange("Bybit EU", "https://coinmarketcap.com/exchanges/bybit-eu/", 2),
+            Exchange("MEXC Global", "https://coinmarketcap.com/exchanges/mexc-global/", 3),
+            Exchange("Coinone", "https://coinmarketcap.com/exchanges/coinone/", 4),
+            Exchange("Independent Exchange", "https://coinmarketcap.com/exchanges/independent-exchange/", 5),
+        ]
+        self.assertEqual(
+            [item.name for item in select_target_exchanges(ranked, 5)],
+            ["Independent Exchange"],
+        )
+
     def test_huobi_and_exchange_exclusions_include_aliases(self):
         ranked = [
             Exchange("Huobi Global", "https://coinmarketcap.com/exchanges/huobi/", 1),
