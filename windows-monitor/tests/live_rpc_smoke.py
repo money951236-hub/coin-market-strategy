@@ -742,6 +742,13 @@ def main():
             f"{('SKIPPED' if r.get('skipped') else r['error'])} ({r['latency_ms']} ms)" for r in endpoints
         ) or "No RPC endpoint configured"
         details += f"; height agreement {height_consensus['status']} ({height_consensus['agreeing']}/{height_consensus['responding']}, spread {height_consensus['height_spread']})"
+        timestamp_details = [
+            f"{urlparse(item.get('endpoint', '')).hostname or 'RPC'} tip age {int(item['tip_age_seconds'])}s"
+            for item in endpoints
+            if item.get("ok") and isinstance(item.get("tip_age_seconds"), (int, float))
+        ]
+        if timestamp_details:
+            details += "; block timestamp " + ", ".join(timestamp_details)
         lines.append(f"| {chain['name']} | {chain['ticker']} | {status} | {details.replace('|', '/')} |")
         height_consensus = app.summarize_rpc_endpoint_heights(endpoints)
         provider_audit = app.rpc_provider_audit(chain, responding=len(good))
