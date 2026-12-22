@@ -192,6 +192,10 @@ class ExchangeNoticeMonitorTests(unittest.TestCase):
         )
         self.assertEqual(_request_headers("https://api.bitget.com/api/v3/public/annoucements"), {})
 
+    def test_bingx_api_error_response_is_not_treated_as_empty_feed(self):
+        with self.assertRaisesRegex(ValueError, "BingX announcement API error 100410"):
+            parse_bingx_announcements('{"code":100410,"msg":"rate limit exceeded","data":{}}')
+
     def test_bingx_official_announcement_api_response(self):
         response = """{
           "code": 0,
