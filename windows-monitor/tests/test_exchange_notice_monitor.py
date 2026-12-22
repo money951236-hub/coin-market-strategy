@@ -7,6 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from exchange_notice_monitor import (
     Exchange, parse_cmc_exchange_rankings, select_target_exchanges,
     parse_notice_page, discover_official_site, discover_notice_pages,
+    discover_notice_feeds, parse_notice_feed,
 )
 
 
@@ -79,6 +80,42 @@ class ExchangeNoticeMonitorTests(unittest.TestCase):
             discover_notice_pages(Client(), "https://www.example.com/"),
             ["https://help.example.com/"],
         )
+
+
+    def test_official_rss_feed_discovery(self):
+        class Response:
+            text = '<html><head><link rel="alternate" type="application/rss+xml" href="/announcements.xml"></head></html>'
+            def raise_for_status(self):
+                pass
+
+        class Client:
+            def get(self, url):
+                return Response()
+
+        self.assertEqual(
+            discover_notice_feeds(Client(), ["https://exchange.example/"]),
+            ["https://exchange.example/announcements.xml"],
+        )
+
+    def test_rss_and_atom_entries_are_parsed(self):
+        rss = """<?xml version="1.0"?>
+        <rss version="2.0"><channel><item>
+          <title>New asset listing notice</title>
+          <link>https://exchange.example/notices/123</link>
+          <guid>notice-123</guid><pubDate>Mon, 21 Dec 2026 10:00:00 GMT</pubDate>
+        </item></channel></rss>"""
+        atom = """<?xml version="1.0"?>
+        <feed xmlns="http://www.w3.org/2005/Atom"><entry>
+          <title>Wallet maintenance announcement</title>
+          <link href="/announcements/456" rel="alternate"/>
+          <id>tag:exchange.example,2026:456</id><updated>2026-12-21T10:00:00Z</updated>
+        </entry></feed>"""
+        rss_items = parse_notice_feed("Example", "https://exchange.example/feed.xml", rss)
+        atom_items = parse_notice_feed("Example", "https://exchange.example/atom.xml", atom)
+        self.assertEqual(rss_items[0].url, "https://exchange.example/notices/123")
+        self.assertEqual(rss_items[0].published_at, "Mon, 21 Dec 2026 10:00:00 GMT")
+        self.assertEqual(atom_items[0].url, "https://exchange.example/announcements/456")
+        self.assertEqual(atom_items[0].title, "Wallet maintenance announcement")
 
     def test_notice_page_only_accepts_same_domain_notice_links(self):
         html = """
