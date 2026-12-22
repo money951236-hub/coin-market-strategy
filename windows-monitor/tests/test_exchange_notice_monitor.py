@@ -117,6 +117,23 @@ class ExchangeNoticeMonitorTests(unittest.TestCase):
         self.assertEqual(atom_items[0].url, "https://exchange.example/announcements/456")
         self.assertEqual(atom_items[0].title, "Wallet maintenance announcement")
 
+
+    def test_json_feed_entries_are_parsed_and_external_urls_rejected(self):
+        feed = """{
+          "version": "https://jsonfeed.org/version/1.1",
+          "items": [
+            {"id": "listing-1", "title": "New spot listing announcement",
+             "url": "https://exchange.example/announcements/1",
+             "date_published": "2026-12-22T10:00:00Z"},
+            {"id": "external-1", "title": "External copied notice",
+             "url": "https://other.example/notices/2"}
+          ]
+        }"""
+        items = parse_notice_feed("Example", "https://exchange.example/feed.json", feed)
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0].url, "https://exchange.example/announcements/1")
+        self.assertEqual(items[0].published_at, "2026-12-22T10:00:00Z")
+
     def test_notice_page_only_accepts_same_domain_notice_links(self):
         html = """
         <a href="/support/announcements/123">New listing announcement</a>
