@@ -432,15 +432,19 @@ class GateAnnouncementWatcher(threading.Thread):
                     if notice is None:
                         continue
                     identity = notice.notice_id
+                    # Gate sends its latest cached item immediately after subscribing.
+                    # Treat the first valid update as the startup baseline, even if it
+                    # was already recorded during a previous run.
+                    if not self.bootstrapped:
+                        self.bootstrapped = True
+                        if identity not in self.monitor.seen:
+                            self.monitor.seen.add(identity)
+                            self.monitor._save_seen()
+                        continue
                     if identity in self.monitor.seen:
                         continue
                     self.monitor.seen.add(identity)
                     self.monitor._save_seen()
-                    # Gate sends its latest cached item immediately after subscribing.
-                    # Record the first unseen item silently to avoid a startup alert.
-                    if not self.bootstrapped:
-                        self.bootstrapped = True
-                        continue
                     self.monitor.events.put(("notice", None, notice))
             except Exception as exc:
                 if not self.monitor.stop_event.is_set() and not self.local_stop.is_set():
