@@ -99,6 +99,62 @@ class LongChainProgressionSummaryTests(unittest.TestCase):
         self.assertEqual(result["maximum_seconds_between_height_advances"], 900.0)
         self.assertEqual(result["median_seconds_between_height_advances"], 750.0)
 
+    def test_rpc_height_divergence_is_reported_separately_from_chain_progression(self):
+        samples = [
+            {
+                "sample_number": 0,
+                "sampled_at_utc": "2026-12-22T00:00:00+00:00",
+                "height_consensus": {"latest_height": 100, "responding": 2, "agreeing": 1, "height_spread": 2},
+                "endpoints": [
+                    {"endpoint": "https://rpc-a.example", "ok": True, "height": 100},
+                    {"endpoint": "https://rpc-b.example", "ok": True, "height": 98},
+                ],
+            },
+            {
+                "sample_number": 1,
+                "sampled_at_utc": "2026-12-22T00:01:00+00:00",
+                "height_consensus": {"latest_height": 101, "responding": 2, "agreeing": 2, "height_spread": 0},
+                "endpoints": [
+                    {"endpoint": "https://rpc-a.example", "ok": True, "height": 101},
+                    {"endpoint": "https://rpc-b.example", "ok": True, "height": 101},
+                ],
+            },
+        ]
+        result = long_chain_progression.summarize_chain_samples(samples)
+        self.assertEqual(result["samples_with_multiple_rpc_responses"], 2)
+        self.assertEqual(result["samples_with_rpc_height_divergence"], 1)
+        self.assertEqual(result["rpc_height_divergence_percent"], 50.0)
+        self.assertEqual(result["maximum_rpc_height_spread"], 2)
+        self.assertEqual(result["endpoints"]["rpc-a.example"]["availability_percent"], 100.0)
+        self.assertEqual(result["endpoints"]["rpc-b.example"]["availability_percent"], 100.0)
+
+    def test_endpoint_availability_and_failure_rates_are_reported(self):
+        samples = [
+            {
+                "sample_number": 0,
+                "sampled_at_utc": "2026-12-22T00:00:00+00:00",
+                "height_consensus": {"latest_height": 100, "responding": 1, "agreeing": 1, "height_spread": 0},
+                "endpoints": [
+                    {"endpoint": "https://rpc-a.example", "ok": True, "height": 100},
+                    {"endpoint": "https://rpc-b.example", "ok": False, "error": "HTTP 502"},
+                ],
+            },
+            {
+                "sample_number": 1,
+                "sampled_at_utc": "2026-12-22T00:01:00+00:00",
+                "height_consensus": {"latest_height": 101, "responding": 2, "agreeing": 2, "height_spread": 0},
+                "endpoints": [
+                    {"endpoint": "https://rpc-a.example", "ok": True, "height": 101},
+                    {"endpoint": "https://rpc-b.example", "ok": True, "height": 101},
+                ],
+            },
+        ]
+        result = long_chain_progression.summarize_chain_samples(samples)
+        self.assertEqual(result["endpoints"]["rpc-a.example"]["availability_percent"], 100.0)
+        self.assertEqual(result["endpoints"]["rpc-b.example"]["availability_percent"], 50.0)
+        self.assertEqual(result["endpoints"]["rpc-b.example"]["failure_rate_percent"], 50.0)
+        self.assertEqual(result["rpc_failures"], 1)
+
     def test_one_successful_height_sample_is_insufficient_data(self):
         result = long_chain_progression.summarize_chain_samples([
             self.sample(0, 100, 60, "2026-12-21T00:00:00+00:00")
