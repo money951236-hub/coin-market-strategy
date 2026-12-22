@@ -397,6 +397,10 @@ class GateAnnouncementWatcher(threading.Thread):
         super().__init__(daemon=True, name="GateAnnouncementWatcher")
         self.monitor = monitor
         self.bootstrapped = False
+        self.local_stop = threading.Event()
+
+    def stop(self):
+        self.local_stop.set()
 
     def run(self):
         try:
@@ -407,7 +411,9 @@ class GateAnnouncementWatcher(threading.Thread):
         while not self.monitor.stop_event.is_set() and not self.local_stop.is_set():
             connection = None
             try:
-                connection = websocket.create_connection(self.URL, timeout=10, ping_interval=20, ping_timeout=10)
+                connection = websocket.create_connection(
+                    self.URL, timeout=10, ping_interval=20, ping_timeout=10
+                )
                 request = {
                     "time": int(time.time()),
                     "channel": "announcement.summary_all",
@@ -416,7 +422,10 @@ class GateAnnouncementWatcher(threading.Thread):
                 }
                 connection.send(json.dumps(request))
                 while not self.monitor.stop_event.is_set() and not self.local_stop.is_set():
-                    raw = connection.recv()
+                    try:
+                        raw = connection.recv()
+                    except websocket.WebSocketTimeoutException:
+                        continue
                     if not raw:
                         continue
                     notice = parse_gate_announcement_message(raw)
@@ -427,18 +436,17 @@ class GateAnnouncementWatcher(threading.Thread):
                         continue
                     self.monitor.seen.add(identity)
                     self.monitor._save_seen()
-                    # Gate sends the latest cached item immediately after subscribing.
-                    # Record that baseline silently; alert only subsequent new updates.
+                    # Gate sends its latest cached item immediately after subscribing.
+                    # Record the first unseen item silently to avoid a startup alert.
                     if not self.bootstrapped:
                         self.bootstrapped = True
                         continue
-                    notice = Notice("Gate", title, published, url, identity)
                     self.monitor.events.put(("notice", None, notice))
             except Exception as exc:
-                if not self.monitor.stop_event.is_set():
+                if not self.monitor.stop_event.is_set() and not self.local_stop.is_set():
                     logging.warning("Gate announcement WebSocket disconnected: %s", exc)
                     self.monitor.events.put(("notice_status", None, "Gate · 실시간 연결 재시도 중"))
-                    self.monitor.stop_event.wait(5)
+                    self.local_stop.wait(5)
             finally:
                 if connection is not None:
                     try:
