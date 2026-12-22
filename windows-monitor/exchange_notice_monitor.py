@@ -123,7 +123,13 @@ def select_target_exchanges(ranked: list[Exchange], count: int = 30) -> list[Exc
     for exchange in ranked:
         normalized = re.sub(r"[^a-z0-9 ]", "", exchange.name.lower()).strip()
         slug = urlparse(exchange.profile_url).path.rstrip("/").split("/")[-1]
-        if normalized in EXCLUDED_EXCHANGES or slug in EXCLUDED_EXCHANGES:
+        is_excluded = (
+            normalized in EXCLUDED_EXCHANGES
+            or slug in EXCLUDED_EXCHANGES
+            or normalized.startswith(("binance ", "coinbase "))
+            or slug.startswith(("binance-", "coinbase-"))
+        )
+        if is_excluded:
             continue
         selected.append(exchange)
         if len(selected) == count:
