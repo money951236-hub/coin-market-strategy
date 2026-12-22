@@ -21,6 +21,8 @@ class ExchangeNoticeMonitorTests(unittest.TestCase):
         )
         self.assertIn("bitget", OFFICIAL_ANNOUNCEMENT_APIS)
         self.assertIn("/api/v3/public/annoucements", OFFICIAL_ANNOUNCEMENT_APIS["bitget"])
+        self.assertIn("bingx", OFFICIAL_ANNOUNCEMENT_APIS)
+        self.assertIn("/openApi/content/v1/announcement", OFFICIAL_ANNOUNCEMENT_APIS["bingx"])
 
 
     def test_crypto_com_uses_official_announcements_page(self):
