@@ -98,6 +98,7 @@ class LongChainProgressionSummaryTests(unittest.TestCase):
         result = long_chain_progression.summarize_chain_samples(samples)
         self.assertEqual(result["maximum_seconds_between_height_advances"], 900.0)
         self.assertEqual(result["median_seconds_between_height_advances"], 600.0)
+
     def test_one_successful_height_sample_is_insufficient_data(self):
         result = long_chain_progression.summarize_chain_samples([
             self.sample(0, 100, 60, "2026-12-21T00:00:00+00:00")
