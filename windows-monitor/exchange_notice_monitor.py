@@ -32,7 +32,7 @@ EXCLUDED_EXCHANGES = {
     "coinone", "korbit", "coinbase exchange", "kucoin", "okx", "mexc",
     "mexc global", "bitmex",
 }
-STATE_FILE = Path(os.getenv("LOCALAPPDATA", str(Path.home()))) / "ChainPulse" / "exchange_notice_state.json""
+STATE_FILE = Path(os.getenv("LOCALAPPDATA", str(Path.home()))) / "ChainPulse" / "exchange_notice_state.json"
 USER_AGENT = "ChainPulse-ExchangeNoticeMonitor/1.0 (+https://coinmarketcap.com/rankings/exchanges/)"
 
 
