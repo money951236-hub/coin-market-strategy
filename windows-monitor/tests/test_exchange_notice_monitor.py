@@ -38,7 +38,9 @@ class ExchangeNoticeMonitorTests(unittest.TestCase):
             Exchange("Huobi Global", "https://coinmarketcap.com/exchanges/huobi/", 1),
             Exchange("HTX", "https://coinmarketcap.com/exchanges/htx/", 2),
             Exchange("MEXC Global", "https://coinmarketcap.com/exchanges/mexc/", 3),
-            Exchange("Bitget", "https://coinmarketcap.com/exchanges/bitget/", 4),
+            Exchange("Binance TR", "https://coinmarketcap.com/exchanges/binance-tr/", 4),
+            Exchange("Coinbase International Exchange", "https://coinmarketcap.com/exchanges/coinbase-international-exchange/", 5),
+            Exchange("Bitget", "https://coinmarketcap.com/exchanges/bitget/", 6),
         ]
         self.assertEqual([x.name for x in select_target_exchanges(ranked, 1)], ["Bitget"])
 
