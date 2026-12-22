@@ -543,12 +543,15 @@ def main():
             (r.get("sampled_at_utc") for r in endpoints if r.get("sampled_at_utc")),
             default=datetime.now(timezone.utc).isoformat(),
         )
-        progression.setdefault(chain["chain_id"], []).append({
+        sample = {
             "sample_number": 0,
             "sampled_at_utc": observed_at,
             "height_consensus": app.summarize_rpc_endpoint_heights(endpoints),
             "endpoints": endpoints,
-        })
+        }
+        if chain.get("chain_id") == "siacoin":
+            sample["sia_api_surface_consistency"] = probe_sia_api_surface_consistency()
+        progression.setdefault(chain["chain_id"], []).append(sample)
 
     slow_targets = [c for c in target_chains if c.get("chain_id") in {"ecash", "siacoin", "siacoin_siahub_candidate", "bsv", "bsv_kallubi_candidate"}]
     fast_targets = [c for c in target_chains if c.get("chain_id") not in {"ecash", "siacoin", "siacoin_siahub_candidate", "bsv", "bsv_kallubi_candidate"}]
@@ -562,12 +565,15 @@ def main():
                     (r.get("sampled_at_utc") for r in endpoints if r.get("sampled_at_utc")),
                     default=datetime.now(timezone.utc).isoformat(),
                 )
-                progression.setdefault(chain["chain_id"], []).append({
+                sample = {
                     "sample_number": sample_number,
                     "sampled_at_utc": observed_at,
                     "height_consensus": app.summarize_rpc_endpoint_heights(endpoints),
                     "endpoints": endpoints,
-                })
+                }
+                if chain.get("chain_id") == "siacoin":
+                    sample["sia_api_surface_consistency"] = probe_sia_api_surface_consistency()
+                progression.setdefault(chain["chain_id"], []).append(sample)
         if fast_targets:
             time.sleep(30)
             with concurrent.futures.ThreadPoolExecutor(max_workers=len(fast_targets)) as pool:
@@ -602,6 +608,31 @@ def main():
     }
 
     sia_api_surface_consistency = probe_sia_api_surface_consistency()
+    sia_surface_samples = progression.get("siacoin", [])
+    sia_surface_heights = {
+        surface: [
+            int(sample["sia_api_surface_consistency"]["surfaces"][surface]["height"])
+            for sample in sia_surface_samples
+            if sample.get("sia_api_surface_consistency", {}).get("surfaces", {}).get(surface, {}).get("ok")
+        ]
+        for surface in ("consensus_tip", "explorer_tip")
+    }
+    sia_surface_progression = {
+        "provider": "SiaScan",
+        "independent_provider": False,
+        "production_quorum": False,
+        "sample_count": len(sia_surface_samples),
+        "surfaces": {
+            surface: {
+                "heights": heights,
+                "height_progressed": (heights[-1] > heights[0]) if len(heights) >= 2 else None,
+                "initial_height": heights[0] if heights else None,
+                "final_height": heights[-1] if heights else None,
+            }
+            for surface, heights in sia_surface_heights.items()
+        },
+        "meaning": "Repeated observations of two API surfaces on the same SiaScan provider. Progress proves observed tip movement at that provider, not independent-provider quorum."
+    }
     bithumb_network_info = probe_bithumb_network_info()
     bithumb_catalog = bithumb_network_info.get("network_catalog", [])
     bithumb_mapping = map_bithumb_network_catalog(bithumb_catalog, all_chains)
@@ -636,6 +667,7 @@ def main():
             "observations": progression.get(candidate["chain_id"], []),
         } for candidate in candidate_chains],
         "siacoin_api_surface_consistency": sia_api_surface_consistency,
+        "siacoin_api_surface_progression": sia_surface_progression,
         "bithumb_public_network_info": bithumb_network_info,
         "bithumb_network_mapping": {
             "total_network_types": len(bithumb_mapping),
