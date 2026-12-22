@@ -41,6 +41,10 @@ OFFICIAL_ANNOUNCEMENT_FEEDS = {
     "kraken": "https://blog.kraken.com/feed/",
 }
 
+OFFICIAL_ANNOUNCEMENT_PAGES = {
+    "crypto.com": "https://crypto.com/exchange-pro/en-US/announcements/list",
+}
+
 OFFICIAL_ANNOUNCEMENT_APIS = {
     "bitget": "https://api.bitget.com/api/v3/public/annoucements?language=en_US&limit=10",
 }
@@ -552,6 +556,13 @@ class ExchangeNoticeMonitor(threading.Thread):
                                     page_schedule[known_feed] = 0.0
                                     self.poll_intervals[known_feed] = DEFAULT_NOTICE_POLL_SECONDS
                                     self.feed_pages.add(known_feed)
+                                    continue
+                                known_page = OFFICIAL_ANNOUNCEMENT_PAGES.get(exchange_key)
+                                if known_page:
+                                    pages_by_exchange[exchange.name] = [known_page]
+                                    page_owner[known_page] = exchange.name
+                                    page_schedule[known_page] = 0.0
+                                    self.poll_intervals[known_page] = DEFAULT_NOTICE_POLL_SECONDS
                                     continue
                                 api_url = OFFICIAL_ANNOUNCEMENT_APIS.get(exchange_key)
                                 if api_url:
