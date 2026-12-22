@@ -345,11 +345,20 @@ class ChainRowDisplayTests(unittest.TestCase):
         self.assertEqual(app.update_active_halt_status(active, "initia", "error", "RPC 오류"), "블록 생성 중단 의심")
         self.assertEqual(app.update_active_halt_status(active, "initia", "pending", "재확인"), "블록 생성 중단 의심")
 
-    def test_active_halt_status_clears_only_on_recovery_or_ok(self):
-        for recovery_kind in ("복구", "ok"):
-            active = {"initia": "블록 생성 중단 의심"}
-            self.assertIsNone(app.update_active_halt_status(active, "initia", recovery_kind, "새 블록 확인"))
-            self.assertNotIn("initia", active)
+    def test_active_halt_status_survives_routine_ok_samples(self):
+        active = {"initia": "블록 생성 중단 의심"}
+        self.assertEqual(
+            app.update_active_halt_status(active, "initia", "ok", "다음 블록 대기 중"),
+            "블록 생성 중단 의심",
+        )
+        self.assertIn("initia", active)
+
+    def test_active_halt_status_clears_only_on_explicit_recovery(self):
+        active = {"initia": "블록 생성 중단 의심"}
+        self.assertIsNone(
+            app.update_active_halt_status(active, "initia", "복구", "새 블록 확인")
+        )
+        self.assertNotIn("initia", active)
 
     def test_second_alert_waits_for_twice_threshold_and_three_stalls(self):
         threshold = 900
