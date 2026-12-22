@@ -3678,7 +3678,9 @@ class App:
         )
 
     def start(self):
-        if self.monitor and self.monitor.is_alive(): return
+        if ((self.monitor and self.monitor.is_alive()) or
+                (self.notice_monitor and self.notice_monitor.is_alive())):
+            return
         self.stop.clear(); self.monitor=Monitor(self.events,self.stop); self.monitor.start()
         self.notice_monitor=ExchangeNoticeMonitor(self.events,self.stop); self.notice_monitor.start()
         self.start_btn.configure(state="disabled"); self.stop_btn.configure(state="normal")
