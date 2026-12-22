@@ -295,7 +295,7 @@ def dashboard_column_widths(available_width):
     """Give exchange ticker labels more room without squeezing status/detail columns."""
     width = max(680, int(available_width or 0))
     network = max(145, min(210, int(width * 0.17)))
-    status = max(108, min(140, int(width * 0.115)))
+    status = max(110, min(140, int(width * 0.115)))
     ticker = max(250, min(390, int(width * 0.30)))
     detail = max(180, width - network - status - ticker)
     return {"chain": network, "ticker": ticker, "status": status, "detail": detail}
