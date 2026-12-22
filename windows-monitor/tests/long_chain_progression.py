@@ -46,6 +46,11 @@ def probe_chain_endpoints_parallel(chain):
     combined = []
     for _, endpoint_results in results:
         combined.extend(endpoint_results)
+    # Attach a redacted, domain-based operator identity to every observation.
+    # A configured provider label alone is never treated as verified evidence.
+    provider_rows = live_rpc_smoke.endpoint_provider_metadata(chain)
+    for endpoint_result, provider_row in zip(combined, provider_rows):
+        endpoint_result["provider_identity"] = provider_row
     return chain, combined
 
 
@@ -152,7 +157,11 @@ def summarize_chain_samples(samples):
             float(item["tip_age_seconds"]) for item in good
             if isinstance(item.get("tip_age_seconds"), (int, float))
         ]
+        identity = next((item.get("provider_identity") for item in observations if item.get("provider_identity")), {})
         endpoint_summaries[host] = {
+            "provider_label": identity.get("provider_label"),
+            "operator_identity": identity.get("operator_identity"),
+            "identity_status": identity.get("identity_status", "unknown"),
             "successful_samples": len(good),
             "availability_percent": round(100.0 * len(good) / len(observations), 1) if observations else None,
             "failure_rate_percent": round(100.0 * sum(1 for item in observations if not item.get("ok") and not item.get("skipped")) / len(observations), 1) if observations else None,
@@ -168,6 +177,25 @@ def summarize_chain_samples(samples):
         }
 
     valid_tip_ages = [age for age in tip_ages_by_sample if age is not None]
+    provider_rows = list(endpoint_summaries.values())
+    verified_operators = [row["operator_identity"] for row in provider_rows if row.get("identity_status") == "verified_operator_domain" and row.get("operator_identity")]
+    unknown_provider_count = sum(1 for row in provider_rows if row.get("identity_status") in ("unknown", "configured_label_unverified"))
+    gateway_provider_count = sum(1 for row in provider_rows if row.get("identity_status") == "gateway_excluded")
+    operator_counts = {}
+    for operator in verified_operators:
+        operator_counts[operator] = operator_counts.get(operator, 0) + 1
+    duplicate_operator_groups = {operator: count for operator, count in operator_counts.items() if count > 1}
+    provider_independence_audit = {
+        "configured_endpoint_count": len(provider_rows),
+        "verified_operator_endpoint_count": len(verified_operators),
+        "unique_verified_operator_count": len(set(verified_operators)),
+        "unknown_or_unverified_endpoint_count": unknown_provider_count,
+        "gateway_excluded_endpoint_count": gateway_provider_count,
+        "duplicate_operator_groups": duplicate_operator_groups,
+        "all_endpoints_have_distinct_verified_operators": bool(provider_rows) and len(verified_operators) == len(provider_rows) and len(set(verified_operators)) == len(provider_rows),
+        "successful_endpoint_count": sum(1 for row in provider_rows if row.get("successful_samples", 0) > 0),
+        "meaning": "Configured-domain identity audit only; not proof of infrastructure ownership, live quorum, or chain health.",
+    }
     return {
         "sample_count": len(ordered),
         "samples_with_height": len(valid_heights),
@@ -195,6 +223,7 @@ def summarize_chain_samples(samples):
         "maximum_rpc_height_spread": max(rpc_height_spreads) if rpc_height_spreads else None,
         "median_rpc_height_spread": round(statistics.median(rpc_height_spreads), 1) if rpc_height_spreads else None,
         "endpoints": endpoint_summaries,
+        "provider_independence_audit": provider_independence_audit,
         "interpretation": (
             "Block height increased during the observation window." if height_increased else
             "Block height decreased during the observation window; possible reorganization or endpoint inconsistency requires review."
