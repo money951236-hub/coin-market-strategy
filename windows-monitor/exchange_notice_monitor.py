@@ -36,7 +36,10 @@ EXCLUDED_EXCHANGES = {
     "mexc global", "bitmex",
 }
 STATE_FILE = Path(os.getenv("LOCALAPPDATA", str(Path.home()))) / "ChainPulse" / "exchange_notice_state.json"
-USER_AGENT = "ChainPulse-ExchangeNoticeMonitor/1.0 (+https://coinmarketcap.com/rankings/exchanges/)"
+USER_AGENT = "ChainPulse-ExchangeNoticeMonitor/1.0 (+https://coinmarketcap.com/rankings/exchanges/)";
+OFFICIAL_ANNOUNCEMENT_APIS = {
+    "bitget": "https://api.bitget.com/api/v2/public/annoucements?language=en_US&limit=10",
+}
 
 
 def _clean(value: str) -> str:
@@ -301,6 +304,45 @@ def parse_notice_feed(exchange: str, feed_url: str, document: str) -> list[Notic
     return notices
 
 
+def parse_bitget_announcements(document: str) -> list[Notice]:
+    """Parse Bitget's documented public announcement API response."""
+    try:
+        payload = json.loads(document)
+    except (ValueError, TypeError):
+        return []
+    if not isinstance(payload, dict) or str(payload.get("code")) != "00000":
+        return []
+    data = payload.get("data", [])
+    if isinstance(data, dict):
+        data = data.get("announcements", data.get("list", []))
+    if not isinstance(data, list):
+        return []
+    notices = []
+    for item in data:
+        if not isinstance(item, dict):
+            continue
+        title = _clean(str(item.get("annTitle") or item.get("title") or ""))
+        url = _safe_http_url(str(item.get("annUrl") or item.get("url") or ""))
+        if not title or len(title) < 5 or not url:
+            continue
+        host = _host(url)
+        if host != "bitget.com" and not host.endswith(".bitget.com"):
+            continue
+        identity = str(item.get("annId") or item.get("id") or url)
+        raw_time = item.get("cTime") or item.get("publishTime") or ""
+        published = ""
+        try:
+            stamp = float(raw_time)
+            if stamp > 10_000_000_000:
+                stamp /= 1000
+            published = datetime.fromtimestamp(stamp, timezone.utc).isoformat()
+        except (TypeError, ValueError, OverflowError, OSError):
+            published = _clean(str(raw_time))
+        notice_id = hashlib.sha256(identity.encode("utf-8")).hexdigest()[:24]
+        notices.append(Notice("Bitget", title, published, url, notice_id))
+    return notices
+
+
 def parse_notice_page(exchange: str, page_url: str, document: str) -> list[Notice]:
     parser = _AnchorParser()
     parser.feed(document)
@@ -337,6 +379,7 @@ class ExchangeNoticeMonitor(threading.Thread):
         self.poll_intervals: dict[str, int] = {}
         self.bootstrapped_pages: set[str] = set()
         self.feed_pages: set[str] = set()
+        self.api_pages: set[str] = set()
 
     def _load_seen(self) -> set[str]:
         try:
@@ -385,10 +428,19 @@ class ExchangeNoticeMonitor(threading.Thread):
                                     self.poll_intervals.pop(old_page, None)
                                     self.bootstrapped_pages.discard(old_page)
                                     self.feed_pages.discard(old_page)
+                                    self.api_pages.discard(old_page)
                         for exchange in targets:
                             if exchange.name in pages_by_exchange:
                                 continue
                             try:
+                                api_url = OFFICIAL_ANNOUNCEMENT_APIS.get(exchange.name.strip().lower())
+                                if api_url:
+                                    pages_by_exchange[exchange.name] = [api_url]
+                                    page_owner[api_url] = exchange.name
+                                    page_schedule[api_url] = 0.0
+                                    self.poll_intervals[api_url] = DEFAULT_NOTICE_POLL_SECONDS
+                                    self.api_pages.add(api_url)
+                                    continue
                                 official = discover_official_site(self.client, exchange.profile_url)
                                 if not official:
                                     self.events.put(("notice_status", None, f"{exchange.name} · 공식 홈페이지 확인 불가"))
@@ -426,9 +478,12 @@ class ExchangeNoticeMonitor(threading.Thread):
                     try:
                         body = self._get_text(page)
                         exchange = page_owner[page]
-                        parsed_notices = (parse_notice_feed(exchange, page, body)
-                                          if page in self.feed_pages
-                                          else parse_notice_page(exchange, page, body))
+                        if page in self.api_pages:
+                            parsed_notices = parse_bitget_announcements(body)
+                        elif page in self.feed_pages:
+                            parsed_notices = parse_notice_feed(exchange, page, body)
+                        else:
+                            parsed_notices = parse_notice_page(exchange, page, body)
                         for notice in parsed_notices:
                             if notice.notice_id in self.seen:
                                 continue
