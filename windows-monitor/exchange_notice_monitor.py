@@ -146,7 +146,15 @@ def discover_official_site(client: httpx.Client, profile_url: str) -> str | None
         host = _host(url)
         if not host or host.endswith("coinmarketcap.com"):
             continue
-        if any(word in text for word in ("website", "official website", "visit website")):
+        is_social = any(domain in host for domain in (
+            "twitter.com", "x.com", "t.me", "telegram.me", "discord.gg",
+            "discord.com", "facebook.com", "instagram.com", "youtube.com",
+        ))
+        # CMC exchange profiles commonly render the official URL itself as
+        # the anchor text rather than the word "Website".
+        if not is_social and (
+            "website" in text or text.startswith(("http://", "https://"))
+        ):
             candidates.insert(0, url)
     # Never guess from arbitrary outbound links: a CMC profile link is accepted
     # only when its anchor explicitly identifies the official website.
@@ -154,7 +162,7 @@ def discover_official_site(client: httpx.Client, profile_url: str) -> str | None
 
 
 def discover_notice_pages(client: httpx.Client, official_url: str) -> list[str]:
-    """Find same-domain pages explicitly labelled as announcements/notices/news."""
+    """Find official-site-linked pages explicitly labelled as announcements/notices/news."""
     response = client.get(official_url)
     response.raise_for_status()
     parser = _AnchorParser()
