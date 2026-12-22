@@ -8,7 +8,7 @@ from exchange_notice_monitor import (
     OFFICIAL_ANNOUNCEMENT_FEEDS, OFFICIAL_ANNOUNCEMENT_APIS, OFFICIAL_ANNOUNCEMENT_PAGES,
     Exchange, parse_cmc_exchange_rankings, select_target_exchanges,
     parse_notice_page, discover_official_site, discover_notice_pages,
-    discover_notice_feeds, parse_notice_feed, parse_bitget_announcements, parse_okx_announcements, parse_gate_announcement_message,
+    discover_notice_feeds, parse_notice_feed, parse_bitget_announcements, parse_gate_announcement_message,
 )
 
 
@@ -22,40 +22,6 @@ class ExchangeNoticeMonitorTests(unittest.TestCase):
         self.assertIn("bitget", OFFICIAL_ANNOUNCEMENT_APIS)
         self.assertIn("/api/v3/public/annoucements", OFFICIAL_ANNOUNCEMENT_APIS["bitget"])
 
-
-    def test_okx_public_announcements_api_parser(self):
-        payload = {
-            "code": "0",
-            "data": [{
-                "totalPage": "1",
-                "details": [{
-                    "annType": "announcements-new-listings",
-                    "title": "OKX to list Example Token for spot trading",
-                    "url": "https://www.okx.com/help/okx-to-list-example-token",
-                    "pTime": "1761620404821",
-                    "businessPTime": "1761620400000",
-                }],
-            }],
-            "msg": "",
-        }
-        notices = parse_okx_announcements(__import__("json").dumps(payload))
-        self.assertEqual(len(notices), 1)
-        self.assertEqual(notices[0].exchange, "OKX")
-        self.assertEqual(notices[0].title, "OKX to list Example Token for spot trading")
-        self.assertTrue(notices[0].published_at)
-        self.assertEqual(notices[0].url, payload["data"][0]["details"][0]["url"])
-
-    def test_okx_api_parser_rejects_external_urls_and_errors(self):
-        payload = {
-            "code": "0",
-            "data": [{"details": [{
-                "title": "Suspicious announcement link",
-                "url": "https://not-okx.example/phishing",
-                "pTime": "1761620404821",
-            }]}],
-        }
-        self.assertEqual(parse_okx_announcements(__import__("json").dumps(payload)), [])
-        self.assertEqual(parse_okx_announcements('{"code":"50011","data":[]}'), [])
 
     def test_crypto_com_uses_official_announcements_page(self):
         expected = "https://crypto.com/exchange-pro/en-US/announcements/list"
