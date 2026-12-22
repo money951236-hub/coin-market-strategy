@@ -362,6 +362,33 @@ def parse_notice_page(exchange: str, page_url: str, document: str) -> list[Notic
     return notices
 
 
+def parse_gate_announcement_message(document: str) -> Notice | None:
+    """Parse one Gate announcement.summary_all WebSocket update."""
+    try:
+        payload = json.loads(document)
+    except (ValueError, TypeError):
+        return None
+    if not isinstance(payload, dict) or payload.get("event") != "update":
+        return None
+    result = payload.get("result") or {}
+    if not isinstance(result, dict):
+        return None
+    title = _clean(str(result.get("title") or ""))
+    url = _safe_http_url(str(result.get("origin_url") or ""))
+    if not title or len(title) < 5 or not url:
+        return None
+    host = _host(url)
+    if host not in ("gate.com", "gate.io") and not host.endswith((".gate.com", ".gate.io")):
+        return None
+    identity = hashlib.sha256(url.encode("utf-8")).hexdigest()[:24]
+    published = result.get("published_at")
+    try:
+        published = datetime.fromtimestamp(float(published), timezone.utc).isoformat()
+    except (TypeError, ValueError, OverflowError, OSError):
+        published = ""
+    return Notice("Gate", title, published, url, identity)
+
+
 class GateAnnouncementWatcher(threading.Thread):
     """Receive Gate's official announcement push stream over WebSocket."""
     URL = "wss://api.gateio.ws/ws/v4/ann"
@@ -392,26 +419,10 @@ class GateAnnouncementWatcher(threading.Thread):
                     raw = connection.recv()
                     if not raw:
                         continue
-                    try:
-                        payload = json.loads(raw)
-                    except (ValueError, TypeError):
+                    notice = parse_gate_announcement_message(raw)
+                    if notice is None:
                         continue
-                    if payload.get("event") != "update":
-                        continue
-                    result = payload.get("result") or {}
-                    title = _clean(str(result.get("title") or ""))
-                    url = _safe_http_url(str(result.get("origin_url") or ""))
-                    if not title or len(title) < 5 or not url:
-                        continue
-                    host = _host(url)
-                    if host not in ("gate.com", "gate.io") and not host.endswith((".gate.com", ".gate.io")):
-                        continue
-                    identity = hashlib.sha256(url.encode("utf-8")).hexdigest()[:24]
-                    published = result.get("published_at")
-                    try:
-                        published = datetime.fromtimestamp(float(published), timezone.utc).isoformat()
-                    except (TypeError, ValueError, OverflowError, OSError):
-                        published = ""
+                    identity = notice.notice_id
                     if identity in self.monitor.seen:
                         continue
                     self.monitor.seen.add(identity)
