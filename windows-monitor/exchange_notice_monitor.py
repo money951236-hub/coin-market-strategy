@@ -47,8 +47,6 @@ OFFICIAL_ANNOUNCEMENT_PAGES = {
 }
 
 OFFICIAL_ANNOUNCEMENT_APIS = {
-    "okx": "https://www.okx.com/api/v5/support/announcements",
-    "okx exchange": "https://www.okx.com/api/v5/support/announcements",
     "bitget": "https://api.bitget.com/api/v3/public/annoucements?language=en_US&limit=10",
 }
 
@@ -355,48 +353,6 @@ def parse_bitget_announcements(document: str) -> list[Notice]:
 
 
 
-def parse_okx_announcements(document: str) -> list[Notice]:
-    """Parse OKX's public, unauthenticated support announcements endpoint."""
-    try:
-        payload = json.loads(document)
-    except (ValueError, TypeError):
-        return []
-    if not isinstance(payload, dict) or str(payload.get("code")) != "0":
-        return []
-    data = payload.get("data", [])
-    if not isinstance(data, list):
-        return []
-    notices = []
-    for page in data:
-        if not isinstance(page, dict):
-            continue
-        details = page.get("details", [])
-        if not isinstance(details, list):
-            continue
-        for item in details:
-            if not isinstance(item, dict):
-                continue
-            title = _clean(str(item.get("title") or ""))
-            url = _safe_http_url(str(item.get("url") or ""))
-            if not title or len(title) < 5 or not url:
-                continue
-            host = _host(url)
-            if host != "okx.com" and not host.endswith(".okx.com"):
-                continue
-            raw_time = item.get("pTime") or item.get("businessPTime") or ""
-            published = ""
-            try:
-                stamp = float(raw_time)
-                if stamp > 10_000_000_000:
-                    stamp /= 1000
-                published = datetime.fromtimestamp(stamp, timezone.utc).isoformat()
-            except (TypeError, ValueError, OverflowError, OSError):
-                published = _clean(str(raw_time))
-            identity = hashlib.sha256(url.encode("utf-8")).hexdigest()[:24]
-            notices.append(Notice("OKX", title, published, url, identity))
-    return notices
-
-
 def parse_notice_page(exchange: str, page_url: str, document: str) -> list[Notice]:
     parser = _AnchorParser()
     parser.feed(document)
@@ -656,11 +612,7 @@ class ExchangeNoticeMonitor(threading.Thread):
                         body = self._get_text(page)
                         exchange = page_owner[page]
                         if page in self.api_pages:
-                            parsed_notices = (
-                                parse_okx_announcements(body)
-                                if "okx.com/api/v5/support/announcements" in page
-                                else parse_bitget_announcements(body)
-                            )
+                            parsed_notices = parse_bitget_announcements(body)
                         elif page in self.feed_pages:
                             parsed_notices = parse_notice_feed(exchange, page, body)
                         else:
