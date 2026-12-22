@@ -139,19 +139,80 @@ class Notice:
 
 
 def classify_network_upgrade_notice(title: str) -> str | None:
-    """Keep only scheduled network upgrades and explicit exchange responses."""
+    """Classify only explicit exchange responses or upgrades with a concrete schedule.
+
+    This intentionally uses the announcement headline only. A vague mention of UTC,
+    an upgrade proposal, or an unscheduled release is not enough to trigger an alert.
+    """
     text = _clean(title).lower()
-    network_terms = ("network upgrade", "mainnet upgrade", "protocol upgrade", "hard fork", "hardfork", "consensus upgrade", "network fork", "chain upgrade")
+    network_terms = (
+        "network upgrade", "mainnet upgrade", "protocol upgrade",
+        "hard fork", "hardfork", "consensus upgrade", "network fork",
+        "chain upgrade", "네트워크 업그레이드", "메인넷 업그레이드",
+        "프로토콜 업그레이드", "하드포크", "체인 업그레이드",
+    )
     if not any(term in text for term in network_terms):
         return None
-    tentative = ("proposal", "discussion", "community vote", "considering", "may support", "might support", "tentative")
+
+    tentative = (
+        "discussion", "community vote", "voting period", "vote is open",
+        "vote starts", "under consideration", "considering", "may support",
+        "might support", "tentative", "draft", "possible", "potential",
+        "if approved", "proposed",
+        "토론", "논의", "투표 진행", "투표 시작", "검토 중", "고려 중",
+        "예정 검토", "제안 단계",
+    )
     if any(term in text for term in tentative):
         return None
-    exchange_actions = ("deposit and withdrawal", "deposits and withdrawals", "deposit/withdrawal", "deposits/withdrawals", "suspend deposit", "suspension of deposit", "withdrawal suspension", "withdrawals will be suspended", "deposits will be suspended", "support the network upgrade", "supporting the network upgrade", "support the upgrade")
+
+    # A proposal is actionable only after it is explicitly approved/passed.
+    if "proposal" in text and not re.search(
+        r"\bproposal\b.{0,50}\b(passed|approved|accepted|adopted)\b"
+        r"|\b(passed|approved|accepted|adopted)\b.{0,50}\bproposal\b",
+        text,
+    ):
+        return None
+
+    exchange_actions = (
+        "deposit and withdrawal", "deposits and withdrawals",
+        "deposit/withdrawal", "deposits/withdrawals",
+        "suspend deposit", "suspension of deposit", "withdrawal suspension",
+        "withdrawals will be suspended", "deposits will be suspended",
+        "suspend deposits and withdrawals", "suspend deposit and withdrawal",
+        "support the network upgrade", "supporting the network upgrade",
+        "support the upgrade", "입출금 일시 중단", "입출금 중단",
+        "입금 및 출금 중단", "입출금 지원", "업그레이드 지원",
+        "입출금 재개",
+    )
     if any(term in text for term in exchange_actions):
         return "거래소 대응"
-    schedule_markers = ("scheduled", "schedule", "activation", "activates", "block height", "at block", "mainnet on", "upgrade on", "will take place", "will occur", "utc", "epoch")
-    if any(term in text for term in schedule_markers):
+
+    # Require both a schedule phrase and a concrete block/epoch/date value.
+    schedule_phrases = (
+        "scheduled", "schedule", "activation", "activates", "at block",
+        "block height", "mainnet on", "upgrade on", "will take place",
+        "will occur", "will be activated", "begins at", "planned for",
+        "일정 확정", "일정 안내", "블록 높이", "블록에서", "활성화",
+        "업그레이드 예정",
+    )
+    has_schedule_phrase = any(term in text for term in schedule_phrases)
+    has_block_or_epoch = bool(re.search(
+        r"\b(?:block(?:\s+height)?|height)\s*(?:#|:|no\.?\s*)?\d{3,}\b"
+        r"|\bepoch\s*[:#]?\s*\d+\b"
+        r"|블록\s*(?:높이|번호)?\s*[:#]?\s*\d{3,}",
+        text,
+    ))
+    has_date = bool(re.search(
+        r"\b(?:20\d{2}[-/.]\d{1,2}[-/.]\d{1,2}|"
+        r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|"
+        r"jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|"
+        r"dec(?:ember)?)\s+\d{1,2}(?:,?\s+20\d{2})?|"
+        r"\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)"
+        r"(?:\s+20\d{2})?)\b|"
+        r"20\d{2}년\s*\d{1,2}월\s*\d{1,2}일|\d{1,2}월\s*\d{1,2}일",
+        text,
+    ))
+    if has_schedule_phrase and (has_block_or_epoch or has_date):
         return "일정 확정"
     return None
 

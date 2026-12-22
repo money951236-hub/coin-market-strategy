@@ -253,14 +253,23 @@ class ExchangeNoticeMonitorTests(unittest.TestCase):
         self.assertEqual(notices[0].title, "New listing announcement")
         self.assertEqual(notices[0].url, "https://example.com/support/announcements/123")
 
-    def test_network_upgrade_notice_filter_keeps_only_confirmed_schedule_or_exchange_response(self):
+    def test_network_upgrade_notice_filter_requires_concrete_schedule_or_exchange_response(self):
         classify = classify_network_upgrade_notice
         self.assertEqual(classify("Ethereum network upgrade scheduled for block height 25,000,000"), "일정 확정")
+        self.assertEqual(classify("Mainnet upgrade scheduled for December 24, 2026"), "일정 확정")
+        self.assertEqual(classify("Protocol upgrade activation: 2026-12-24 10:00 UTC"), "일정 확정")
+        self.assertEqual(classify("하드포크 일정 확정: 2026년 12월 24일"), "일정 확정")
+        self.assertEqual(classify("Passed network upgrade proposal at block 25,000,000"), "일정 확정")
         self.assertEqual(classify("Exchange to support the network upgrade; deposits and withdrawals suspended"), "거래소 대응")
-        self.assertEqual(classify("Network upgrade proposal opens for community discussion"), None)
-        self.assertEqual(classify("New spot trading pair announcement"), None)
-        self.assertEqual(classify("Wallet maintenance scheduled for tomorrow"), None)
-        self.assertEqual(classify("Possible hard fork under consideration"), None)
+        self.assertEqual(classify("입출금 일시 중단: 네트워크 업그레이드 지원"), "거래소 대응")
+        self.assertIsNone(classify("Network upgrade proposal opens for community discussion"))
+        self.assertIsNone(classify("Network upgrade voting period is open"))
+        self.assertIsNone(classify("Network upgrade is being considered"))
+        self.assertIsNone(classify("Network upgrade announcement - UTC"))
+        self.assertIsNone(classify("Network upgrade scheduled soon"))
+        self.assertIsNone(classify("New spot trading pair announcement"))
+        self.assertIsNone(classify("Wallet maintenance scheduled for tomorrow"))
+        self.assertIsNone(classify("Possible hard fork under consideration"))
 
 if __name__ == "__main__":
     unittest.main()
