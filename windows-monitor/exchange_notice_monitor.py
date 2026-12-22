@@ -101,7 +101,7 @@ def parse_cmc_exchange_rankings(document: str, limit: int = 500) -> list[Exchang
     seen: set[str] = set()
     # CMC profile links appear in rank order in the spot rankings table.
     for label, href in parser.links:
-        match = re.search(r"^/exchange/([a-z0-9-]+)/?$", urlparse(href).path, re.I)
+        match = re.search(r"^/exchanges/([a-z0-9-]+)/?$", urlparse(href).path, re.I)
         if not match:
             continue
         name = _clean(label)
@@ -109,7 +109,7 @@ def parse_cmc_exchange_rankings(document: str, limit: int = 500) -> list[Exchang
         if not name or slug in seen:
             continue
         seen.add(slug)
-        rows.append(Exchange(name=name, profile_url=f"https://coinmarketcap.com/exchange/{slug}/", rank=len(rows) + 1))
+        rows.append(Exchange(name=name, profile_url=f"https://coinmarketcap.com/exchanges/{slug}/", rank=len(rows) + 1))
         if len(rows) >= limit:
             break
     return rows
