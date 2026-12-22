@@ -1,0 +1,295 @@
+from __future__ import annotations
+
+"""Minimal official-exchange announcement watcher.
+
+The watcher deliberately refuses to guess exchange domains or announcement URLs.
+Only URLs discovered from CoinMarketCap exchange profiles and same-domain official
+site links are polled. Unsupported sites remain visible as unsupported, not monitored.
+"""
+
+import hashlib
+import html
+import json
+import logging
+import re
+import threading
+import time
+from dataclasses import dataclass
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import urljoin, urlparse
+
+import httpx
+
+CMC_RANKINGS_URL = "https://coinmarketcap.com/rankings/exchanges/"
+RANK_REFRESH_SECONDS = 6 * 60 * 60
+DEFAULT_NOTICE_POLL_SECONDS = 30
+MIN_NOTICE_POLL_SECONDS = 15
+MAX_NOTICE_POLL_SECONDS = 15 * 60
+EXCLUDED_EXCHANGES = {
+    "binance", "bybit", "huobi", "htx", "bithumb", "upbit", "coinone",
+    "korbit", "coinbase exchange", "kucoin", "okx", "mexc", "bitmex",
+}
+STATE_FILE = Path.home() / "AppData" / "Local" / "ChainPulse" / "exchange_notice_state.json"
+USER_AGENT = "ChainPulse-ExchangeNoticeMonitor/1.0 (+https://coinmarketcap.com/rankings/exchanges/)"
+
+
+def _clean(value: str) -> str:
+    return re.sub(r"\\s+", " ", html.unescape(value or "")).strip()
+
+
+def _safe_http_url(value: str, base: str | None = None) -> str | None:
+    raw = urljoin(base or "", value or "").strip()
+    parsed = urlparse(raw)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        return None
+    if parsed.username or parsed.password:
+        return None
+    return raw
+
+
+def _host(url: str) -> str:
+    return (urlparse(url).hostname or "").lower().removeprefix("www.")
+
+
+class _AnchorParser(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.links = []
+        self._href = None
+        self._parts = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag.lower() == "a":
+            self._href = dict(attrs).get("href")
+            self._parts = []
+
+    def handle_data(self, data):
+        if self._href is not None:
+            self._parts.append(data)
+
+    def handle_endtag(self, tag):
+        if tag.lower() == "a" and self._href is not None:
+            self.links.append((_clean(" ".join(self._parts)), self._href))
+            self._href = None
+            self._parts = []
+
+
+@dataclass(frozen=True)
+class Exchange:
+    name: str
+    profile_url: str
+    rank: int
+
+
+@dataclass(frozen=True)
+class Notice:
+    exchange: str
+    title: str
+    published_at: str
+    url: str
+    notice_id: str
+
+
+def parse_cmc_exchange_rankings(document: str, limit: int = 500) -> list[Exchange]:
+    """Read exchanges in CMC's displayed spot-ranking order, preserving page rank."""
+    parser = _AnchorParser()
+    parser.feed(document)
+    rows: list[Exchange] = []
+    seen: set[str] = set()
+    # CMC profile links appear in rank order in the spot rankings table.
+    for label, href in parser.links:
+        match = re.search(r"^/exchange/([a-z0-9-]+)/?$", urlparse(href).path, re.I)
+        if not match:
+            continue
+        name = _clean(label)
+        slug = match.group(1).lower()
+        if not name or slug in seen:
+            continue
+        seen.add(slug)
+        rows.append(Exchange(name=name, profile_url=f"https://coinmarketcap.com/exchanges/{slug}/", rank=len(rows) + 1))
+        if len(rows) >= limit:
+            break
+    return rows
+
+
+def select_target_exchanges(ranked: list[Exchange], count: int = 30) -> list[Exchange]:
+    selected = []
+    for exchange in ranked:
+        normalized = re.sub(r"[^a-z0-9 ]", "", exchange.name.lower()).strip()
+        slug = urlparse(exchange.profile_url).path.rstrip("/").split("/")[-1]
+        if normalized in EXCLUDED_EXCHANGES or slug in EXCLUDED_EXCHANGES:
+            continue
+        selected.append(exchange)
+        if len(selected) == count:
+            break
+    return selected
+
+
+def discover_official_site(client: httpx.Client, profile_url: str) -> str | None:
+    response = client.get(profile_url)
+    response.raise_for_status()
+    parser = _AnchorParser()
+    parser.feed(response.text)
+    profile_host = _host(profile_url)
+    candidates = []
+    for label, href in parser.links:
+        url = _safe_http_url(href, profile_url)
+        if not url:
+            continue
+        text = label.lower()
+        host = _host(url)
+        if not host or host.endswith("coinmarketcap.com"):
+            continue
+        if any(word in text for word in ("website", "official website", "visit website")):
+            candidates.insert(0, url)
+        elif not any(bad in host for bad in ("twitter.com", "x.com", "t.me", "discord", "facebook", "instagram", "youtube")):
+            candidates.append(url)
+    return candidates[0] if candidates else None
+
+
+def discover_notice_pages(client: httpx.Client, official_url: str) -> list[str]:
+    """Find same-domain pages explicitly labelled as announcements/notices/news."""
+    response = client.get(official_url)
+    response.raise_for_status()
+    parser = _AnchorParser()
+    parser.feed(response.text)
+    root_host = _host(official_url)
+    found = []
+    keywords = ("announcement", "announcements", "notice", "notices", "news", "support")
+    for label, href in parser.links:
+        url = _safe_http_url(href, official_url)
+        if not url or _host(url) != root_host:
+            continue
+        haystack = (label + " " + urlparse(url).path).lower()
+        if any(word in haystack for word in keywords):
+            if url not in found:
+                found.append(url)
+    return found[:5]
+
+
+def parse_notice_page(exchange: str, page_url: str, document: str) -> list[Notice]:
+    parser = _AnchorParser()
+    parser.feed(document)
+    notices = []
+    for title, href in parser.links:
+        url = _safe_http_url(href, page_url)
+        title = _clean(title)
+        if not url or not title or len(title) < 5:
+            continue
+        if _host(url) != _host(page_url):
+            continue
+        path = urlparse(url).path.lower()
+        if not any(word in path for word in ("notice", "announcement", "article", "news", "support")):
+            continue
+        identity = hashlib.sha256(url.encode("utf-8")).hexdigest()[:24]
+        notices.append(Notice(exchange, title, "", url, identity))
+    return notices
+
+
+class ExchangeNoticeMonitor(threading.Thread):
+    """Background watcher; events are ('notice', Notice) or ('status', text)."""
+
+    def __init__(self, events, stop_event, state_file: Path = STATE_FILE):
+        super().__init__(daemon=True, name="ExchangeNoticeMonitor")
+        self.events = events
+        self.stop_event = stop_event
+        self.state_file = Path(state_file)
+        self.seen = self._load_seen()
+        self.client = httpx.Client(
+            timeout=httpx.Timeout(8.0, connect=5.0),
+            headers={"User-Agent": USER_AGENT, "Accept": "text/html,application/json"},
+            follow_redirects=True,
+        )
+        self.poll_intervals: dict[str, int] = {}
+
+    def _load_seen(self) -> set[str]:
+        try:
+            payload = json.loads(self.state_file.read_text(encoding="utf-8"))
+            return set(payload.get("seen", [])) if isinstance(payload, dict) else set()
+        except (OSError, ValueError, TypeError):
+            return set()
+
+    def _save_seen(self):
+        self.state_file.parent.mkdir(parents=True, exist_ok=True)
+        temporary = self.state_file.with_suffix(".tmp")
+        temporary.write_text(json.dumps({"seen": sorted(self.seen)[-20000:]}, ensure_ascii=False), encoding="utf-8")
+        temporary.replace(self.state_file)
+
+    def _get_text(self, url: str) -> str:
+        response = self.client.get(url)
+        if response.status_code == 429:
+            retry = response.headers.get("Retry-After", "")
+            raise RuntimeError(f"HTTP 429 rate limited (Retry-After: {retry or 'unknown'})")
+        response.raise_for_status()
+        return response.text
+
+    def run(self):
+        next_rank_refresh = 0.0
+        page_schedule: dict[str, float] = {}
+        page_owner: dict[str, str] = {}
+        pages_by_exchange: dict[str, list[str]] = {}
+        self.events.put(("status", "CoinMarketCap 거래소 순위 확인 중"))
+        try:
+            while not self.stop_event.is_set():
+                now = time.monotonic()
+                if now >= next_rank_refresh:
+                    try:
+                        ranking_html = self._get_text(CMC_RANKINGS_URL)
+                        ranked = parse_cmc_exchange_rankings(ranking_html)
+                        targets = select_target_exchanges(ranked, 30)
+                        if len(targets) < 30:
+                            self.events.put(("status", f"순위 데이터 확인 불완전 · {len(targets)}/30개 거래소만 식별"))
+                        for exchange in targets:
+                            if exchange.name in pages_by_exchange:
+                                continue
+                            try:
+                                official = discover_official_site(self.client, exchange.profile_url)
+                                if not official:
+                                    self.events.put(("status", f"{exchange.name} · 공식 홈페이지 확인 불가"))
+                                    continue
+                                pages = discover_notice_pages(self.client, official)
+                                if not pages:
+                                    self.events.put(("status", f"{exchange.name} · 공식 공지 페이지 자동 확인 불가"))
+                                    continue
+                                pages_by_exchange[exchange.name] = pages
+                                for page in pages:
+                                    page_owner[page] = exchange.name
+                                    page_schedule[page] = 0.0
+                                    self.poll_intervals[page] = DEFAULT_NOTICE_POLL_SECONDS
+                            except Exception as exc:
+                                logging.warning("notice source discovery failed for %s: %s", exchange.name, exc)
+                                self.events.put(("status", f"{exchange.name} · 공지 출처 확인 실패"))
+                        next_rank_refresh = now + RANK_REFRESH_SECONDS
+                        self.events.put(("status", f"제외 거래소를 건너뛴 CMC 상위 거래소 {len(targets)}곳 확인"))
+                    except Exception as exc:
+                        logging.warning("CMC exchange ranking refresh failed: %s", exc)
+                        next_rank_refresh = now + 15 * 60
+                        self.events.put(("status", "CoinMarketCap 순위 확인 실패 · 재시도 예정"))
+                for page, due in list(page_schedule.items()):
+                    if self.stop_event.is_set():
+                        break
+                    if now < due:
+                        continue
+                    interval = self.poll_intervals.get(page, DEFAULT_NOTICE_POLL_SECONDS)
+                    try:
+                        body = self._get_text(page)
+                        exchange = page_owner[page]
+                        for notice in parse_notice_page(exchange, page, body):
+                            if notice.notice_id in self.seen:
+                                continue
+                            self.seen.add(notice.notice_id)
+                            self._save_seen()
+                            self.events.put(("notice", notice))
+                        self.poll_intervals[page] = max(MIN_NOTICE_POLL_SECONDS, interval)
+                    except Exception as exc:
+                        logging.warning("notice poll failed for %s: %s", page, exc)
+                        # Respect explicit server throttling; otherwise apply a modest backoff.
+                        if "429" in str(exc):
+                            self.poll_intervals[page] = min(MAX_NOTICE_POLL_SECONDS, max(interval * 2, 60))
+                        else:
+                            self.poll_intervals[page] = min(MAX_NOTICE_POLL_SECONDS, max(interval, 30))
+                    page_schedule[page] = now + self.poll_intervals[page]
+                self.stop_event.wait(0.5)
+        finally:
+            self.client.close()
