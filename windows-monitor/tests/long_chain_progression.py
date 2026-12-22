@@ -106,6 +106,22 @@ def summarize_chain_samples(samples):
     tip_ages_by_sample = []
     endpoint_observations = {}
     rpc_failures = credential_skips = 0
+    rpc_height_spreads = []
+    rpc_multi_response_samples = 0
+    rpc_divergent_samples = 0
+    for sample in ordered:
+        consensus = sample.get("height_consensus") or {}
+        try:
+            responding = int(consensus.get("responding", 0))
+            spread = int(consensus.get("height_spread")) if consensus.get("height_spread") is not None else None
+        except (TypeError, ValueError):
+            responding, spread = 0, None
+        if responding >= 2:
+            rpc_multi_response_samples += 1
+            if spread is not None:
+                rpc_height_spreads.append(spread)
+                if spread > 0:
+                    rpc_divergent_samples += 1
     for sample in ordered:
         ages = []
         for endpoint in sample.get("endpoints", []):
@@ -138,6 +154,8 @@ def summarize_chain_samples(samples):
         ]
         endpoint_summaries[host] = {
             "successful_samples": len(good),
+            "availability_percent": round(100.0 * len(good) / len(observations), 1) if observations else None,
+            "failure_rate_percent": round(100.0 * sum(1 for item in observations if not item.get("ok") and not item.get("skipped")) / len(observations), 1) if observations else None,
             "initial_height": endpoint_heights[0] if endpoint_heights else None,
             "final_height": endpoint_heights[-1] if endpoint_heights else None,
             "height_changed": len(set(endpoint_heights)) > 1 if len(endpoint_heights) >= 2 else None,
@@ -171,6 +189,11 @@ def summarize_chain_samples(samples):
         "maximum_observed_tip_age_seconds": max(valid_tip_ages) if valid_tip_ages else None,
         "rpc_failures": rpc_failures,
         "credential_skips": credential_skips,
+        "samples_with_multiple_rpc_responses": rpc_multi_response_samples,
+        "samples_with_rpc_height_divergence": rpc_divergent_samples,
+        "rpc_height_divergence_percent": round(100.0 * rpc_divergent_samples / rpc_multi_response_samples, 1) if rpc_multi_response_samples else None,
+        "maximum_rpc_height_spread": max(rpc_height_spreads) if rpc_height_spreads else None,
+        "median_rpc_height_spread": round(statistics.median(rpc_height_spreads), 1) if rpc_height_spreads else None,
         "endpoints": endpoint_summaries,
         "interpretation": (
             "Block height increased during the observation window." if height_increased else
