@@ -141,7 +141,7 @@ class ExchangeNoticeMonitorTests(unittest.TestCase):
           "data": [
             {"annId": "98765", "annTitle": "New spot trading pair announcement",
              "annUrl": "https://www.bitget.com/support/articles/12345",
-             "cTime": "1797933600000"},
+             "createdTime": "1797933600000"},
             {"annId": "bad", "annTitle": "Untrusted copied notice",
              "annUrl": "https://bitget.com.evil.example/notice"}
           ]
