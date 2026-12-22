@@ -70,6 +70,13 @@ def _host(url: str) -> str:
     return (urlparse(url).hostname or "").lower().removeprefix("www.")
 
 
+def _request_headers(url: str) -> dict[str, str]:
+    """Return endpoint-specific headers for documented public APIs."""
+    if _host(url) == "open-api.bingx.com":
+        return {"X-SOURCE-KEY": "BX-AI-SKILL"}
+    return {}
+
+
 class _AnchorParser(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -555,7 +562,7 @@ class ExchangeNoticeMonitor(threading.Thread):
             temporary.replace(self.state_file)
 
     def _get_text(self, url: str) -> str:
-        response = self.client.get(url)
+        response = self.client.get(url, headers=_request_headers(url))
         if response.status_code == 429:
             retry = response.headers.get("Retry-After", "")
             raise RuntimeError(f"HTTP 429 rate limited (Retry-After: {retry or 'unknown'})")
