@@ -6,7 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from exchange_notice_monitor import (
     OFFICIAL_ANNOUNCEMENT_FEEDS, OFFICIAL_ANNOUNCEMENT_APIS, OFFICIAL_ANNOUNCEMENT_PAGES,
-    Exchange, parse_cmc_exchange_rankings, select_target_exchanges,
+    Exchange, parse_cmc_exchange_rankings, select_target_exchanges, _request_headers,
     parse_notice_page, discover_official_site, discover_notice_pages,
     discover_notice_feeds, parse_notice_feed, parse_bitget_announcements, parse_bingx_announcements, parse_gate_announcement_message,
 )
@@ -184,6 +184,13 @@ class ExchangeNoticeMonitorTests(unittest.TestCase):
         self.assertEqual(notices[0].url, "https://www.bitget.com/support/articles/12345")
         self.assertEqual(notices[0].published_at, "2026-12-22T10:00:00+00:00")
 
+
+    def test_bingx_request_uses_documented_source_header_only_for_bingx(self):
+        self.assertEqual(
+            _request_headers("https://open-api.bingx.com/openApi/content/v1/announcement"),
+            {"X-SOURCE-KEY": "BX-AI-SKILL"},
+        )
+        self.assertEqual(_request_headers("https://api.bitget.com/api/v3/public/annoucements"), {})
 
     def test_bingx_official_announcement_api_response(self):
         response = """{
