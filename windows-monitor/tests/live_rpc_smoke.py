@@ -442,10 +442,39 @@ def summarize_progression_samples(samples):
         valid = [as_height(item.get("height")) for item in observations if item.get("ok")]
         valid = [height for height in valid if height is not None]
         progressed = (valid[-1] > valid[0]) if len(valid) >= 2 else None
+        timestamp_observations = [
+            item for item in observations
+            if item.get("ok") and item.get("tip_timestamp_utc")
+        ]
+        timestamp_values = []
+        for item in timestamp_observations:
+            try:
+                parsed = datetime.fromisoformat(
+                    str(item["tip_timestamp_utc"]).replace("Z", "+00:00")
+                )
+                if parsed.tzinfo is None:
+                    parsed = parsed.replace(tzinfo=timezone.utc)
+                timestamp_values.append(parsed.astimezone(timezone.utc))
+            except (TypeError, ValueError, OverflowError):
+                continue
+        timestamp_progressed = (
+            timestamp_values[-1] > timestamp_values[0]
+            if len(timestamp_values) >= 2 else None
+        )
+        valid_ages = [
+            float(item["tip_age_seconds"])
+            for item in observations
+            if item.get("ok") and isinstance(item.get("tip_age_seconds"), (int, float))
+            and item.get("tip_age_seconds") >= 0
+        ]
         endpoint_summary[host] = {
             "initial_height": valid[0] if valid else None,
             "final_height": valid[-1] if valid else None,
             "height_progressed": progressed,
+            "initial_tip_timestamp_utc": timestamp_values[0].isoformat() if timestamp_values else None,
+            "final_tip_timestamp_utc": timestamp_values[-1].isoformat() if timestamp_values else None,
+            "tip_timestamp_progressed": timestamp_progressed,
+            "latest_tip_age_seconds": valid_ages[-1] if valid_ages else None,
             "rpc_failures": sum(
                 1 for item in observations
                 if not item.get("ok") and not item.get("skipped")
@@ -503,6 +532,18 @@ def summarize_progression_samples(samples):
         # Compatibility field now means majority-supported progression only.
         "height_progressed": consensus_progress,
         "height_progression_status": progression_status,
+        "tip_timestamp_summary": {
+            "available_endpoint_count": sum(
+                item["final_tip_timestamp_utc"] is not None
+                for item in endpoint_summary.values()
+            ),
+            "freshest_tip_age_seconds": min(
+                (item["latest_tip_age_seconds"] for item in endpoint_summary.values()
+                 if item["latest_tip_age_seconds"] is not None),
+                default=None,
+            ),
+            "meaning": "Block-header timestamps help distinguish an old tip from a stale RPC response. Timestamp age is diagnostic context only and never independently triggers a halt alert.",
+        },
         "rpc_failures": sum(item["rpc_failures"] for item in endpoint_summary.values()),
         "credential_skips": sum(item["credential_skips"] for item in endpoint_summary.values()),
         "endpoints": endpoint_summary,
