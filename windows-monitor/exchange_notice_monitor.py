@@ -16,6 +16,8 @@ import re
 import threading
 import time
 from dataclasses import dataclass
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
@@ -301,7 +303,21 @@ class ExchangeNoticeMonitor(threading.Thread):
                         logging.warning("notice poll failed for %s: %s", page, exc)
                         # Respect explicit server throttling; otherwise apply a modest backoff.
                         if "429" in str(exc):
-                            self.poll_intervals[page] = min(MAX_NOTICE_POLL_SECONDS, max(interval * 2, 60))
+                            retry_match = re.search(r"Retry-After: ([^)]*)", str(exc))
+                            retry_seconds = 0
+                            if retry_match:
+                                retry_value = retry_match.group(1).strip()
+                                if retry_value.isdigit():
+                                    retry_seconds = int(retry_value)
+                                else:
+                                    try:
+                                        retry_time = parsedate_to_datetime(retry_value)
+                                        if retry_time.tzinfo is None:
+                                            retry_time = retry_time.replace(tzinfo=timezone.utc)
+                                        retry_seconds = max(0, int((retry_time - datetime.now(timezone.utc)).total_seconds()))
+                                    except (TypeError, ValueError, OverflowError):
+                                        retry_seconds = 0
+                            self.poll_intervals[page] = min(MAX_NOTICE_POLL_SECONDS, max(interval * 2, retry_seconds, 60))
                         else:
                             self.poll_intervals[page] = min(MAX_NOTICE_POLL_SECONDS, max(interval, 30))
                     page_schedule[page] = now + self.poll_intervals[page]
