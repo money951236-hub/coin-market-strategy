@@ -13,6 +13,7 @@ import httpx
 import keyring
 import jwt
 from upbit_public_status import fetch_upbit_public_wallet_status
+from exchange_notice_monitor import ExchangeNoticeMonitor
 
 APP_DIR = Path(os.getenv("LOCALAPPDATA", str(Path.home()))) / "ChainPulse"
 APP_DIR.mkdir(parents=True, exist_ok=True)
@@ -3192,7 +3193,7 @@ class Monitor(threading.Thread):
 class App:
     def __init__(self, root):
         self.root=root; root.title("ChainPulse · 블록 생성 감시"); root.geometry("1080x660")
-        self.events=queue.Queue(); self.stop=threading.Event(); self.monitor=None
+        self.events=queue.Queue(); self.stop=threading.Event(); self.monitor=None; self.notice_monitor=None
         self.rows={}; self.chain_by_id={}; self.last_alert={}; self.displayed_halt_stages={}; self.active_halt_status={}; self.alert_windows={}; self.displayed_official_incidents=set(); self.official_incident_recovery_observed=set(); self.unmapped_bithumb=[]; self.unmapped_upbit=[]; self.coverage_base_text=""; self.upbit_coverage_text=""
         top=ttk.Frame(root,padding=10); top.pack(fill="x")
         ttk.Label(top,text="ChainPulse · 업비트·빗썸 관련 네트워크 감시",font=("맑은 고딕",14,"bold")).pack(side="left")
@@ -3679,6 +3680,7 @@ class App:
     def start(self):
         if self.monitor and self.monitor.is_alive(): return
         self.stop.clear(); self.monitor=Monitor(self.events,self.stop); self.monitor.start()
+        self.notice_monitor=ExchangeNoticeMonitor(self.events,self.stop); self.notice_monitor.start()
         self.start_btn.configure(state="disabled"); self.stop_btn.configure(state="normal")
     def pause(self):
         self.stop.set(); self.start_btn.configure(state="normal"); self.stop_btn.configure(state="disabled")
@@ -3725,6 +3727,17 @@ class App:
             while True:
                 kind,c,detail=self.events.get_nowait()
                 incident = None
+                if kind == "notice_status":
+                    self.summary.configure(text=str(detail or ""))
+                    continue
+                if kind == "notice":
+                    try:
+                        import winsound
+                        winsound.MessageBeep(winsound.MB_ICONEXCLAMATION)
+                    except Exception:
+                        self.root.bell()
+                    self.show_notice_window(detail)
+                    continue
                 if kind=="listing_change":
                     messagebox.showinfo("ChainPulse · 상장 목록 변경", detail, parent=self.root)
                     continue
@@ -3859,6 +3872,18 @@ class App:
                         messagebox.showinfo("블록 생성 복구",f"{c['name']} ({c['ticker']})\n{detail}")
         except queue.Empty: pass
         self.root.after(300,self.drain)
+    def show_notice_window(self, notice):
+        win = tk.Toplevel(self.root)
+        win.title(f"새 공지 · {notice.exchange}")
+        win.geometry("520x230")
+        win.attributes("-topmost", True)
+        ttk.Label(win, text=notice.exchange, font=("맑은 고딕", 12, "bold")).pack(anchor="w", padx=16, pady=(16, 6))
+        ttk.Label(win, text=notice.title, wraplength=480, justify="left").pack(anchor="w", padx=16, pady=8)
+        buttons = ttk.Frame(win); buttons.pack(side="bottom", fill="x", padx=12, pady=12)
+        ttk.Button(buttons, text="공지 원문 열기", command=lambda: webbrowser.open(notice.url)).pack(side="left")
+        ttk.Button(buttons, text="확인", command=win.destroy).pack(side="right")
+        win.protocol("WM_DELETE_WINDOW", win.destroy)
+
     def close(self):
         self.stop.set(); self.root.destroy()
 
