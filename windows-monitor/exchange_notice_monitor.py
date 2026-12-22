@@ -33,7 +33,7 @@ MAX_NOTICE_POLL_SECONDS = 15 * 60
 EXCLUDED_EXCHANGES = {
     "binance", "bybit", "huobi", "huobi global", "htx", "bithumb", "upbit",
     "coinone", "korbit", "coinbase", "coinbase exchange", "kucoin", "okx", "mexc",
-    "mexc global", "bitmex", "gate", "gate.io",
+    "mexc global", "bitmex",
 }
 STATE_FILE = Path(os.getenv("LOCALAPPDATA", str(Path.home()))) / "ChainPulse" / "exchange_notice_state.json"
 USER_AGENT = "ChainPulse-ExchangeNoticeMonitor/1.0 (+https://coinmarketcap.com/rankings/exchanges/)";
@@ -380,7 +380,7 @@ class GateAnnouncementWatcher(threading.Thread):
         while not self.monitor.stop_event.is_set():
             connection = None
             try:
-                connection = websocket.create_connection(self.URL, timeout=12)
+                connection = websocket.create_connection(self.URL, timeout=10, ping_interval=20, ping_timeout=10)
                 request = {
                     "time": int(time.time()),
                     "channel": "announcement.summary_all",
@@ -494,6 +494,13 @@ class ExchangeNoticeMonitor(threading.Thread):
                         if len(targets) < 30:
                             self.events.put(("notice_status", None, f"순위 데이터 확인 불완전 · {len(targets)}/30개 거래소만 식별"))
                         target_names = {exchange.name for exchange in targets}
+                        gate_is_ranked = any(
+                            exchange.name.strip().lower() in ("gate", "gate.io", "gate.com")
+                            for exchange in targets
+                        )
+                        if gate_is_ranked and (self.gate_watcher is None or not self.gate_watcher.is_alive()):
+                            self.gate_watcher = GateAnnouncementWatcher(self)
+                            self.gate_watcher.start()
                         # Keep the active watch list aligned with the latest CMC top 30.
                         for old_name in list(pages_by_exchange):
                             if old_name not in target_names:
