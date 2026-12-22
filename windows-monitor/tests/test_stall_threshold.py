@@ -152,6 +152,23 @@ class StallThresholdTests(unittest.TestCase):
                     app.is_expected_terminal_state({"terminal_height": invalid_terminal}, 999999)
                 )
 
+
+    def test_routine_ok_sample_does_not_clear_halt_alert_deduplication(self):
+        displayed = {"btc": 1}
+        active = {"btc": "블록 생성 중단 의심"}
+        status = app.update_active_halt_status(active, "btc", "ok", "다음 블록 대기 중")
+        self.assertEqual(displayed["btc"], 1)
+        self.assertEqual(status, "블록 생성 중단 의심")
+        self.assertEqual(active["btc"], "블록 생성 중단 의심")
+
+    def test_only_explicit_recovery_clears_halt_alert_deduplication(self):
+        displayed = {"btc": 2}
+        active = {"btc": "블록 생성 중단 확정"}
+        app.reset_halt_alert_cycle(displayed, active, "btc")
+        self.assertNotIn("btc", displayed)
+        self.assertNotIn("btc", active)
+        self.assertIsNone(app.update_active_halt_status(active, "btc", "복구", "새 블록 확인"))
+
     def test_alert_stage_emits_first_warning_once_at_ten_minutes(self):
         self.assertIsNone(app.next_stall_alert_stage(599, 3, 0))
         self.assertEqual(app.next_stall_alert_stage(600, 3, 0), 1)
