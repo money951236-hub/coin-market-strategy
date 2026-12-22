@@ -6,7 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from exchange_notice_monitor import (
     Exchange, parse_cmc_exchange_rankings, select_target_exchanges,
-    parse_notice_page,
+    parse_notice_page, discover_official_site,
 )
 
 
@@ -41,6 +41,26 @@ class ExchangeNoticeMonitorTests(unittest.TestCase):
             Exchange("Bitget", "https://coinmarketcap.com/exchanges/bitget/", 4),
         ]
         self.assertEqual([x.name for x in select_target_exchanges(ranked, 1)], ["Bitget"])
+
+
+    def test_official_site_discovery_accepts_bare_domain_and_rejects_social(self):
+        class Response:
+            status_code = 200
+            text = """
+            <a href="https://www.example-exchange.com/">www.example-exchange.com</a>
+            <a href="https://x.com/example">x.com</a>
+            """
+            def raise_for_status(self):
+                pass
+
+        class Client:
+            def get(self, url):
+                return Response()
+
+        self.assertEqual(
+            discover_official_site(Client(), "https://coinmarketcap.com/exchanges/example/"),
+            "https://www.example-exchange.com/",
+        )
 
     def test_notice_page_only_accepts_same_domain_notice_links(self):
         html = """
