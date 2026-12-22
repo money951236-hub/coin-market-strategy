@@ -153,7 +153,7 @@ def discover_official_site(client: httpx.Client, profile_url: str) -> str | None
         # CMC exchange profiles commonly render the official URL itself as
         # the anchor text rather than the word "Website".
         looks_like_domain = bool(re.match(
-            r"^(?:https?://)?(?:www\\.)?[a-z0-9.-]+\\.[a-z]{2,}(?:/|$)",
+            r"^(?:https?://)?(?:www[.])?[a-z0-9.-]+[.][a-z]{2,}(/|$)",
             text,
         ))
         if not is_social and ("website" in text or looks_like_domain):
