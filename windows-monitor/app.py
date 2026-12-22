@@ -3879,8 +3879,6 @@ class App:
         win.attributes("-topmost", True)
         ttk.Label(win, text=notice.exchange, font=("맑은 고딕", 12, "bold")).pack(anchor="w", padx=16, pady=(16, 6))
         ttk.Label(win, text=notice.title, wraplength=480, justify="left").pack(anchor="w", padx=16, pady=8)
-        if notice.published_at:
-            ttk.Label(win, text=f"게시 시각: {notice.published_at}", foreground="#666666").pack(anchor="w", padx=16, pady=2)
         buttons = ttk.Frame(win); buttons.pack(side="bottom", fill="x", padx=12, pady=12)
         ttk.Button(buttons, text="공지 원문 열기", command=lambda: webbrowser.open(notice.url)).pack(side="left")
         ttk.Button(buttons, text="확인", command=win.destroy).pack(side="right")
