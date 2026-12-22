@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from exchange_notice_monitor import (
     Exchange, parse_cmc_exchange_rankings, select_target_exchanges,
     parse_notice_page, discover_official_site, discover_notice_pages,
-    discover_notice_feeds, parse_notice_feed,
+    discover_notice_feeds, parse_notice_feed, parse_bitget_announcements,
 )
 
 
@@ -133,6 +133,24 @@ class ExchangeNoticeMonitorTests(unittest.TestCase):
         self.assertEqual(len(items), 1)
         self.assertEqual(items[0].url, "https://exchange.example/announcements/1")
         self.assertEqual(items[0].published_at, "2026-12-22T10:00:00Z")
+
+
+    def test_bitget_official_announcement_api_response(self):
+        response = """{
+          "code": "00000",
+          "data": [
+            {"annId": "98765", "annTitle": "New spot trading pair announcement",
+             "annUrl": "https://www.bitget.com/support/articles/12345",
+             "cTime": "1797933600000"},
+            {"annId": "bad", "annTitle": "Untrusted copied notice",
+             "annUrl": "https://bitget.com.evil.example/notice"}
+          ]
+        }"""
+        notices = parse_bitget_announcements(response)
+        self.assertEqual(len(notices), 1)
+        self.assertEqual(notices[0].exchange, "Bitget")
+        self.assertEqual(notices[0].url, "https://www.bitget.com/support/articles/12345")
+        self.assertEqual(notices[0].published_at, "2026-12-22T10:00:00+00:00")
 
     def test_notice_page_only_accepts_same_domain_notice_links(self):
         html = """
