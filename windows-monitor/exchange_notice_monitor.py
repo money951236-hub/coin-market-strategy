@@ -197,9 +197,9 @@ def classify_network_upgrade_notice(title: str) -> str | None:
     )
     has_schedule_phrase = any(term in text for term in schedule_phrases)
     has_block_or_epoch = bool(re.search(
-        r"\b(?:block(?:\s+height)?|height)\s*(?:#|:|no\.?\s*)?\d{3,}\b"
+        r"\b(?:block(?:\s+height)?|height)\s*(?:#|:|no\.?\s*)?(?:\d{1,3}(?:,\d{3})+|\d{3,})\b"
         r"|\bepoch\s*[:#]?\s*\d+\b"
-        r"|블록\s*(?:높이|번호)?\s*[:#]?\s*\d{3,}",
+        r"|블록\s*(?:높이|번호)?\s*[:#]?\s*(?:\d{1,3}(?:,\d{3})+|\d{3,})",
         text,
     ))
     has_date = bool(re.search(

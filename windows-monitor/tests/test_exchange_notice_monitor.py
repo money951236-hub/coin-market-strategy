@@ -256,6 +256,8 @@ class ExchangeNoticeMonitorTests(unittest.TestCase):
     def test_network_upgrade_notice_filter_requires_concrete_schedule_or_exchange_response(self):
         classify = classify_network_upgrade_notice
         self.assertEqual(classify("Ethereum network upgrade scheduled for block height 25,000,000"), "일정 확정")
+        self.assertEqual(classify("Ethereum network upgrade scheduled at block 25000000"), "일정 확정")
+        self.assertEqual(classify("Ethereum network upgrade at height: 25,000,000"), "일정 확정")
         self.assertEqual(classify("Mainnet upgrade scheduled for December 24, 2026"), "일정 확정")
         self.assertEqual(classify("Protocol upgrade activation: 2026-12-24 10:00 UTC"), "일정 확정")
         self.assertEqual(classify("하드포크 일정 확정: 2026년 12월 24일"), "일정 확정")
