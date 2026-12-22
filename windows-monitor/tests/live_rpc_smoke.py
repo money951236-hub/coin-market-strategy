@@ -211,7 +211,7 @@ def probe_sia_api_surface_consistency(timeout_seconds=5.0):
                         height = tip.get("height") if isinstance(tip, dict) else None
                     if height is None:
                         raise ValueError("response missing tip height")
-                    result["surfaces"][surface] = {"ok": True, "height": str(require_nonnegative_integer(height, field="Sia tip height"))}
+                    result["surfaces"][surface] = {"ok": True, "height": str(app.require_nonnegative_integer(height, field="Sia tip height"))}
                 except Exception as exc:
                     result["surfaces"][surface] = {"ok": False, "height": None, "error": f"{type(exc).__name__}: {str(exc)[:160]}"}
         heights = [item["height"] for item in result["surfaces"].values() if item.get("ok")]
@@ -601,7 +601,8 @@ def main():
         for chain_id, samples in progression.items()
     }
 
-    sia_api_surface_consistency = probe_sia_api_surface_consistency()\n    bithumb_network_info = probe_bithumb_network_info()
+    sia_api_surface_consistency = probe_sia_api_surface_consistency()
+    bithumb_network_info = probe_bithumb_network_info()
     bithumb_catalog = bithumb_network_info.get("network_catalog", [])
     bithumb_mapping = map_bithumb_network_catalog(bithumb_catalog, all_chains)
     bithumb_mapped = [item for item in bithumb_mapping if item["mapping_status"] != "unmapped"]
