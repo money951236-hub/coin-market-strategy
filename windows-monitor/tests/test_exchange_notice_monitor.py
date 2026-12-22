@@ -6,7 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from exchange_notice_monitor import (
     Exchange, parse_cmc_exchange_rankings, select_target_exchanges,
-    parse_notice_page, discover_official_site,
+    parse_notice_page, discover_official_site, discover_notice_pages,
 )
 
 
@@ -62,6 +62,22 @@ class ExchangeNoticeMonitorTests(unittest.TestCase):
         self.assertEqual(
             discover_official_site(Client(), "https://coinmarketcap.com/exchanges/example/"),
             "https://www.example-exchange.com/",
+        )
+
+
+    def test_notice_discovery_accepts_official_support_center_link(self):
+        class Response:
+            text = '<a href="https://help.example.com/">Support Center</a>'
+            def raise_for_status(self):
+                pass
+
+        class Client:
+            def get(self, url):
+                return Response()
+
+        self.assertEqual(
+            discover_notice_pages(Client(), "https://www.example.com/"),
+            ["https://help.example.com/"],
         )
 
     def test_notice_page_only_accepts_same_domain_notice_links(self):
