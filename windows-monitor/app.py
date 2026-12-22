@@ -2009,8 +2009,17 @@ def apply_upbit_public_wallet_status(rows, market_tickers, chains, previous_pair
     market = {str(ticker).strip().upper() for ticker in (market_tickers or set()) if str(ticker).strip()} - EXPLICITLY_EXCLUDED_ASSETS
     if not market:
         raise ValueError("업비트 공개 상장 종목 목록을 확인하지 못했습니다.")
-    # Deposit/withdrawal availability is advisory only. Every current market
-    # asset and every reported network row remains in the block-monitoring scope.
+    # Withdrawal-only and caution notices do not by themselves mean delisting.
+    # Explicit Upbit notices that trading support is ending do: stop monitoring
+    # those assets immediately, even while they remain visible for withdrawals.
+    termination_markers = ("거래지원 종료", "상장폐지")
+    confirmed_termination_assets = {
+        str(item.get("currency") or "").strip().upper()
+        for item in rows if isinstance(item, dict)
+        and str(item.get("currency") or "").strip().upper() in market
+        and any(marker in str(item.get("notice") or "") for marker in termination_markers)
+    }
+    active_market = market - confirmed_termination_assets
     withdrawal_only_states = {"withdraw_only", "withdrawal_only", "withdraw-only",
                               "withdrawal-only", "출금가능", "출금_가능"}
     by_currency = set()
@@ -2023,7 +2032,7 @@ def apply_upbit_public_wallet_status(rows, market_tickers, chains, previous_pair
         if not isinstance(item, dict):
             continue
         currency = str(item.get("currency") or "").strip().upper()
-        if not currency or currency not in market:
+        if not currency or currency not in active_market:
             continue
         network_name = str(item.get("network_name") or "").strip()
         wallet_state = str(item.get("wallet_state") or item.get("wallet_state_label") or "").strip().lower()
@@ -2038,10 +2047,9 @@ def apply_upbit_public_wallet_status(rows, market_tickers, chains, previous_pair
     withdrawal_only_assets = {
         str(item.get("currency") or "").strip().upper()
         for item in rows if isinstance(item, dict)
-        and str(item.get("currency") or "").strip().upper() in market
+        and str(item.get("currency") or "").strip().upper() in active_market
         and str(item.get("wallet_state") or item.get("wallet_state_label") or "").strip().lower().replace(" ", "_") in withdrawal_only_states
     } - non_withdrawal_currencies
-    active_market = market
     by_currency.clear()
     for item in rows:
         if not isinstance(item, dict):
@@ -2049,7 +2057,7 @@ def apply_upbit_public_wallet_status(rows, market_tickers, chains, previous_pair
         currency = str(item.get("currency") or "").strip().upper()
         network_name = str(item.get("network_name") or "").strip()
         wallet_state = str(item.get("wallet_state") or item.get("wallet_state_label") or "").strip().lower().replace(" ", "_")
-        if not currency or not network_name or currency not in market:
+        if not currency or not network_name or currency not in active_market:
             continue
         by_currency.add(currency)
         pair = (currency, network_name)
@@ -2100,9 +2108,9 @@ def apply_upbit_public_wallet_status(rows, market_tickers, chains, previous_pair
     # Require broad coverage of the current market list before replacing the
     # last known-good mapping. Automated page discovery does not prove that the
     # installed Edge runtime can always render the live table; reject thin snapshots.
-    market_coverage = (len(by_currency) / len(market)) if market else 1.0
+    market_coverage = (len(by_currency) / len(active_market)) if active_market else 1.0
     if market_coverage < 0.95:
-        missing = sorted(market - by_currency)
+        missing = sorted(active_market - by_currency)
         preview = ", ".join(missing[:12])
         raise ValueError(
             "업비트 공개 현황 페이지가 현재 상장 종목을 충분히 포함하지 않아 "
@@ -2154,6 +2162,9 @@ def apply_upbit_public_wallet_status(rows, market_tickers, chains, previous_pair
         "snapshot_notice": pair_notice,
         "asset_count": len(by_currency),
         "market_asset_count": len(market),
+        "active_market_asset_count": len(active_market),
+        "excluded_termination_asset_count": len(confirmed_termination_assets),
+        "confirmed_termination_assets": sorted(confirmed_termination_assets),
         "withdrawal_only_asset_count": len(withdrawal_only_assets),
         "market_coverage_ratio": round(market_coverage, 4),
         "pair_count": len(observed_pairs),
