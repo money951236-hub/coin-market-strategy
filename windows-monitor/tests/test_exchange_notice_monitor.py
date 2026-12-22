@@ -8,7 +8,7 @@ from exchange_notice_monitor import (
     OFFICIAL_ANNOUNCEMENT_FEEDS, OFFICIAL_ANNOUNCEMENT_APIS, OFFICIAL_ANNOUNCEMENT_PAGES,
     Exchange, parse_cmc_exchange_rankings, select_target_exchanges,
     parse_notice_page, discover_official_site, discover_notice_pages,
-    discover_notice_feeds, parse_notice_feed, parse_bitget_announcements, parse_gate_announcement_message,
+    discover_notice_feeds, parse_notice_feed, parse_bitget_announcements, parse_bingx_announcements, parse_gate_announcement_message,
 )
 
 
@@ -182,6 +182,30 @@ class ExchangeNoticeMonitorTests(unittest.TestCase):
         self.assertEqual(notices[0].url, "https://www.bitget.com/support/articles/12345")
         self.assertEqual(notices[0].published_at, "2026-12-22T10:00:00+00:00")
 
+
+    def test_bingx_official_announcement_api_response(self):
+        response = """{
+          "code": 0,
+          "msg": "",
+          "data": {
+            "list": [
+              {"title": "BingX announces a new spot listing",
+               "releaseTime": "2026-12-22 10:00:00",
+               "url": "https://bingx.com/en/support/announcement/detail/12345",
+               "type": "SpotListing"},
+              {"title": "Untrusted copied notice",
+               "releaseTime": "2026-12-22 10:00:00",
+               "url": "https://bingx.com.evil.example/announcement/1"}
+            ],
+            "total": 2,
+            "page": 1
+          }
+        }"""
+        notices = parse_bingx_announcements(response)
+        self.assertEqual(len(notices), 1)
+        self.assertEqual(notices[0].exchange, "BingX")
+        self.assertEqual(notices[0].url, "https://bingx.com/en/support/announcement/detail/12345")
+        self.assertTrue(notices[0].notice_id)
 
     def test_gate_websocket_announcement_update(self):
         message = """{
