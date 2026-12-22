@@ -19,6 +19,44 @@ class StallThresholdTests(unittest.TestCase):
         self.assertEqual(app.stall_threshold_seconds(by_id["bsv"]), 1800)
         self.assertEqual(app.stall_threshold_seconds(by_id["siacoin"]), 3600)
 
+    def test_long_observed_gap_profiles_do_not_alert_inside_measured_normal_gaps(self):
+        import json
+        config_path = Path(__file__).resolve().parents[1] / "chains.json"
+        chains = json.loads(config_path.read_text(encoding="utf-8"))["chains"]
+        by_id = {chain["chain_id"]: chain for chain in chains}
+
+        # Regression guard from the 2026-12-22 60-minute public-RPC diagnostic.
+        # These are observed maximum gaps, not universal block-time guarantees.
+        observed_max_gaps = {
+            "ecash": 961,      # 16m 00.3s
+            "bsv": 541,        # 9m 00.2s
+            "siacoin": 1440,   # 24m
+            "validity": 540,   # 8m 59.5s
+        }
+        expected_first_thresholds = {
+            "ecash": 3600,
+            "bsv": 1800,
+            "siacoin": 3600,
+            "validity": 600,
+        }
+
+        for chain_id, observed_gap in observed_max_gaps.items():
+            with self.subTest(chain=chain_id):
+                chain = by_id[chain_id]
+                threshold = expected_first_thresholds[chain_id]
+                self.assertEqual(app.stall_threshold_seconds(chain), threshold)
+                self.assertIsNone(
+                    app.next_chain_stall_alert_stage(chain, observed_gap, 3, 0)
+                )
+                self.assertEqual(
+                    app.next_chain_stall_alert_stage(chain, threshold, 3, 0),
+                    1,
+                )
+                self.assertEqual(
+                    app.next_chain_stall_alert_stage(chain, threshold * 2, 3, 1),
+                    2,
+                )
+
     def test_payprotocol_profile_is_not_mistaken_for_a_ten_minute_pow_chain(self):
         import json
         config_path = Path(__file__).resolve().parents[1] / "chains.json"
