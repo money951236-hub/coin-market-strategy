@@ -36,6 +36,21 @@ class UpbitObservedNetworkLabelSafetyTests(unittest.TestCase):
             {"qkc_root", "qkc_shard_0"},
         )
 
+    def test_user_excluded_kly_xym_zil_never_enter_upbit_scope_from_stale_rows(self):
+        chains = [{"chain_id": "ethereum", "ticker": "ETH"}]
+        result = app.apply_upbit_public_wallet_status(
+            [
+                {"currency": "KLY", "network_name": "Ethereum", "block_state": "normal"},
+                {"currency": "XYM", "network_name": "Ethereum", "block_state": "normal"},
+                {"currency": "ZIL", "network_name": "Ethereum", "block_state": "normal"},
+                {"currency": "LIVE", "network_name": "Ethereum", "block_state": "normal"},
+            ],
+            {"KLY", "XYM", "ZIL", "LIVE"},
+            chains,
+        )
+        self.assertEqual(result["asset_count"], 1)
+        self.assertEqual(chains[0]["upbit_assets"], {"LIVE"})
+
     def test_evrmore_remains_excluded_even_if_present_in_public_page(self):
         chains = [
             {"chain_id": "evrmore", "ticker": "EVR"},
