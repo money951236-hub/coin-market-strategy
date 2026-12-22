@@ -35,7 +35,7 @@ USER_AGENT = "ChainPulse-ExchangeNoticeMonitor/1.0 (+https://coinmarketcap.com/r
 
 
 def _clean(value: str) -> str:
-    return re.sub(r"\\s+", " ", html.unescape(value or "")).strip()
+    return re.sub(r"\s+", " ", html.unescape(value or "")).strip()
 
 
 def _safe_http_url(value: str, base: str | None = None) -> str | None:
