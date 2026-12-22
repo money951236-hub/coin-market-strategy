@@ -34,6 +34,31 @@ class DashboardCompactionTests(unittest.TestCase):
     def test_activity_limited_status_is_explicit(self):
         self.assertEqual(app.compact_dashboard_status("거래활동 확인 불가"), "거래활동 미확인")
 
+
+    def test_dashboard_exposes_duplicate_operator_warning(self):
+        chain = {
+            "rpc_endpoints": [
+                "https://btc.publicnode.com",
+                "https://bsc.publicnode.com",
+            ],
+            "rpc_endpoint_providers": {
+                "https://btc.publicnode.com": "publicnode_allnodes",
+                "https://bsc.publicnode.com": "publicnode_allnodes",
+            },
+        }
+        self.assertEqual(app.compact_rpc_provider_audit(chain), "동일 운영사 중복")
+
+    def test_dashboard_exposes_unknown_provider_without_claiming_independence(self):
+        chain = {
+            "rpc_endpoints": ["https://rpc-a.example", "https://rpc-b.example"],
+            "rpc_endpoint_providers": {},
+        }
+        self.assertEqual(app.compact_rpc_provider_audit(chain), "운영사 미확인 2")
+
+    def test_single_endpoint_does_not_add_provider_audit_noise(self):
+        chain = {"rpc_endpoints": ["https://rpc.example"]}
+        self.assertEqual(app.compact_rpc_provider_audit(chain), "")
+
     def test_detail_is_single_line_and_bounded(self):
         result = app.compact_dashboard_detail("블록 진행 확인 · height 123 변화 없음 600초")
         self.assertEqual(result, "height 123 정체 600초")
