@@ -404,7 +404,7 @@ class GateAnnouncementWatcher(threading.Thread):
         except ImportError:
             self.monitor.events.put(("notice_status", None, "Gate · WebSocket 모듈을 사용할 수 없음"))
             return
-        while not self.monitor.stop_event.is_set():
+        while not self.monitor.stop_event.is_set() and not self.local_stop.is_set():
             connection = None
             try:
                 connection = websocket.create_connection(self.URL, timeout=10, ping_interval=20, ping_timeout=10)
@@ -415,7 +415,7 @@ class GateAnnouncementWatcher(threading.Thread):
                     "payload": ["en"]
                 }
                 connection.send(json.dumps(request))
-                while not self.monitor.stop_event.is_set():
+                while not self.monitor.stop_event.is_set() and not self.local_stop.is_set():
                     raw = connection.recv()
                     if not raw:
                         continue
@@ -512,6 +512,8 @@ class ExchangeNoticeMonitor(threading.Thread):
                         if gate_is_ranked and (self.gate_watcher is None or not self.gate_watcher.is_alive()):
                             self.gate_watcher = GateAnnouncementWatcher(self)
                             self.gate_watcher.start()
+                        elif not gate_is_ranked and self.gate_watcher is not None:
+                            self.gate_watcher.stop()
                         # Keep the active watch list aligned with the latest CMC top 30.
                         for old_name in list(pages_by_exchange):
                             if old_name not in target_names:
