@@ -2013,11 +2013,13 @@ def apply_upbit_public_wallet_status(rows, market_tickers, chains, previous_pair
     # Explicit Upbit notices that trading support is ending do: stop monitoring
     # those assets immediately, even while they remain visible for withdrawals.
     termination_markers = ("거래지원 종료", "상장폐지")
+    non_final_delisting_markers = ("상장폐지 검토", "상장폐지 가능성", "상장폐지 심사")
     confirmed_termination_assets = {
         str(item.get("currency") or "").strip().upper()
         for item in rows if isinstance(item, dict)
         and str(item.get("currency") or "").strip().upper() in market
         and any(marker in str(item.get("notice") or "") for marker in termination_markers)
+        and not any(marker in str(item.get("notice") or "") for marker in non_final_delisting_markers)
     }
     active_market = market - confirmed_termination_assets
     withdrawal_only_states = {"withdraw_only", "withdrawal_only", "withdraw-only",
