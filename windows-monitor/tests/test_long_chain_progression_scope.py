@@ -155,6 +155,55 @@ class LongChainProgressionSummaryTests(unittest.TestCase):
         self.assertEqual(result["endpoints"]["rpc-b.example"]["failure_rate_percent"], 50.0)
         self.assertEqual(result["rpc_failures"], 1)
 
+
+    def test_provider_independence_is_separate_from_rpc_availability(self):
+        samples = [{
+            "sample_number": 0,
+            "sampled_at_utc": "2026-12-22T00:00:00+00:00",
+            "height_consensus": {"latest_height": 100, "responding": 2, "agreeing": 2, "height_spread": 0},
+            "endpoints": [
+                {
+                    "endpoint": "https://rpc-a.example", "ok": True, "height": 100,
+                    "provider_identity": {
+                        "endpoint_host": "rpc-a.example", "provider_label": "publicnode_allnodes",
+                        "operator_identity": "allnodes", "identity_status": "verified_operator_domain",
+                    },
+                },
+                {
+                    "endpoint": "https://rpc-b.example", "ok": True, "height": 100,
+                    "provider_identity": {
+                        "endpoint_host": "rpc-b.example", "provider_label": "publicnode_allnodes",
+                        "operator_identity": "allnodes", "identity_status": "verified_operator_domain",
+                    },
+                },
+            ],
+        }]
+        result = long_chain_progression.summarize_chain_samples(samples)
+        audit = result["provider_independence_audit"]
+        self.assertEqual(result["rpc_failures"], 0)
+        self.assertEqual(audit["successful_endpoint_count"], 2)
+        self.assertEqual(audit["unique_verified_operator_count"], 1)
+        self.assertEqual(audit["duplicate_operator_groups"], {"allnodes": 2})
+        self.assertFalse(audit["all_endpoints_have_distinct_verified_operators"])
+
+    def test_unknown_provider_does_not_count_as_independent_operator(self):
+        samples = [{
+            "sample_number": 0,
+            "sampled_at_utc": "2026-12-22T00:00:00+00:00",
+            "height_consensus": {"latest_height": 100, "responding": 1, "agreeing": 1, "height_spread": 0},
+            "endpoints": [{
+                "endpoint": "https://unknown.example", "ok": True, "height": 100,
+                "provider_identity": {
+                    "endpoint_host": "unknown.example", "provider_label": None,
+                    "operator_identity": None, "identity_status": "unknown",
+                },
+            }],
+        }]
+        audit = long_chain_progression.summarize_chain_samples(samples)["provider_independence_audit"]
+        self.assertEqual(audit["unknown_or_unverified_endpoint_count"], 1)
+        self.assertEqual(audit["unique_verified_operator_count"], 0)
+        self.assertFalse(audit["all_endpoints_have_distinct_verified_operators"])
+
     def test_one_successful_height_sample_is_insufficient_data(self):
         result = long_chain_progression.summarize_chain_samples([
             self.sample(0, 100, 60, "2026-12-21T00:00:00+00:00")
