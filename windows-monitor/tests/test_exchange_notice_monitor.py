@@ -5,6 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from exchange_notice_monitor import (
+    OFFICIAL_ANNOUNCEMENT_FEEDS, OFFICIAL_ANNOUNCEMENT_APIS,
     Exchange, parse_cmc_exchange_rankings, select_target_exchanges,
     parse_notice_page, discover_official_site, discover_notice_pages,
     discover_notice_feeds, parse_notice_feed, parse_bitget_announcements, parse_gate_announcement_message,
