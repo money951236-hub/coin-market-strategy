@@ -1608,9 +1608,11 @@ def resolve_exchange_networks(item, chains):
     return [chain] if chain is not None else []
 
 
-# Explicit user exclusion: Evrmore must never enter the monitor scope, even if a stale
-# exchange listing response or legacy public-status row still contains its ticker.
-EXPLICITLY_EXCLUDED_ASSETS = {"EVR"}
+# Explicit scope exclusions: these assets must never enter monitoring, even if a
+# stale exchange listing response or legacy public-status row still contains a ticker.
+# KLY/XYM/ZIL were explicitly excluded after the user confirmed they are not active
+# trading targets on Upbit/Bithumb. EVR remains excluded as requested.
+EXPLICITLY_EXCLUDED_ASSETS = {"EVR", "KLY", "XYM", "ZIL"}
 
 # Confirmed exchange delistings are removed from monitoring as soon as the
 # official termination notice is published; other exchanges remain independent.
