@@ -1,0 +1,45 @@
+import unittest
+
+from exchange_notice_monitor import (
+    Exchange, parse_cmc_exchange_rankings, select_target_exchanges,
+    parse_notice_page,
+)
+
+
+class ExchangeNoticeMonitorTests(unittest.TestCase):
+    def test_rankings_preserve_order_and_profile_links(self):
+        page = """
+        <a href="/exchange/binance/">Binance</a>
+        <a href="/exchange/coinbase-exchange/">Coinbase Exchange</a>
+        <a href="/exchange/bitget/">Bitget</a>
+        """
+        rows = parse_cmc_exchange_rankings(page)
+        self.assertEqual([row.name for row in rows], ["Binance", "Coinbase Exchange", "Bitget"])
+        self.assertEqual(rows[0].profile_url, "https://coinmarketcap.com/exchange/binance/")
+        self.assertEqual([row.rank for row in rows], [1, 2, 3])
+
+    def test_exclusions_are_skipped_before_taking_thirty(self):
+        ranked = [
+            Exchange("Binance", "https://coinmarketcap.com/exchange/binance/", 1),
+            Exchange("Coinbase Exchange", "https://coinmarketcap.com/exchange/coinbase-exchange/", 2),
+            Exchange("Bitget", "https://coinmarketcap.com/exchange/bitget/", 3),
+            Exchange("Upbit", "https://coinmarketcap.com/exchange/upbit/", 4),
+            Exchange("Gate", "https://coinmarketcap.com/exchange/gate/", 5),
+        ]
+        selected = select_target_exchanges(ranked, 2)
+        self.assertEqual([row.name for row in selected], ["Bitget", "Gate"])
+
+    def test_notice_page_only_accepts_same_domain_notice_links(self):
+        html = """
+        <a href="/support/announcements/123">New listing announcement</a>
+        <a href="https://other.example/announcements/456">External copy</a>
+        <a href="/markets/btc-usdt">BTC market</a>
+        """
+        notices = parse_notice_page("Example", "https://example.com/support/announcements", html)
+        self.assertEqual(len(notices), 1)
+        self.assertEqual(notices[0].title, "New listing announcement")
+        self.assertEqual(notices[0].url, "https://example.com/support/announcements/123")
+
+
+if __name__ == "__main__":
+    unittest.main()
