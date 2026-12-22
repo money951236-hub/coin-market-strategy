@@ -7,6 +7,15 @@ import app
 
 
 class ChainRowDisplayTests(unittest.TestCase):
+    def test_dashboard_gives_ticker_column_more_room_at_common_window_widths(self):
+        medium = app.dashboard_column_widths(900)
+        wide = app.dashboard_column_widths(1200)
+        self.assertEqual(medium["ticker"], 270)
+        self.assertEqual(wide["ticker"], 360)
+        self.assertGreaterEqual(medium["status"], 108)
+        self.assertGreaterEqual(medium["detail"], 180)
+        self.assertGreater(wide["ticker"], medium["ticker"])
+
     def test_bithumb_bsc_identifier_resolves_to_bnb_smart_chain_not_iost(self):
         catalog = [
             {"chain_id": "iost", "name": "IOST Mainnet"},
