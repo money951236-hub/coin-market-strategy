@@ -242,7 +242,27 @@ def discover_notice_feeds(client: httpx.Client, source_pages: list[str]) -> list
 
 
 def parse_notice_feed(exchange: str, feed_url: str, document: str) -> list[Notice]:
-    """Parse standard RSS 2.0 and Atom feeds without third-party dependencies."""
+    """Parse RSS 2.0, Atom, and JSON Feed without third-party dependencies."""
+    if document.lstrip().startswith("{"):
+        try:
+            payload = json.loads(document)
+        except (ValueError, TypeError):
+            return []
+        items = payload.get("items", []) if isinstance(payload, dict) else []
+        notices = []
+        for item in items if isinstance(items, list) else []:
+            if not isinstance(item, dict):
+                continue
+            title = _clean(str(item.get("title") or ""))
+            link = item.get("url") or item.get("external_url") or ""
+            url = _safe_http_url(str(link), feed_url)
+            if not title or len(title) < 5 or not url or _host(url) != _host(feed_url):
+                continue
+            published = _clean(str(item.get("date_published") or item.get("date_modified") or ""))
+            identity = str(item.get("id") or url)
+            notice_id = hashlib.sha256(identity.encode("utf-8")).hexdigest()[:24]
+            notices.append(Notice(exchange, title, published, url, notice_id))
+        return notices
     try:
         root = ET.fromstring(document)
     except ET.ParseError:
