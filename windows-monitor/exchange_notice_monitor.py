@@ -79,6 +79,30 @@ class _AnchorParser(HTMLParser):
             self._parts = []
 
 
+
+class _PublishedTimeParser(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.value = ""
+
+    def handle_starttag(self, tag, attrs):
+        if self.value:
+            return
+        attributes = {key.lower(): value for key, value in attrs}
+        if tag.lower() == "time":
+            self.value = _clean(attributes.get("datetime", ""))
+        elif tag.lower() == "meta":
+            key = (attributes.get("property") or attributes.get("name") or "").lower()
+            if key in ("article:published_time", "datepublished", "date"):
+                self.value = _clean(attributes.get("content", ""))
+
+
+def extract_published_time(document: str) -> str:
+    parser = _PublishedTimeParser()
+    parser.feed(document)
+    return parser.value
+
+
 @dataclass(frozen=True)
 class Exchange:
     name: str
@@ -182,6 +206,7 @@ def discover_notice_pages(client: httpx.Client, official_url: str) -> list[str]:
 def parse_notice_page(exchange: str, page_url: str, document: str) -> list[Notice]:
     parser = _AnchorParser()
     parser.feed(document)
+    published_at = extract_published_time(document)
     notices = []
     for title, href in parser.links:
         url = _safe_http_url(href, page_url)
@@ -194,7 +219,7 @@ def parse_notice_page(exchange: str, page_url: str, document: str) -> list[Notic
         if not any(word in path for word in ("notice", "announcement", "article", "news", "support")):
             continue
         identity = hashlib.sha256(url.encode("utf-8")).hexdigest()[:24]
-        notices.append(Notice(exchange, title, "", url, identity))
+        notices.append(Notice(exchange, title, published_at, url, identity))
     return notices
 
 
