@@ -3876,10 +3876,10 @@ class App:
         self.root.after(300,self.drain)
     def show_notice_window(self, notice):
         win = tk.Toplevel(self.root)
-        win.title(f"새 공지 · {notice.exchange}")
+        win.title(f"{notice.kind or '네트워크 업그레이드'} · {notice.exchange}")
         win.geometry("520x230")
         win.attributes("-topmost", True)
-        ttk.Label(win, text=notice.exchange, font=("맑은 고딕", 12, "bold")).pack(anchor="w", padx=16, pady=(16, 6))
+        ttk.Label(win, text=f"{notice.kind or '네트워크 업그레이드'}  |  {notice.exchange}", font=("맑은 고딕", 12, "bold")).pack(anchor="w", padx=16, pady=(16, 6))
         ttk.Label(win, text=notice.title, wraplength=480, justify="left").pack(anchor="w", padx=16, pady=8)
         buttons = ttk.Frame(win); buttons.pack(side="bottom", fill="x", padx=12, pady=12)
         ttk.Button(buttons, text="공지 원문 열기", command=lambda: webbrowser.open(notice.url)).pack(side="left")

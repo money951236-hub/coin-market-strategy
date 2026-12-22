@@ -42,7 +42,7 @@ GitHub Actions의 **Build ChainPulse for Windows** 워크플로가 테스트를 
 
 
 
-## 거래소 신규 공지 알림
+## 네트워크 업그레이드 확정·거래소 대응 알림
 
 - 블록 감시를 시작하면 CoinMarketCap의 **현물 거래소 종합 순위**를 확인하고, Binance·Bybit·Huobi/HTX·Bithumb·Upbit·Coinone·Korbit·Coinbase Exchange·KuCoin·OKX·MEXC·BitMEX를 제외한 다음 순위의 거래소 최대 30곳을 대상으로 공식 공지 출처를 찾습니다.
 - CoinMarketCap 순위는 방문자 수 단독 순위가 아니라 트래픽·유동성·거래량 및 거래량 신뢰도 등을 반영하는 종합 순위입니다.
@@ -55,7 +55,8 @@ GitHub Actions의 **Build ChainPulse for Windows** 워크플로가 테스트를 
 - Bitget이 대상 30곳에 포함되면 공식 공개 공지 API(`/api/v3/public/annoucements`)를 사용하며 API 키가 필요 없습니다.
 - BingX가 대상 30곳에 포함되면 BingX API 공식 문서 저장소에서 안내하는 공개 공지 API(`/openApi/content/v1/announcement`)를 사용합니다. 이 API는 최신 공지와 상장·상장폐지·점검 등 공지 유형을 제공하며 계정 API 키나 서명이 필요하지 않습니다.
 - 그 밖의 거래소는 확인된 공식 RSS/Atom/공지 페이지를 우선 사용하고, 검증되지 않은 API 주소는 호출하지 않습니다.
-- 새 공지가 발견되면 거래소명·공지 제목을 Windows 팝업으로 표시하고 경고음을 냅니다. 팝업에서 공지 원문을 열 수 있습니다. 이미 확인한 공지 주소는 `%LOCALAPPDATA%\\ChainPulse\\exchange_notice_state.json`에 저장해 중복 알림을 줄입니다.
+- 공지 제목에서 네트워크 업그레이드·하드포크 관련성이 확인되고, 일정 발표 또는 거래소의 입출금 대응이 명시된 경우에만 알립니다. 초기 제안·토론·일반 상장·일반 점검 공지는 제외합니다.
+- 알림은 '일정 확정' 또는 '거래소 대응'으로 구분해 거래소명·공지 제목을 Windows 팝업으로 표시하고 경고음을 냅니다. 팝업에서 공지 원문을 열 수 있습니다. 이미 확인한 공지 주소는 `%LOCALAPPDATA%\\ChainPulse\\exchange_notice_state.json`에 저장해 중복 알림을 줄입니다.
 - 최초 페이지 확인은 기존 공지를 기준 목록으로 저장하고, 그 다음 확인부터 새로 발견된 공지만 알립니다.
 - 공지 감시는 PC와 프로그램이 켜져 있고 인터넷에 연결된 동안에만 작동합니다. 일부 거래소는 공식 공지 페이지가 동적이거나 접근을 제한해 자동 감시가 불가능할 수 있습니다.
 

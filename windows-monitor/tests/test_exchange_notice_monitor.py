@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from exchange_notice_monitor import (
     OFFICIAL_ANNOUNCEMENT_FEEDS, OFFICIAL_ANNOUNCEMENT_APIS, OFFICIAL_ANNOUNCEMENT_PAGES,
     Exchange, parse_cmc_exchange_rankings, select_target_exchanges, _request_headers,
-    parse_notice_page, discover_official_site, discover_notice_pages,
+    parse_notice_page, classify_network_upgrade_notice, discover_official_site, discover_notice_pages,
     discover_notice_feeds, parse_notice_feed, parse_bitget_announcements, parse_bingx_announcements, parse_gate_announcement_message,
 )
 
@@ -253,6 +253,14 @@ class ExchangeNoticeMonitorTests(unittest.TestCase):
         self.assertEqual(notices[0].title, "New listing announcement")
         self.assertEqual(notices[0].url, "https://example.com/support/announcements/123")
 
+    def test_network_upgrade_notice_filter_keeps_only_confirmed_schedule_or_exchange_response(self):
+        classify = classify_network_upgrade_notice
+        self.assertEqual(classify("Ethereum network upgrade scheduled for block height 25,000,000"), "일정 확정")
+        self.assertEqual(classify("Exchange to support the network upgrade; deposits and withdrawals suspended"), "거래소 대응")
+        self.assertEqual(classify("Network upgrade proposal opens for community discussion"), None)
+        self.assertEqual(classify("New spot trading pair announcement"), None)
+        self.assertEqual(classify("Wallet maintenance scheduled for tomorrow"), None)
+        self.assertEqual(classify("Possible hard fork under consideration"), None)
 
 if __name__ == "__main__":
     unittest.main()

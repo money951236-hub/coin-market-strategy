@@ -135,6 +135,25 @@ class Notice:
     published_at: str
     url: str
     notice_id: str
+    kind: str = ""
+
+
+def classify_network_upgrade_notice(title: str) -> str | None:
+    """Keep only scheduled network upgrades and explicit exchange responses."""
+    text = _clean(title).lower()
+    network_terms = ("network upgrade", "mainnet upgrade", "protocol upgrade", "hard fork", "hardfork", "consensus upgrade", "network fork", "chain upgrade")
+    if not any(term in text for term in network_terms):
+        return None
+    tentative = ("proposal", "discussion", "community vote", "considering", "may support", "might support", "tentative")
+    if any(term in text for term in tentative):
+        return None
+    exchange_actions = ("deposit and withdrawal", "deposits and withdrawals", "deposit/withdrawal", "deposits/withdrawals", "suspend deposit", "suspension of deposit", "withdrawal suspension", "withdrawals will be suspended", "deposits will be suspended", "support the network upgrade", "supporting the network upgrade", "support the upgrade")
+    if any(term in text for term in exchange_actions):
+        return "거래소 대응"
+    schedule_markers = ("scheduled", "schedule", "activation", "activates", "block height", "at block", "mainnet on", "upgrade on", "will take place", "will occur", "utc", "epoch")
+    if any(term in text for term in schedule_markers):
+        return "일정 확정"
+    return None
 
 
 def parse_cmc_exchange_rankings(document: str, limit: int = 500) -> list[Exchange]:
@@ -512,7 +531,10 @@ class GateAnnouncementWatcher(threading.Thread):
                             continue
                         self.monitor.seen.add(identity)
                         self.monitor._save_seen()
-                    self.monitor.events.put(("notice", None, notice))
+                    kind = classify_network_upgrade_notice(notice.title)
+                    if kind:
+                        notice = Notice(notice.exchange, notice.title, notice.published_at, notice.url, notice.notice_id, kind)
+                        self.monitor.events.put(("notice", None, notice))
             except Exception as exc:
                 if not self.monitor.stop_event.is_set() and not self.local_stop.is_set():
                     logging.warning("Gate announcement WebSocket disconnected: %s", exc)
@@ -683,6 +705,10 @@ class ExchangeNoticeMonitor(threading.Thread):
                         else:
                             parsed_notices = parse_notice_page(exchange, page, body)
                         for notice in parsed_notices:
+                            kind = classify_network_upgrade_notice(notice.title)
+                            if not kind:
+                                continue
+                            notice = Notice(notice.exchange, notice.title, notice.published_at, notice.url, notice.notice_id, kind)
                             with self.seen_lock:
                                 if notice.notice_id in self.seen:
                                     continue
