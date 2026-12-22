@@ -33,6 +33,15 @@ class ExchangeNoticeMonitorTests(unittest.TestCase):
         selected = select_target_exchanges(ranked, 2)
         self.assertEqual([row.name for row in selected], ["Bitget", "Gate"])
 
+    def test_huobi_and_exchange_exclusions_include_aliases(self):
+        ranked = [
+            Exchange("Huobi Global", "https://coinmarketcap.com/exchanges/huobi/", 1),
+            Exchange("HTX", "https://coinmarketcap.com/exchanges/htx/", 2),
+            Exchange("MEXC Global", "https://coinmarketcap.com/exchanges/mexc/", 3),
+            Exchange("Bitget", "https://coinmarketcap.com/exchanges/bitget/", 4),
+        ]
+        self.assertEqual([x.name for x in select_target_exchanges(ranked, 1)], ["Bitget"])
+
     def test_notice_page_only_accepts_same_domain_notice_links(self):
         html = """
         <a href="/support/announcements/123">New listing announcement</a>
