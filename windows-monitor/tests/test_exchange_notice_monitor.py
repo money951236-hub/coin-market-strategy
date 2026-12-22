@@ -13,22 +13,22 @@ from exchange_notice_monitor import (
 class ExchangeNoticeMonitorTests(unittest.TestCase):
     def test_rankings_preserve_order_and_profile_links(self):
         page = """
-        <a href="/exchange/binance/">Binance</a>
-        <a href="/exchange/coinbase-exchange/">Coinbase Exchange</a>
-        <a href="/exchange/bitget/">Bitget</a>
+        <a href="/exchanges/binance/">Binance</a>
+        <a href="/exchanges/coinbase-exchange/">Coinbase Exchange</a>
+        <a href="/exchanges/bitget/">Bitget</a>
         """
         rows = parse_cmc_exchange_rankings(page)
         self.assertEqual([row.name for row in rows], ["Binance", "Coinbase Exchange", "Bitget"])
-        self.assertEqual(rows[0].profile_url, "https://coinmarketcap.com/exchange/binance/")
+        self.assertEqual(rows[0].profile_url, "https://coinmarketcap.com/exchanges/binance/")
         self.assertEqual([row.rank for row in rows], [1, 2, 3])
 
     def test_exclusions_are_skipped_before_taking_thirty(self):
         ranked = [
-            Exchange("Binance", "https://coinmarketcap.com/exchange/binance/", 1),
-            Exchange("Coinbase Exchange", "https://coinmarketcap.com/exchange/coinbase-exchange/", 2),
-            Exchange("Bitget", "https://coinmarketcap.com/exchange/bitget/", 3),
-            Exchange("Upbit", "https://coinmarketcap.com/exchange/upbit/", 4),
-            Exchange("Gate", "https://coinmarketcap.com/exchange/gate/", 5),
+            Exchange("Binance", "https://coinmarketcap.com/exchanges/binance/", 1),
+            Exchange("Coinbase Exchange", "https://coinmarketcap.com/exchanges/coinbase-exchange/", 2),
+            Exchange("Bitget", "https://coinmarketcap.com/exchanges/bitget/", 3),
+            Exchange("Upbit", "https://coinmarketcap.com/exchanges/upbit/", 4),
+            Exchange("Gate", "https://coinmarketcap.com/exchanges/gate/", 5),
         ]
         selected = select_target_exchanges(ranked, 2)
         self.assertEqual([row.name for row in selected], ["Bitget", "Gate"])
