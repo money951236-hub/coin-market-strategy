@@ -11,6 +11,7 @@ import hashlib
 import html
 import json
 import logging
+import os
 import re
 import threading
 import time
@@ -27,10 +28,11 @@ DEFAULT_NOTICE_POLL_SECONDS = 15
 MIN_NOTICE_POLL_SECONDS = 15
 MAX_NOTICE_POLL_SECONDS = 15 * 60
 EXCLUDED_EXCHANGES = {
-    "binance", "bybit", "huobi", "htx", "bithumb", "upbit", "coinone",
-    "korbit", "coinbase exchange", "kucoin", "okx", "mexc", "bitmex",
+    "binance", "bybit", "huobi", "huobi global", "htx", "bithumb", "upbit",
+    "coinone", "korbit", "coinbase exchange", "kucoin", "okx", "mexc",
+    "mexc global", "bitmex",
 }
-STATE_FILE = Path.home() / "AppData" / "Local" / "ChainPulse" / "exchange_notice_state.json"
+STATE_FILE = Path(os.getenv("LOCALAPPDATA", str(Path.home()))) / "ChainPulse" / "exchange_notice_state.json""
 USER_AGENT = "ChainPulse-ExchangeNoticeMonitor/1.0 (+https://coinmarketcap.com/rankings/exchanges/)"
 
 
@@ -143,8 +145,8 @@ def discover_official_site(client: httpx.Client, profile_url: str) -> str | None
             continue
         if any(word in text for word in ("website", "official website", "visit website")):
             candidates.insert(0, url)
-        elif not any(bad in host for bad in ("twitter.com", "x.com", "t.me", "discord", "facebook", "instagram", "youtube")):
-            candidates.append(url)
+    # Never guess from arbitrary outbound links: a CMC profile link is accepted
+    # only when its anchor explicitly identifies the official website.
     return candidates[0] if candidates else None
 
 
@@ -159,8 +161,15 @@ def discover_notice_pages(client: httpx.Client, official_url: str) -> list[str]:
     keywords = ("announcement", "announcements", "notice", "notices", "news", "support")
     for label, href in parser.links:
         url = _safe_http_url(href, official_url)
-        if not url or _host(url) != root_host:
+        if not url:
             continue
+        linked_host = _host(url)
+        # A page linked directly from the verified official homepage is trusted
+        # even when the exchange hosts support/announcements on a subdomain.
+        if not (linked_host == root_host or linked_host.endswith("." + root_host)):
+            if not any(word in (label + " " + urlparse(url).path).lower()
+                       for word in ("announcement", "notice", "support", "news")):
+                continue
         haystack = (label + " " + urlparse(url).path).lower()
         if any(word in haystack for word in keywords):
             if url not in found:
