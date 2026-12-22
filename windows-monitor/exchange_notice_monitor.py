@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
 
@@ -77,6 +78,26 @@ class _AnchorParser(HTMLParser):
             self.links.append((_clean(" ".join(self._parts)), self._href))
             self._href = None
             self._parts = []
+
+
+class _FeedLinkParser(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.feeds = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag.lower() != "link":
+            return
+        values = {key.lower(): value or "" for key, value in attrs}
+        rel = values.get("rel", "").lower().split()
+        feed_type = values.get("type", "").lower()
+        if "alternate" in rel and (
+            "rss" in feed_type or "atom" in feed_type
+            or "feed+json" in feed_type
+        ):
+            self.feeds.append(values.get("href", ""))
+
+
 
 
 
@@ -196,6 +217,70 @@ def discover_notice_pages(client: httpx.Client, official_url: str) -> list[str]:
     return found[:5]
 
 
+
+def discover_notice_feeds(client: httpx.Client, source_pages: list[str]) -> list[str]:
+    """Discover RSS/Atom feeds explicitly advertised by verified official pages."""
+    found = []
+    for source in source_pages:
+        try:
+            response = client.get(source)
+            response.raise_for_status()
+            parser = _FeedLinkParser()
+            parser.feed(response.text)
+            source_host = _host(source)
+            for href in parser.feeds:
+                url = _safe_http_url(href, source)
+                if not url:
+                    continue
+                feed_host = _host(url)
+                if feed_host == source_host or feed_host.endswith("." + source_host):
+                    if url not in found:
+                        found.append(url)
+        except Exception as exc:
+            logging.debug("official feed discovery failed for %s: %s", source, exc)
+    return found
+
+
+def parse_notice_feed(exchange: str, feed_url: str, document: str) -> list[Notice]:
+    """Parse standard RSS 2.0 and Atom feeds without third-party dependencies."""
+    try:
+        root = ET.fromstring(document)
+    except ET.ParseError:
+        return []
+    notices = []
+    for item in root.iter():
+        tag = item.tag.rsplit("}", 1)[-1].lower()
+        if tag not in ("item", "entry"):
+            continue
+        title = ""
+        link = ""
+        published = ""
+        identity = ""
+        for child in list(item):
+            child_tag = child.tag.rsplit("}", 1)[-1].lower()
+            if child_tag == "title":
+                title = _clean("".join(child.itertext()))
+            elif child_tag == "link":
+                href = child.attrib.get("href")
+                rel = child.attrib.get("rel", "alternate")
+                if href and rel == "alternate":
+                    link = href
+                elif child.text and not link:
+                    link = child.text.strip()
+            elif child_tag in ("pubdate", "published", "updated", "date"):
+                published = _clean("".join(child.itertext()))
+            elif child_tag in ("guid", "id"):
+                identity = _clean("".join(child.itertext()))
+        url = _safe_http_url(link, feed_url)
+        if not title or len(title) < 5 or not url:
+            continue
+        if _host(url) != _host(feed_url):
+            continue
+        notice_id = hashlib.sha256((identity or url).encode("utf-8")).hexdigest()[:24]
+        notices.append(Notice(exchange, title, published, url, notice_id))
+    return notices
+
+
 def parse_notice_page(exchange: str, page_url: str, document: str) -> list[Notice]:
     parser = _AnchorParser()
     parser.feed(document)
@@ -231,6 +316,7 @@ class ExchangeNoticeMonitor(threading.Thread):
         )
         self.poll_intervals: dict[str, int] = {}
         self.bootstrapped_pages: set[str] = set()
+        self.feed_pages: set[str] = set()
 
     def _load_seen(self) -> set[str]:
         try:
@@ -278,6 +364,7 @@ class ExchangeNoticeMonitor(threading.Thread):
                                     page_owner.pop(old_page, None)
                                     self.poll_intervals.pop(old_page, None)
                                     self.bootstrapped_pages.discard(old_page)
+                                    self.feed_pages.discard(old_page)
                         for exchange in targets:
                             if exchange.name in pages_by_exchange:
                                 continue
@@ -287,14 +374,20 @@ class ExchangeNoticeMonitor(threading.Thread):
                                     self.events.put(("notice_status", None, f"{exchange.name} · 공식 홈페이지 확인 불가"))
                                     continue
                                 pages = discover_notice_pages(self.client, official)
-                                if not pages:
-                                    self.events.put(("notice_status", None, f"{exchange.name} · 공식 공지 페이지 자동 확인 불가"))
+                                feeds = discover_notice_feeds(self.client, [official] + pages)
+                                # Prefer native feeds; keep at most two official sources per exchange
+                                # so the 30-exchange scan does not become a slow page crawler.
+                                sources = (feeds + pages)[:2]
+                                if not sources:
+                                    self.events.put(("notice_status", None, f"{exchange.name} · 공식 공지 페이지/RSS 확인 불가"))
                                     continue
-                                pages_by_exchange[exchange.name] = pages
-                                for page in pages:
+                                pages_by_exchange[exchange.name] = sources
+                                for page in sources:
                                     page_owner[page] = exchange.name
                                     page_schedule[page] = 0.0
                                     self.poll_intervals[page] = DEFAULT_NOTICE_POLL_SECONDS
+                                    if page in feeds:
+                                        self.feed_pages.add(page)
                             except Exception as exc:
                                 logging.warning("notice source discovery failed for %s: %s", exchange.name, exc)
                                 self.events.put(("notice_status", None, f"{exchange.name} · 공지 출처 확인 실패"))
@@ -313,7 +406,10 @@ class ExchangeNoticeMonitor(threading.Thread):
                     try:
                         body = self._get_text(page)
                         exchange = page_owner[page]
-                        for notice in parse_notice_page(exchange, page, body):
+                        parsed_notices = (parse_notice_feed(exchange, page, body)
+                                          if page in self.feed_pages
+                                          else parse_notice_page(exchange, page, body))
+                        for notice in parsed_notices:
                             if notice.notice_id in self.seen:
                                 continue
                             self.seen.add(notice.notice_id)
