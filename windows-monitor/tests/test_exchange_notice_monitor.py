@@ -1,4 +1,8 @@
 import unittest
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from exchange_notice_monitor import (
     Exchange, parse_cmc_exchange_rankings, select_target_exchanges,
