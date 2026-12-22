@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from exchange_notice_monitor import (
     Exchange, parse_cmc_exchange_rankings, select_target_exchanges,
     parse_notice_page, discover_official_site, discover_notice_pages,
-    discover_notice_feeds, parse_notice_feed, parse_bitget_announcements,
+    discover_notice_feeds, parse_notice_feed, parse_bitget_announcements, parse_gate_announcement_message,
 )
 
 
@@ -151,6 +151,29 @@ class ExchangeNoticeMonitorTests(unittest.TestCase):
         self.assertEqual(notices[0].exchange, "Bitget")
         self.assertEqual(notices[0].url, "https://www.bitget.com/support/articles/12345")
         self.assertEqual(notices[0].published_at, "2026-12-22T10:00:00+00:00")
+
+
+    def test_gate_websocket_announcement_update(self):
+        message = """{
+          "event": "update",
+          "result": {
+            "title": "Gate announces a new spot listing",
+            "origin_url": "https://www.gate.com/announcements/article/123456",
+            "published_at": 1797933600,
+            "type": "listing"
+          }
+        }"""
+        notice = parse_gate_announcement_message(message)
+        self.assertIsNotNone(notice)
+        self.assertEqual(notice.exchange, "Gate")
+        self.assertEqual(notice.url, "https://www.gate.com/announcements/article/123456")
+        self.assertEqual(notice.published_at, "2026-12-22T10:00:00+00:00")
+
+    def test_gate_websocket_rejects_untrusted_hosts_and_non_updates(self):
+        bad_host = """{"event":"update","result":{"title":"Copied announcement title","origin_url":"https://gate.com.evil.example/a"}}"""
+        subscription_ack = """{"event":"subscribe","result":{"status":"success"}}"""
+        self.assertIsNone(parse_gate_announcement_message(bad_host))
+        self.assertIsNone(parse_gate_announcement_message(subscription_ack))
 
     def test_notice_page_only_accepts_same_domain_notice_links(self):
         html = """
