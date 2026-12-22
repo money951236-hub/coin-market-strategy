@@ -31,7 +31,7 @@ MIN_NOTICE_POLL_SECONDS = 15
 MAX_NOTICE_POLL_SECONDS = 15 * 60
 EXCLUDED_EXCHANGES = {
     "binance", "bybit", "huobi", "huobi global", "htx", "bithumb", "upbit",
-    "coinone", "korbit", "coinbase exchange", "kucoin", "okx", "mexc",
+    "coinone", "korbit", "coinbase", "coinbase exchange", "kucoin", "okx", "mexc",
     "mexc global", "bitmex",
 }
 STATE_FILE = Path(os.getenv("LOCALAPPDATA", str(Path.home()))) / "ChainPulse" / "exchange_notice_state.json"
