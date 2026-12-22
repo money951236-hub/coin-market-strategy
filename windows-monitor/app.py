@@ -3728,7 +3728,7 @@ class App:
                 kind,c,detail=self.events.get_nowait()
                 incident = None
                 if kind == "notice_status":
-                    self.summary.configure(text=str(detail or ""))
+                    logging.info("Exchange announcement monitor: %s", detail or "")
                     continue
                 if kind == "notice":
                     try:
