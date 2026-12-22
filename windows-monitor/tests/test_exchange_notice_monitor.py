@@ -12,6 +12,15 @@ from exchange_notice_monitor import (
 
 
 class ExchangeNoticeMonitorTests(unittest.TestCase):
+
+    def test_known_official_announcement_sources_are_explicit(self):
+        self.assertEqual(
+            OFFICIAL_ANNOUNCEMENT_FEEDS["kraken"],
+            "https://blog.kraken.com/feed/",
+        )
+        self.assertIn("bitget", OFFICIAL_ANNOUNCEMENT_APIS)
+        self.assertIn("/api/v3/public/annoucements", OFFICIAL_ANNOUNCEMENT_APIS["bitget"])
+
     def test_rankings_preserve_order_and_profile_links(self):
         page = """
         <a href="/exchanges/binance/">Binance</a>
