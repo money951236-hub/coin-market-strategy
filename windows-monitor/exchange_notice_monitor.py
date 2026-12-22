@@ -343,7 +343,7 @@ class ExchangeNoticeMonitor(threading.Thread):
                                         retry_seconds = max(0, int((retry_time - datetime.now(timezone.utc)).total_seconds()))
                                     except (TypeError, ValueError, OverflowError):
                                         retry_seconds = 0
-                            self.poll_intervals[page] = min(MAX_NOTICE_POLL_SECONDS, max(interval * 2, retry_seconds, 60))
+                            self.poll_intervals[page] = max(interval * 2, retry_seconds, 60)
                         else:
                             self.poll_intervals[page] = min(MAX_NOTICE_POLL_SECONDS, max(interval, 30))
                     page_schedule[page] = now + self.poll_intervals[page]
