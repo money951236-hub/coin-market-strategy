@@ -450,14 +450,16 @@ class GateAnnouncementWatcher(threading.Thread):
                     # was already recorded during a previous run.
                     if not self.bootstrapped:
                         self.bootstrapped = True
-                        if identity not in self.monitor.seen:
-                            self.monitor.seen.add(identity)
-                            self.monitor._save_seen()
+                        with self.monitor.seen_lock:
+                            if identity not in self.monitor.seen:
+                                self.monitor.seen.add(identity)
+                                self.monitor._save_seen()
                         continue
-                    if identity in self.monitor.seen:
-                        continue
-                    self.monitor.seen.add(identity)
-                    self.monitor._save_seen()
+                    with self.monitor.seen_lock:
+                        if identity in self.monitor.seen:
+                            continue
+                        self.monitor.seen.add(identity)
+                        self.monitor._save_seen()
                     self.monitor.events.put(("notice", None, notice))
             except Exception as exc:
                 if not self.monitor.stop_event.is_set() and not self.local_stop.is_set():
@@ -481,6 +483,7 @@ class ExchangeNoticeMonitor(threading.Thread):
         self.stop_event = stop_event
         self.state_file = Path(state_file)
         self.seen = self._load_seen()
+        self.seen_lock = threading.RLock()
         self.client = httpx.Client(
             timeout=httpx.Timeout(8.0, connect=5.0),
             headers={"User-Agent": USER_AGENT, "Accept": "text/html,application/json"},
@@ -500,10 +503,14 @@ class ExchangeNoticeMonitor(threading.Thread):
             return set()
 
     def _save_seen(self):
-        self.state_file.parent.mkdir(parents=True, exist_ok=True)
-        temporary = self.state_file.with_suffix(".tmp")
-        temporary.write_text(json.dumps({"seen": sorted(self.seen)[-20000:]}, ensure_ascii=False), encoding="utf-8")
-        temporary.replace(self.state_file)
+        with self.seen_lock:
+            self.state_file.parent.mkdir(parents=True, exist_ok=True)
+            temporary = self.state_file.with_suffix(".tmp")
+            temporary.write_text(
+                json.dumps({"seen": sorted(self.seen)[-20000:]}, ensure_ascii=False),
+                encoding="utf-8",
+            )
+            temporary.replace(self.state_file)
 
     def _get_text(self, url: str) -> str:
         response = self.client.get(url)
@@ -621,12 +628,13 @@ class ExchangeNoticeMonitor(threading.Thread):
                         else:
                             parsed_notices = parse_notice_page(exchange, page, body)
                         for notice in parsed_notices:
-                            if notice.notice_id in self.seen:
-                                continue
-                            self.seen.add(notice.notice_id)
-                            if page not in self.bootstrapped_pages:
-                                continue
-                            self._save_seen()
+                            with self.seen_lock:
+                                if notice.notice_id in self.seen:
+                                    continue
+                                self.seen.add(notice.notice_id)
+                                if page not in self.bootstrapped_pages:
+                                    continue
+                                self._save_seen()
                             self.events.put(("notice", None, notice))
                         if page not in self.bootstrapped_pages:
                             self.bootstrapped_pages.add(page)
