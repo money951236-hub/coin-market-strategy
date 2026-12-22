@@ -37,7 +37,7 @@ EXCLUDED_EXCHANGES = {
 }
 STATE_FILE = Path(os.getenv("LOCALAPPDATA", str(Path.home()))) / "ChainPulse" / "exchange_notice_state.json"
 USER_AGENT = "ChainPulse-ExchangeNoticeMonitor/1.0 (+https://coinmarketcap.com/rankings/exchanges/)";
-OFFICIAL_ANNOUNCEMENT_APIS = {
+OFFICIAL_ANNOUNCEMENT_FEEDS = {\n    "kraken": "https://blog.kraken.com/feed/",\n}\n\nOFFICIAL_ANNOUNCEMENT_APIS = {
     "bitget": "https://api.bitget.com/api/v3/public/annoucements?language=en_US&limit=10",
 }
 
@@ -540,7 +540,16 @@ class ExchangeNoticeMonitor(threading.Thread):
                             if exchange.name in pages_by_exchange:
                                 continue
                             try:
-                                api_url = OFFICIAL_ANNOUNCEMENT_APIS.get(exchange.name.strip().lower())
+                                exchange_key = exchange.name.strip().lower()
+                                known_feed = OFFICIAL_ANNOUNCEMENT_FEEDS.get(exchange_key)
+                                if known_feed:
+                                    pages_by_exchange[exchange.name] = [known_feed]
+                                    page_owner[known_feed] = exchange.name
+                                    page_schedule[known_feed] = 0.0
+                                    self.poll_intervals[known_feed] = DEFAULT_NOTICE_POLL_SECONDS
+                                    self.feed_pages.add(known_feed)
+                                    continue
+                                api_url = OFFICIAL_ANNOUNCEMENT_APIS.get(exchange_key)
                                 if api_url:
                                     pages_by_exchange[exchange.name] = [api_url]
                                     page_owner[api_url] = exchange.name
