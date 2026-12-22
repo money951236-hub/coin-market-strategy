@@ -43,6 +43,7 @@ OFFICIAL_ANNOUNCEMENT_FEEDS = {
 
 OFFICIAL_ANNOUNCEMENT_PAGES = {
     "crypto.com": "https://crypto.com/exchange-pro/en-US/announcements/list",
+    "crypto.com exchange": "https://crypto.com/exchange-pro/en-US/announcements/list",
 }
 
 OFFICIAL_ANNOUNCEMENT_APIS = {
