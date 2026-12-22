@@ -52,7 +52,9 @@ GitHub Actions의 **Build ChainPulse for Windows** 워크플로가 테스트를 
 - Crypto.com Exchange가 대상 30곳에 포함되면 공식 거래소 공지 목록(`https://crypto.com/exchange-pro/en-US/announcements/list`)을 감시합니다.
 - Kraken이 CoinMarketCap 대상 30곳에 포함되면 Kraken 공식 블로그 RSS(`https://blog.kraken.com/feed/`)를 직접 감시합니다. Kraken은 신규 자산 추가 소식을 블로그로도 공지한다고 안내합니다.
 - Gate가 CoinMarketCap 대상 30곳에 포함되면 공식 `announcement.summary_all` WebSocket에 연결해 공지 업데이트를 푸시로 받습니다. 최초 연결 시 전달되는 최신 캐시 공지는 기준값으로만 저장하고, 이후 업데이트부터 알립니다. 대상 30곳에서 빠지면 연결을 종료합니다.
-- Bitget이 대상 30곳에 포함되면 공식 공개 공지 API(`/api/v3/public/annoucements`)를 사용하며 API 키가 필요 없습니다. 그 밖의 거래소는 확인된 공식 RSS/Atom/공지 페이지를 우선 사용하고, 검증되지 않은 API 주소는 호출하지 않습니다.
+- Bitget이 대상 30곳에 포함되면 공식 공개 공지 API(`/api/v3/public/annoucements`)를 사용하며 API 키가 필요 없습니다.
+- BingX가 대상 30곳에 포함되면 BingX API 공식 문서 저장소에서 안내하는 공개 공지 API(`/openApi/content/v1/announcement`)를 사용합니다. 이 API는 최신 공지와 상장·상장폐지·점검 등 공지 유형을 제공하며 계정 API 키나 서명이 필요하지 않습니다.
+- 그 밖의 거래소는 확인된 공식 RSS/Atom/공지 페이지를 우선 사용하고, 검증되지 않은 API 주소는 호출하지 않습니다.
 - 새 공지가 발견되면 거래소명·공지 제목을 Windows 팝업으로 표시하고 경고음을 냅니다. 팝업에서 공지 원문을 열 수 있습니다. 이미 확인한 공지 주소는 `%LOCALAPPDATA%\\ChainPulse\\exchange_notice_state.json`에 저장해 중복 알림을 줄입니다.
 - 최초 페이지 확인은 기존 공지를 기준 목록으로 저장하고, 그 다음 확인부터 새로 발견된 공지만 알립니다.
 - 공지 감시는 PC와 프로그램이 켜져 있고 인터넷에 연결된 동안에만 작동합니다. 일부 거래소는 공식 공지 페이지가 동적이거나 접근을 제한해 자동 감시가 불가능할 수 있습니다.
