@@ -185,6 +185,48 @@ def probe(chain, timeout_seconds=3.0):
 
 
 
+
+def probe_sia_api_surface_consistency(timeout_seconds=5.0):
+    """Compare SiaScan consensus and explorer tips; same host, never independent quorum."""
+    base = "https://api.siascan.com"
+    result = {
+        "provider": "SiaScan",
+        "base_host": "api.siascan.com",
+        "independent_provider": False,
+        "production_quorum": False,
+        "meaning": "Two API surfaces on the same provider. A mismatch can reveal explorer indexing lag, not independent network consensus.",
+        "surfaces": {},
+    }
+    try:
+        with httpx.Client(timeout=timeout_seconds, headers={"User-Agent": "ChainPulse-Live-Smoke/1.0"}) as client:
+            for surface, path in (("consensus_tip", "/consensus/tip"), ("explorer_tip", "/explorer/tip")):
+                try:
+                    response = client.get(base + path)
+                    response.raise_for_status()
+                    payload = response.json()
+                    index = payload.get("index", payload) if isinstance(payload, dict) else {}
+                    height = index.get("height") if isinstance(index, dict) else None
+                    if height is None and isinstance(payload, dict):
+                        tip = payload.get("tip")
+                        height = tip.get("height") if isinstance(tip, dict) else None
+                    if height is None:
+                        raise ValueError("response missing tip height")
+                    result["surfaces"][surface] = {"ok": True, "height": str(require_nonnegative_integer(height, field="Sia tip height"))}
+                except Exception as exc:
+                    result["surfaces"][surface] = {"ok": False, "height": None, "error": f"{type(exc).__name__}: {str(exc)[:160]}"}
+        heights = [item["height"] for item in result["surfaces"].values() if item.get("ok")]
+        result["status"] = (
+            "MATCH" if len(heights) == 2 and heights[0] == heights[1] else
+            "MISMATCH" if len(heights) == 2 else
+            "PARTIAL" if len(heights) == 1 else "UNAVAILABLE"
+        )
+        result["height_difference"] = abs(int(heights[0]) - int(heights[1])) if len(heights) == 2 else None
+    except Exception as exc:
+        result["status"] = "UNAVAILABLE"
+        result["error"] = f"{type(exc).__name__}: {str(exc)[:160]}"
+    return result
+
+
 def probe_bithumb_network_info():
     """Inspect Bithumb's public network metadata endpoint without guessing fields."""
     url = "https://api.bithumb.com/public/network-info"
@@ -559,7 +601,7 @@ def main():
         for chain_id, samples in progression.items()
     }
 
-    bithumb_network_info = probe_bithumb_network_info()
+    sia_api_surface_consistency = probe_sia_api_surface_consistency()\n    bithumb_network_info = probe_bithumb_network_info()
     bithumb_catalog = bithumb_network_info.get("network_catalog", [])
     bithumb_mapping = map_bithumb_network_catalog(bithumb_catalog, all_chains)
     bithumb_mapped = [item for item in bithumb_mapping if item["mapping_status"] != "unmapped"]
@@ -592,7 +634,7 @@ def main():
             ),
             "observations": progression.get(candidate["chain_id"], []),
         } for candidate in candidate_chains],
-        "bithumb_public_network_info": bithumb_network_info,
+        "siacoin_api_surface_consistency": sia_api_surface_consistency,\n        "bithumb_public_network_info": bithumb_network_info,
         "bithumb_network_mapping": {
             "total_network_types": len(bithumb_mapping),
             "mapped_count": len(bithumb_mapped),
