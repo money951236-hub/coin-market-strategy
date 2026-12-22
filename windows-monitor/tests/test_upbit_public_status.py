@@ -80,6 +80,44 @@ class UpbitPublicStatusTests(unittest.TestCase):
         # Wallet maintenance/pause is not a delisting or withdrawal-only state.
         self.assertEqual(chains[0]["upbit_assets"], {"AAA", "BBB"})
 
+    def test_confirmed_trading_support_termination_removes_asset_before_delisting(self):
+        chains = [{ "chain_id": "ethereum", "ticker": "ETH" }]
+        rows = [
+            { "currency": "LIVE", "network_name": "Ethereum",
+              "block_state": "normal", "wallet_state": "working",
+              "notice": "-" },
+            { "currency": "ENDING", "network_name": "Ethereum",
+              "block_state": "normal", "wallet_state": "withdraw_only",
+              "notice": "**거래지원 종료 예정" },
+            { "currency": "ENDED", "network_name": "Ethereum",
+              "block_state": "normal", "wallet_state": "withdraw_only",
+              "notice": "**거래지원 종료" },
+        ]
+        result = app.apply_upbit_public_wallet_status(
+            rows, {"LIVE", "ENDING", "ENDED"}, chains
+        )
+        self.assertEqual(chains[0]["upbit_assets"], {"LIVE"})
+        self.assertEqual(chains[0]["upbit_public_status"]["currencies"], ["LIVE"])
+        self.assertEqual(result["observed_pairs"], {("LIVE", "Ethereum")})
+        self.assertEqual(result["market_asset_count"], 3)
+        self.assertEqual(result["active_market_asset_count"], 1)
+        self.assertEqual(result["excluded_termination_asset_count"], 2)
+        self.assertEqual(result["confirmed_termination_assets"], ["ENDED", "ENDING"])
+
+    def test_caution_and_project_closure_notices_are_not_treated_as_confirmed_delisting(self):
+        chains = [{ "chain_id": "ethereum", "ticker": "ETH" }]
+        rows = [
+            { "currency": "CAUTION", "network_name": "Ethereum",
+              "block_state": "normal", "notice": "**거래 유의 종목 지정" },
+            { "currency": "PROJECT", "network_name": "Ethereum",
+              "block_state": "normal", "notice": "프로젝트 사업종료" },
+        ]
+        result = app.apply_upbit_public_wallet_status(
+            rows, {"CAUTION", "PROJECT"}, chains
+        )
+        self.assertEqual(chains[0]["upbit_assets"], {"CAUTION", "PROJECT"})
+        self.assertEqual(result["excluded_termination_asset_count"], 0)
+
     def test_public_page_advisories_are_reported_separately_from_rpc_halt_proof(self):
         chains = [
             {"chain_id": "initia", "name": "Initia", "upbit_public_status": {
