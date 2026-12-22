@@ -38,7 +38,7 @@ EXCLUDED_EXCHANGES = {
 STATE_FILE = Path(os.getenv("LOCALAPPDATA", str(Path.home()))) / "ChainPulse" / "exchange_notice_state.json"
 USER_AGENT = "ChainPulse-ExchangeNoticeMonitor/1.0 (+https://coinmarketcap.com/rankings/exchanges/)";
 OFFICIAL_ANNOUNCEMENT_APIS = {
-    "bitget": "https://api.bitget.com/api/v2/public/annoucements?language=en_US&limit=10",
+    "bitget": "https://api.bitget.com/api/v3/public/annoucements?language=en_US&limit=10",
 }
 
 
@@ -329,7 +329,7 @@ def parse_bitget_announcements(document: str) -> list[Notice]:
         if host != "bitget.com" and not host.endswith(".bitget.com"):
             continue
         identity = str(item.get("annId") or item.get("id") or url)
-        raw_time = item.get("cTime") or item.get("publishTime") or ""
+        raw_time = item.get("createdTime") or item.get("cTime") or item.get("publishTime") or ""
         published = ""
         try:
             stamp = float(raw_time)
