@@ -263,6 +263,15 @@ class ExchangeNoticeMonitor(threading.Thread):
                         targets = select_target_exchanges(ranked, 30)
                         if len(targets) < 30:
                             self.events.put(("notice_status", None, f"순위 데이터 확인 불완전 · {len(targets)}/30개 거래소만 식별"))
+                        target_names = {exchange.name for exchange in targets}
+                        # Keep the active watch list aligned with the latest CMC top 30.
+                        for old_name in list(pages_by_exchange):
+                            if old_name not in target_names:
+                                for old_page in pages_by_exchange.pop(old_name):
+                                    page_schedule.pop(old_page, None)
+                                    page_owner.pop(old_page, None)
+                                    self.poll_intervals.pop(old_page, None)
+                                    self.bootstrapped_pages.discard(old_page)
                         for exchange in targets:
                             if exchange.name in pages_by_exchange:
                                 continue
@@ -284,7 +293,7 @@ class ExchangeNoticeMonitor(threading.Thread):
                                 logging.warning("notice source discovery failed for %s: %s", exchange.name, exc)
                                 self.events.put(("notice_status", None, f"{exchange.name} · 공지 출처 확인 실패"))
                         next_rank_refresh = now + RANK_REFRESH_SECONDS
-                        self.events.put(("notice_status", None, f"제외 거래소를 건너뛴 CMC 상위 거래소 {len(targets)}곳 확인"))
+                        self.events.put(("notice_status", None, f"공식 공지 출처 확인 완료 · {len(pages_by_exchange)}/30개 거래소"))
                     except Exception as exc:
                         logging.warning("CMC exchange ranking refresh failed: %s", exc)
                         next_rank_refresh = now + 15 * 60
